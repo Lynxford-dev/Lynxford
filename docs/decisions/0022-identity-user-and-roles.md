@@ -1,0 +1,61 @@
+# 0022. Lynxford.Identity: a base user, platform roles with ids from their names
+
+Status: Accepted
+
+## Context
+
+Every app on Lynxford signs people in with ASP.NET Core Identity, and each one so far wrote the same parts again: a
+`Guid` user with audit stamps, an `Admin` role seeded by hand, lockout, 2FA, impersonation. The two apps before
+Lynxford seeded roles two ways: one wrote each role's Guid and concurrency stamp by hand, the other derived the Guid
+from the name, but stored the name as its normalized name (`Admin`, not `ADMIN`), which only worked because SQL
+Server's default collation ignores case.
+
+## Decision
+
+A new package, **Lynxford.Identity**, the server side of Identity. This record covers the user and the roles; the
+sign-in parts come in later records.
+
+```csharp
+public class User : LynxfordUser { public string? FirstName { get; set; } }      // the app's user
+builder.ApplyLynxfordIdentity(AppRoles.Support);                                // after base.OnModelCreating
+```
+
+- **`LynxfordUser : IdentityUser<Guid>, IEntity<Guid>, IAuditable<Guid>`.** A user cannot derive from both
+  `IdentityUser` and `AuditableEntity`, so the base bridges them. It holds only what Lynxford's code reads; the app's
+  fields go on its own user.
+- **Deleting a user anonymizes the row** (next step): name and email become `deleted-{id}@deleted.invalid`, personal
+  fields are cleared (the app clears its own in an override), logins, tokens and roles are removed, the security stamp
+  changes, `DeletedAt` is set. The row stays, so `CreatedBy` and history still point somewhere; the name is free to
+  sign up with again; no personal data is kept. A reversible stop is a block, not a delete.
+- **Roles are platform roles only** — who runs the system. The package has one, `LynxfordRoles.Admin`, a string
+  constant like everything in Identity. An app adds its own as more strings. No `Dev`: one earlier app always checked
+  it together with `Admin`, the other used it for its own developer pages — an app role. Roles inside a company (an accountant
+  of company X) are not Identity roles.
+- **Seeded with `HasData`**, so migrations create them. The id is the first 16 bytes of the SHA-256 of the name, the
+  concurrency stamp is the id: the same in every build and every app, nothing written by hand. `NormalizedName` is
+  the name in upper case, as Identity looks it up.
+- **No role every user has.** Signed in is `RequireAuthenticatedUser()`; a role everyone has tells nothing apart.
+- To come, agreed now: `IAccountEmails<TUser>` owned by this package for its letters (the app writes the texts;
+  no Lynxford.Email stub); checks a Blazor circuit needs are plain methods here, wrapped later by Lynxford.Blazor; the
+  first version carries lockout, the email sign-in code, 2FA for platform roles, Google by `sub`, impersonation and
+  sign-out everywhere. The `dotnet new` template with the pages comes after all packages.
+
+## Rejected
+
+- **Hand-written role Guids.** Every new role needs an invented Guid, and nothing checks it. *Wins when* a role must
+  keep an id an existing database already has (adopting Lynxford: then write that migration by hand).
+- **Seeding at startup through `RoleManager`.** No ids at all, but it runs on every start, races between instances and
+  is invisible in migrations. *Wins when* roles are created by admins at run time.
+- **Roles as an enum.** Cannot be extended from another assembly. *Wins when* never: Identity speaks strings.
+- **A base user that is `ISoftDelete`.** The deleted user keeps their unique name, and their external login's key
+  (`LoginProvider`, `ProviderKey`) stays taken, so signing up again fails on the database; the query filter hides the
+  user from Identity's own lookups; all personal data is kept. *Wins when* a deleted user must be restorable with
+  everything they had.
+- **A `User` role for everyone.** Without permissions on roles it is the same as signed in. Templates that seed one
+  (`Basic`, ABP's `IsDefault`) hang the ordinary user's permissions on it. *Wins when* roles carry permissions — then
+  any app role gets a "give to new users" flag, not a base `User` role. Kinds of users (staff, clients) are app roles.
+
+## Sources
+
+- https://learn.microsoft.com/aspnet/core/security/authentication/customize-identity-model
+- https://learn.microsoft.com/ef/core/modeling/data-seeding

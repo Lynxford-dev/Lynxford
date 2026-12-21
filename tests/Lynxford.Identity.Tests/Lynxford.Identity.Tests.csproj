@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="EntityFrameworkCore.Exceptions.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Lynxford.Identity\Lynxford.Identity.csproj" />
+  </ItemGroup>
+
+  <!-- The same SQL Server in Docker as the Data tests (ADR 0020). -->
+  <ItemGroup>
+    <Compile Include="..\Lynxford.Data.Tests\SqlServer.cs" Link="SqlServer.cs" />
+  </ItemGroup>
+
+</Project>

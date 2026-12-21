@@ -10,6 +10,7 @@
     <Project Path="src/Lynxford.Conventions/Lynxford.Conventions.csproj" />
     <Project Path="src/Lynxford.Core/Lynxford.Core.csproj" />
     <Project Path="src/Lynxford.Data/Lynxford.Data.csproj" />
+    <Project Path="src/Lynxford.Identity/Lynxford.Identity.csproj" />
     <Project Path="src/Lynxford.Operations/Lynxford.Operations.csproj" />
     <Project Path="src/Lynxford.Rules/Lynxford.Rules.csproj" />
   </Folder>
@@ -17,6 +18,7 @@
     <Project Path="tests/Lynxford.Conventions.Tests/Lynxford.Conventions.Tests.csproj" />
     <Project Path="tests/Lynxford.Core.Tests/Lynxford.Core.Tests.csproj" />
     <Project Path="tests/Lynxford.Data.Tests/Lynxford.Data.Tests.csproj" />
+    <Project Path="tests/Lynxford.Identity.Tests/Lynxford.Identity.Tests.csproj" />
     <Project Path="tests/Lynxford.Operations.Tests/Lynxford.Operations.Tests.csproj" />
   </Folder>
 </Solution>

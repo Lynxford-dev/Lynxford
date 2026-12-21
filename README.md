@@ -6,6 +6,7 @@ Small, readable building blocks for .NET apps — the base you start every proje
 |---|---|
 | `Lynxford.Core` | `Result` / `Failure`: expected failures as values, not exceptions; every broken field at once; `ToFailure()` for a FluentValidation result |
 | `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
+| `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names |
 | `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; feature installers |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests |
@@ -216,6 +217,29 @@ client.Contacts.SyncWith(input.Contacts,
 Removed, matched and new items in one call. A removed child is deleted on save — softly, if it is `ISoftDelete` —
 when its link to the parent is required. With an optional link EF only clears the child's foreign key and keeps the
 row; make the link required, or `db.Remove` the child yourself, if such children should go.
+
+## Lynxford.Identity
+
+The app's user derives from `LynxfordUser`: an `IdentityUser<Guid>` with audit stamps, which a user could not get from
+`AuditableEntity`. The app's own fields go on its user.
+
+```csharp
+public class User : LynxfordUser { public string? FirstName { get; set; } }
+
+public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
+{
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.ApplyLynxfordIdentity("Support");   // LynxfordRoles.Admin plus the app's own roles
+        builder.ApplyLynxfordConventions();
+    }
+}
+```
+
+The roles land in the migration. A role's id comes from its name, so nobody writes Guids by hand and every build seeds
+the same rows. Changing an existing database's role ids is a migration to write by hand: EF would delete the old role,
+and with it every user's membership.
 
 ## License
 
