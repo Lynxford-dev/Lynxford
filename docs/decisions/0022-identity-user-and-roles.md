@@ -43,6 +43,11 @@ builder.ApplyLynxfordIdentity(AppRoles.Support);                                
   `LynxfordIdentityOptions.RolesThatNeedTwoFactor` (empty by default, a setting) leaves those roles out of a session
   without it, so `[Authorize(Roles = "Admin")]` needs nothing more. The roles stay in the database: code that asks
   `UserManager.IsInRoleAsync` sees them, so ask the session.
+- **External sign-in** (built): `signIn.ExternalSignInAsync(info, newUser)` finds the account by the provider's id
+  (Google's `sub`), never by email. A first sign-in uses the email only when the provider vouches for it
+  (`email_verified`): no account → a new confirmed one; an unconfirmed account → taken over, its password removed (whoever
+  registered it never proved the mailbox); a confirmed account → `SignInToLink`, the owner links from their own page.
+  An enum outcome, not `Result`: the page branches on six cases, none of them a bug.
 - To come, agreed now: `IAccountEmails<TUser>` owned by this package for its letters (the app writes the texts;
   no Lynxford.Email stub); checks a Blazor circuit needs are plain methods here, wrapped later by Lynxford.Blazor; the
   first version carries lockout, the email sign-in code, 2FA required for chosen roles as a setting (not built in for `Admin`), Google by `sub`, impersonation and

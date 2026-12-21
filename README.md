@@ -272,6 +272,19 @@ public class LoginModel : PageModel { … }
 
 Behind a proxy (Cloudflare, a load balancer), set up forwarded headers first, or every client shares the proxy's IP.
 
+Google and other providers: the account is found by the provider's own id, never by the email.
+
+```csharp
+var info = await signIn.GetExternalLoginInfoAsync();
+var outcome = await signIn.ExternalSignInAsync(info!, (email, google) => new User { FirstName = google.FindFirstValue(ClaimTypes.GivenName) });
+// SignedIn, RequiresTwoFactor, NotAllowed, EmailNotVerified, SignInToLink, Failed — the page picks where to go
+```
+
+A first sign-in trusts the email only when the provider vouches for it. For Google, map the claim:
+`o.ClaimActions.MapJsonKey("email_verified", "email_verified")`. If a confirmed account already has that email, the
+owner signs in and links Google from their own page: linking it here would hand the account to whoever controls the
+Google account.
+
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
 `deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims and passkeys go, open sessions end, and
 `DeletedAt` is set. The row stays, so `CreatedBy` and the history still point somewhere, and the email and the Google
