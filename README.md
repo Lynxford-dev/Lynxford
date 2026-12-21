@@ -251,7 +251,17 @@ password always counts towards lockout, even where a page passes `lockoutOnFailu
 
 A password sign-in never tells a stranger whether an account exists. The password is checked first, and a wrong one is
 `Failed` whatever the account's state. An unknown email costs the same password hash as a real one. Only someone with
-the right password sees `NotAllowed` or `LockedOut`, and that is the owner, so the page can say why.
+the right password sees `NotAllowed` (blocked, unconfirmed), and that is the owner, so the page can say why. While the
+account is locked out after wrong passwords, every password gets `Failed`, the right one too, or guessing would go on
+through the lockout: the failure message should mention that the account may be locked for a few minutes.
+
+Two-factor by an emailed code: `GenerateTwoFactorTokenAsync(user, LynxfordTokenProviders.EmailCode)` makes a 6-digit
+code that lives 10 to 15 minutes and dies with a new security stamp; `TwoFactorSignInAsync(EmailCode, code, ...)` takes
+it. A role can count only with two-factor on, as a setting:
+
+```csharp
+.AddLynxford<User>(o => o.RolesThatNeedTwoFactor.Add(LynxfordRoles.Admin));   // an admin without 2FA is a plain user
+```
 
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
 `deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims and passkeys go, open sessions end, and

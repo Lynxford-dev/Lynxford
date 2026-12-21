@@ -31,7 +31,12 @@ user.BlockedAt = now;   // block; null again to unblock
   circuit will call.
 - A wrong password always counts towards lockout, whatever `lockoutOnFailure` the caller passes.
 - **The password is checked first.** A wrong one is `Failed` whatever the account's state; only someone with the right
-  password learns the account is blocked, unconfirmed or locked out — its owner, so the page may say so. An unknown
+  password learns the account is blocked or unconfirmed — its owner, so the page may say so. Guessing a blocked
+  account's password is capped by lockout like any other.
+- **While locked out, every password is `Failed`, the right one too.** Otherwise the answer would tell a guesser the
+  password is right and guessing would go on through the lockout. The owner sees a failure until the lockout ends, so
+  the page's failure message says "or the account is locked for a few minutes". Attempts during a lockout do not
+  extend it. An unknown
   name still costs one password hash, so it takes as long as a wrong password for a real account. A right password is
   hashed twice: one extra hash per successful sign-in.
 - The sign-in manager is internal: apps keep injecting `SignInManager<User>`.

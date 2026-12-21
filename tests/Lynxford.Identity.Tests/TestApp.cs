@@ -42,6 +42,16 @@ internal static class TestApp
         return signIn;
     }
 
+    // The next request of the same browser: the cookies the last response set, sent back.
+    public static SignInManager<TestUser> NextRequest(IServiceProvider scope, SignInManager<TestUser> previous)
+    {
+        var next = new DefaultHttpContext { RequestServices = scope };
+        next.Request.Headers.Cookie = string.Join("; ",
+            previous.Context.Response.Headers.SetCookie.Select(c => c!.Split(';')[0]));
+        previous.Context = next;
+        return previous;
+    }
+
     public static async Task<TestUser> AddUserAsync(IServiceProvider scope, string password = Password)
     {
         var user = new TestUser { UserName = $"{Guid.NewGuid():N}@example.com" };

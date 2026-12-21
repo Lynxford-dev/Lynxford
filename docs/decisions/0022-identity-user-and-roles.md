@@ -37,6 +37,12 @@ builder.ApplyLynxfordIdentity(AppRoles.Support);                                
   concurrency stamp is the id: the same in every build and every app, nothing written by hand. `NormalizedName` is
   the name in upper case, as Identity looks it up.
 - **No role every user has.** Signed in is `RequireAuthenticatedUser()`; a role everyone has tells nothing apart.
+- **Two-factor** (built): `LynxfordTokenProviders.EmailCode` — a 6-digit HMAC code keyed by the security stamp, alive
+  10 to 15 minutes, listed only for a confirmed email (Identity would otherwise skip two-factor for a user whose only
+  factor is email). Every session carries `LynxfordClaims.TwoFactor` while 2FA is on, and
+  `LynxfordIdentityOptions.RolesThatNeedTwoFactor` (empty by default, a setting) leaves those roles out of a session
+  without it, so `[Authorize(Roles = "Admin")]` needs nothing more. The roles stay in the database: code that asks
+  `UserManager.IsInRoleAsync` sees them, so ask the session.
 - To come, agreed now: `IAccountEmails<TUser>` owned by this package for its letters (the app writes the texts;
   no Lynxford.Email stub); checks a Blazor circuit needs are plain methods here, wrapped later by Lynxford.Blazor; the
   first version carries lockout, the email sign-in code, 2FA required for chosen roles as a setting (not built in for `Admin`), Google by `sub`, impersonation and

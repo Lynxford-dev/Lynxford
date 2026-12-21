@@ -75,7 +75,7 @@ public class SignInTests
         for (var i = 0; i < attempts; i++)
             await signIn.PasswordSignInAsync(user.UserName!, "Wrong-password-1", false, lockoutOnFailure: false);
 
-        Assert.True((await signIn.PasswordSignInAsync(user.UserName!, TestApp.Password, false, false)).IsLockedOut);
+        Assert.True(await scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>().IsLockedOutAsync(user));
     }
 
     [Fact]
@@ -100,6 +100,19 @@ public class SignInTests
         await scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>().SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
 
         var result = await TestApp.SignIn(scope.ServiceProvider).PasswordSignInAsync(user.UserName!, "Wrong-password-1", false, false);
+
+        Assert.Equal(SignInResult.Failed, result);
+    }
+
+    [Fact]
+    public async Task While_locked_out_even_the_right_password_is_answered_like_a_wrong_one()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await using var scope = app.CreateAsyncScope();
+        var user = await TestApp.AddUserAsync(scope.ServiceProvider);
+        await scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>().SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
+
+        var result = await TestApp.SignIn(scope.ServiceProvider).PasswordSignInAsync(user.UserName!, TestApp.Password, false, false);
 
         Assert.Equal(SignInResult.Failed, result);
     }
