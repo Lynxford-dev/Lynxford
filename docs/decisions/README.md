@@ -30,3 +30,4 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0020](0020-data-tests-run-on-sql-server.md) | Data tests run on SQL Server in Docker, not SQLite | Accepted |
 | [0021](0021-row-version-is-an-interface.md) | A row version is an interface the entity opts into, checked with `ExpectVersion` | Accepted |
 | [0022](0022-identity-user-and-roles.md) | Lynxford.Identity: a base user, platform roles with ids from their names | Accepted |
+| [0023](0023-sign-in-keeps-blocked-users-out.md) | Sign-in keeps a blocked user out on every route and never tells whether an account exists | Accepted |

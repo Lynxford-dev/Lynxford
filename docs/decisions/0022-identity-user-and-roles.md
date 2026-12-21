@@ -37,7 +37,7 @@ builder.ApplyLynxfordIdentity(AppRoles.Support);                                
 - **No role every user has.** Signed in is `RequireAuthenticatedUser()`; a role everyone has tells nothing apart.
 - To come, agreed now: `IAccountEmails<TUser>` owned by this package for its letters (the app writes the texts;
   no Lynxford.Email stub); checks a Blazor circuit needs are plain methods here, wrapped later by Lynxford.Blazor; the
-  first version carries lockout, the email sign-in code, 2FA for platform roles, Google by `sub`, impersonation and
+  first version carries lockout, the email sign-in code, 2FA required for chosen roles as a setting (not built in for `Admin`), Google by `sub`, impersonation and
   sign-out everywhere. The `dotnet new` template with the pages comes after all packages.
 
 ## Rejected

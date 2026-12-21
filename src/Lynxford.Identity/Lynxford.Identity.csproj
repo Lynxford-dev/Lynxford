@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>ASP.NET Core Identity on Lynxford: a base user with a Guid key and audit stamps, platform roles seeded with fixed ids.</Description>
+    <Description>ASP.NET Core Identity on Lynxford: a base user with a Guid key and audit stamps, platform roles seeded with fixed ids, sign-in that keeps blocked users out.</Description>
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
   </ItemGroup>
 

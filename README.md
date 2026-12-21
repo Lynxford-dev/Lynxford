@@ -6,7 +6,7 @@ Small, readable building blocks for .NET apps — the base you start every proje
 |---|---|
 | `Lynxford.Core` | `Result` / `Failure`: expected failures as values, not exceptions; every broken field at once; `ToFailure()` for a FluentValidation result |
 | `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
-| `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names |
+| `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names; sign-in that keeps a blocked user out on every route |
 | `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; feature installers |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests |
@@ -240,6 +240,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
 The roles land in the migration. A role's id comes from its name, so nobody writes Guids by hand and every build seeds
 the same rows. Changing an existing database's role ids is a migration to write by hand: EF would delete the old role,
 and with it every user's membership.
+
+```csharp
+builder.Services.AddIdentity<User, IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>().AddLynxford<User>();
+```
+
+`AddLynxford` adds the sign-in rules. A user with `BlockedAt` set cannot sign in by any route: password, two-factor,
+external login, or a direct `SignInAsync` after an email confirmation. Their open sessions end within a minute. A wrong
+password always counts towards lockout, even where a page passes `lockoutOnFailure: false`.
+
+A password sign-in never tells a stranger whether an account exists. The password is checked first, and a wrong one is
+`Failed` whatever the account's state. An unknown email costs the same password hash as a real one. Only someone with
+the right password sees `NotAllowed` or `LockedOut`, and that is the owner, so the page can say why.
 
 ## License
 

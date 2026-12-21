@@ -21,4 +21,10 @@ public abstract class LynxfordUser : IdentityUser<Guid>, IEntity<Guid>, IAuditab
 
     /// <inheritdoc />
     public Guid? UpdatedBy { get; set; }
+
+    /// <summary>
+    /// When an admin blocked the user (UTC); null while they may sign in. A blocked user cannot sign in by any route, and
+    /// their open sessions end at the next security stamp check (within a minute).
+    /// </summary>
+    public DateTime? BlockedAt { get; set; }
 }

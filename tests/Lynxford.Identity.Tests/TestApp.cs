@@ -2,6 +2,7 @@ using EntityFramework.Exceptions.SqlServer;
 using Lynxford.Data;
 using Lynxford.Data.Tests;
 using Lynxford.Identity.Tests.Model;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +12,7 @@ namespace Lynxford.Identity.Tests;
 // An app's services as Program.cs would register them, on a fresh SQL Server database.
 internal static class TestApp
 {
-    public static async Task<ServiceProvider> CreateAsync(Guid? userId = null)
+    public static async Task<ServiceProvider> CreateAsync(Guid? userId = null, Action<IServiceCollection>? configure = null)
     {
         var connectionString = await SqlServer.NewDatabaseAsync();
         var services = new ServiceCollection()
@@ -19,13 +20,32 @@ internal static class TestApp
             .AddScoped<ICurrentUserId<Guid>>(_ => new FixedUser(userId))
             .AddDbContext<TestDbContext>((sp, o) =>
                 o.UseSqlServer(connectionString).UseExceptionProcessor().UseLynxford<Guid>(sp));
-        services.AddIdentityCore<TestUser>().AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<TestDbContext>();
+        services.AddIdentity<TestUser, IdentityRole<Guid>>().AddEntityFrameworkStores<TestDbContext>().AddLynxford<TestUser>();
+        configure?.Invoke(services);
 
         var provider = services.BuildServiceProvider(validateScopes: true);
         await using var scope = provider.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<TestDbContext>().Database.EnsureCreatedAsync();
         return provider;
     }
+
+    // Sign-in writes a cookie, so it needs a request to write it on.
+    public static SignInManager<TestUser> SignIn(IServiceProvider scope)
+    {
+        var signIn = scope.GetRequiredService<SignInManager<TestUser>>();
+        signIn.Context = new DefaultHttpContext { RequestServices = scope };
+        return signIn;
+    }
+
+    public static async Task<TestUser> AddUserAsync(IServiceProvider scope, string password = Password)
+    {
+        var user = new TestUser { UserName = $"{Guid.NewGuid():N}@example.com" };
+        var created = await scope.GetRequiredService<UserManager<TestUser>>().CreateAsync(user, password);
+        Assert.True(created.Succeeded);
+        return user;
+    }
+
+    public const string Password = "Correct-horse-1";
 
     private sealed class FixedUser(Guid? userId) : ICurrentUserId<Guid>
     {
