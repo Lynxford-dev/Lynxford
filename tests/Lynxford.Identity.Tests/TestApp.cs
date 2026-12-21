@@ -12,20 +12,25 @@ namespace Lynxford.Identity.Tests;
 // An app's services as Program.cs would register them, on a fresh SQL Server database.
 internal static class TestApp
 {
-    public static async Task<ServiceProvider> CreateAsync(Guid? userId = null, Action<IServiceCollection>? configure = null)
+    public static Task<ServiceProvider> CreateAsync(Guid? userId = null, Action<IServiceCollection>? configure = null) =>
+        CreateAsync<TestDbContext>(userId, configure);
+
+    public static async Task<ServiceProvider> CreateAsync<TContext>(
+        Guid? userId = null, Action<IServiceCollection>? configure = null)
+        where TContext : TestDbContext
     {
         var connectionString = await SqlServer.NewDatabaseAsync();
         var services = new ServiceCollection()
             .AddLogging()
             .AddScoped<ICurrentUserId<Guid>>(_ => new FixedUser(userId))
-            .AddDbContext<TestDbContext>((sp, o) =>
+            .AddDbContext<TContext>((sp, o) =>
                 o.UseSqlServer(connectionString).UseExceptionProcessor().UseLynxford<Guid>(sp));
-        services.AddIdentity<TestUser, IdentityRole<Guid>>().AddEntityFrameworkStores<TestDbContext>().AddLynxford<TestUser>();
+        services.AddIdentity<TestUser, IdentityRole<Guid>>().AddEntityFrameworkStores<TContext>().AddLynxford<TestUser>();
         configure?.Invoke(services);
 
         var provider = services.BuildServiceProvider(validateScopes: true);
         await using var scope = provider.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<TestDbContext>().Database.EnsureCreatedAsync();
+        await scope.ServiceProvider.GetRequiredService<TContext>().Database.EnsureCreatedAsync();
         return provider;
     }
 

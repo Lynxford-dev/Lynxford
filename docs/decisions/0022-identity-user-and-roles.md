@@ -23,9 +23,11 @@ builder.ApplyLynxfordIdentity(AppRoles.Support);                                
 - **`LynxfordUser : IdentityUser<Guid>, IEntity<Guid>, IAuditable<Guid>`.** A user cannot derive from both
   `IdentityUser` and `AuditableEntity`, so the base bridges them. It holds only what Lynxford's code reads; the app's
   fields go on its own user.
-- **Deleting a user anonymizes the row** (next step): name and email become `deleted-{id}@deleted.invalid`, personal
-  fields are cleared (the app clears its own in an override), logins, tokens and roles are removed, the security stamp
-  changes, `DeletedAt` is set. The row stays, so `CreatedBy` and history still point somewhere; the name is free to
+- **Deleting a user anonymizes the row.** `UserManager.DeleteAsync` (Lynxford's manager, from `AddLynxford`) sets
+  name and email to `deleted-{id}@deleted.invalid`, clears password, phone and 2FA, calls the user's `Anonymize()` (the
+  app overrides it for its own fields), changes the security stamp and sets `DeletedAt` in one save; then removes
+  logins, roles, claims, passkeys, the authenticator key and recovery codes. Overriding `DeleteAsync` means every
+  caller, Identity's own pages included, anonymizes. The row stays, so `CreatedBy` and history still point somewhere; the name is free to
   sign up with again; no personal data is kept. A reversible stop is a block, not a delete.
 - **Roles are platform roles only** — who runs the system. The package has one, `LynxfordRoles.Admin`, a string
   constant like everything in Identity. An app adds its own as more strings. No `Dev`: one earlier app always checked

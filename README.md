@@ -253,6 +253,19 @@ A password sign-in never tells a stranger whether an account exists. The passwor
 `Failed` whatever the account's state. An unknown email costs the same password hash as a real one. Only someone with
 the right password sees `NotAllowed` or `LockedOut`, and that is the owner, so the page can say why.
 
+`UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
+`deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims and passkeys go, open sessions end, and
+`DeletedAt` is set. The row stays, so `CreatedBy` and the history still point somewhere, and the email and the Google
+account are free to sign up with again. The app clears its own fields by overriding `Anonymize`:
+
+```csharp
+public class User : LynxfordUser
+{
+    public string? FirstName { get; set; }
+    protected override void Anonymize() => FirstName = null;
+}
+```
+
 ## License
 
 MIT

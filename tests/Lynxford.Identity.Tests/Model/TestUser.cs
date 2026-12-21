@@ -4,4 +4,6 @@ namespace Lynxford.Identity.Tests.Model;
 internal sealed class TestUser : LynxfordUser
 {
     public string? FirstName { get; set; }
+
+    protected override void Anonymize() => FirstName = null;
 }

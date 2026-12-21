@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lynxford.Identity.Tests.Model;
 
-internal sealed class TestDbContext(DbContextOptions<TestDbContext> options)
+internal class TestDbContext(DbContextOptions options)
     : IdentityDbContext<TestUser, IdentityRole<Guid>, Guid>(options)
 {
     public const string Support = "Support";

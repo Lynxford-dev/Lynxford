@@ -5,8 +5,8 @@ namespace Lynxford.Identity;
 
 /// <summary>
 /// The base of an app's user: an Identity user with a <see cref="Guid"/> key and audit stamps. Derive the app's own user
-/// from it and add the app's fields there. Not <see cref="ISoftDelete"/>: a deleted user is anonymized, so the row stays
-/// for the history while the name is free again.
+/// from it and add the app's fields there. Not <see cref="ISoftDelete"/>: <c>UserManager.DeleteAsync</c> anonymizes the
+/// user, so the row stays for the history while the name is free again.
 /// </summary>
 public abstract class LynxfordUser : IdentityUser<Guid>, IEntity<Guid>, IAuditable<Guid>
 {
@@ -27,4 +27,15 @@ public abstract class LynxfordUser : IdentityUser<Guid>, IEntity<Guid>, IAuditab
     /// their open sessions end at the next security stamp check (within a minute).
     /// </summary>
     public DateTime? BlockedAt { get; set; }
+
+    /// <summary>When the user was deleted (UTC); null while they exist. A deleted user's row stays, anonymized.</summary>
+    public DateTime? DeletedAt { get; set; }
+
+    /// <summary>
+    /// Clears the app's personal fields when the user is deleted: override it for every field the app added (a name, a
+    /// photo). Identity's own fields are cleared by Lynxford.
+    /// </summary>
+    protected internal virtual void Anonymize()
+    {
+    }
 }
