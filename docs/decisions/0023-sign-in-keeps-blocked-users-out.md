@@ -39,6 +39,10 @@ user.BlockedAt = now;   // block; null again to unblock
   extend it. An unknown
   name still costs one password hash, so it takes as long as a wrong password for a real account. A right password is
   hashed twice: one extra hash per successful sign-in.
+- **A per-IP limit on the sign-in pages**: `LynxfordRateLimits.SignIn`, 30 requests per 15 minutes per IP by default
+  (`SignInRequestsPerIp`, `SignInWindow`), 429 past it. Lockout stops guessing one account; this stops one client
+  trying many accounts, or flooding sign-up and reset with letters. Two earlier apps had the same limiter word for
+  word. Behind a proxy the app must set up forwarded headers, or everyone shares the proxy's IP.
 - The sign-in manager is internal: apps keep injecting `SignInManager<User>`.
 
 ## Rejected

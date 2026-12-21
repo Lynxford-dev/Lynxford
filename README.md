@@ -263,6 +263,15 @@ it. A role can count only with two-factor on, as a setting:
 .AddLynxford<User>(o => o.RolesThatNeedTwoFactor.Add(LynxfordRoles.Admin));   // an admin without 2FA is a plain user
 ```
 
+Every page that takes a password, a code or an email gets a per-IP limit, 30 requests per 15 minutes by default:
+
+```csharp
+[EnableRateLimiting(LynxfordRateLimits.SignIn)]   // on the page; app.UseRateLimiter() in Program.cs
+public class LoginModel : PageModel { … }
+```
+
+Behind a proxy (Cloudflare, a load balancer), set up forwarded headers first, or every client shares the proxy's IP.
+
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
 `deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims and passkeys go, open sessions end, and
 `DeletedAt` is set. The row stays, so `CreatedBy` and the history still point somewhere, and the email and the Google

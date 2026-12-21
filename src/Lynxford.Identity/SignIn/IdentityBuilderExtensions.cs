@@ -1,5 +1,9 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Lynxford.Identity;
 
@@ -12,7 +16,7 @@ public static class IdentityBuilderExtensions
     /// or a changed security stamp ends them. <c>UserManager.DeleteAsync</c> anonymizes the user instead of removing the
     /// row. Adds the <see cref="LynxfordTokenProviders.EmailCode"/> provider, the <see cref="LynxfordClaims.TwoFactor"/>
     /// claim, and leaves <see cref="LynxfordIdentityOptions.RolesThatNeedTwoFactor"/> out of a session without two-factor.
-    /// Call it on <c>AddIdentity&lt;TUser, TRole&gt;()</c>.
+    /// Registers the <see cref="LynxfordRateLimits.SignIn"/> per-IP limit (rejections get 429). Call it on <c>AddIdentity&lt;TUser, TRole&gt;()</c>.
     /// </summary>
     public static IdentityBuilder AddLynxford<TUser>(
         this IdentityBuilder builder, Action<LynxfordIdentityOptions>? configure = null) where TUser : LynxfordUser
@@ -23,6 +27,21 @@ public static class IdentityBuilderExtensions
         builder.AddSignInManager<LynxfordSignInManager<TUser>>();
         builder.AddUserManager<LynxfordUserManager<TUser>>();
         builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
+        builder.Services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            // One bucket per IP: a shared one would let one client lock everyone out of signing in.
+            o.AddPolicy(LynxfordRateLimits.SignIn, http =>
+            {
+                var options = http.RequestServices.GetRequiredService<IOptions<LynxfordIdentityOptions>>().Value;
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = options.SignInRequestsPerIp, Window = options.SignInWindow, QueueLimit = 0,
+                    });
+            });
+        });
         return builder;
     }
 }
