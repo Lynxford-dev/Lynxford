@@ -29,4 +29,15 @@ public static class DbContextExtensions
             return Failure.Conflict("This value is already taken.", FailureCodes.Duplicate);
         }
     }
+
+    /// <summary>
+    /// Makes the next save of <paramref name="entity"/> fail with <see cref="FailureCodes.Concurrency"/> unless the row
+    /// still has <paramref name="version"/> — the version the form was loaded with — so an edit made by someone else
+    /// while the form was open is not overwritten. Call it on the loaded entity before changing it.
+    /// </summary>
+    public static void ExpectVersion<T>(this DbContext db, T entity, byte[] version) where T : class, IVersioned
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        db.Entry(entity).Property(nameof(IVersioned.RowVersion)).OriginalValue = version;
+    }
 }

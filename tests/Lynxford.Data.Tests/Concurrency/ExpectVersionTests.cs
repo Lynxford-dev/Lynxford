@@ -1,0 +1,59 @@
+using Microsoft.EntityFrameworkCore;
+using Lynxford.Data.Tests.Model;
+
+namespace Lynxford.Data.Tests.Concurrency;
+
+public class ExpectVersionTests
+{
+    [Fact]
+    public async Task The_database_gives_a_saved_row_its_version()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+
+        var tag = await AddTagAsync(database);
+
+        Assert.NotEmpty(tag.RowVersion);
+    }
+
+    [Fact]
+    public async Task Saving_an_edit_of_the_version_the_form_was_loaded_with_succeeds_and_gives_a_new_version()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        var loadedVersion = (await AddTagAsync(database)).RowVersion;
+        await using var db = database.CreateDbContext();
+        var tag = await db.Tags.SingleAsync();
+
+        db.ExpectVersion(tag, loadedVersion);
+        tag.Name = "Mine";
+        var result = await db.SaveAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.NotEqual(loadedVersion, tag.RowVersion);
+    }
+
+    [Fact]
+    public async Task Saving_an_edit_of_a_version_someone_else_has_changed_is_a_concurrency_conflict()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        var loadedVersion = (await AddTagAsync(database)).RowVersion;
+        await using (var theirs = database.CreateDbContext())
+            await theirs.Tags.ExecuteUpdateAsync(s => s.SetProperty(t => t.Name, "Theirs"));
+        await using var db = database.CreateDbContext();
+        var tag = await db.Tags.SingleAsync();
+
+        db.ExpectVersion(tag, loadedVersion);
+        tag.Name = "Mine";
+        var result = await db.SaveAsync();
+
+        Assert.Equal(FailureCodes.Concurrency, result.Failure?.Code);
+    }
+
+    private static async Task<Tag> AddTagAsync(TestDatabase database)
+    {
+        var tag = new Tag { Name = "First" };
+        await using var db = database.CreateDbContext();
+        db.Tags.Add(tag);
+        await db.SaveChangesAsync();
+        return tag;
+    }
+}

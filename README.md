@@ -5,7 +5,7 @@ Small, readable building blocks for .NET apps — the base you start every proje
 | Package | What it gives |
 |---|---|
 | `Lynxford.Core` | `Result` / `Failure`: expected failures as values, not exceptions; every broken field at once; `ToFailure()` for a FluentValidation result |
-| `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
+| `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
 | `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; feature installers |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests |
@@ -160,6 +160,10 @@ return saved.IsSuccess ? client.Id : saved.Failure;
 Someone else changed the row first → `Conflict` with code `Lynxford.Concurrency`. A unique value already taken →
 `Conflict` with code `Lynxford.Duplicate` (needs `UseExceptionProcessor()` from `EntityFrameworkCore.Exceptions.SqlServer`
 or the package for your database, called before `UseLynxford` — which throws without it). Any other save error is a bug and is thrown.
+
+An edit made while a form was open: the entity is `IVersioned` (SQL Server `rowversion`, set by the database), the
+form keeps the `RowVersion` it was loaded with, and the update calls `db.ExpectVersion(client, request.RowVersion)`
+before changing the entity. If someone saved in between, `SaveAsync` gives `Conflict` with code `Lynxford.Concurrency`.
 
 ### Encrypted columns
 

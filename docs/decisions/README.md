@@ -28,3 +28,4 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0018](0018-entities-have-a-key-and-a-base.md) | An entity has a key Lynxford knows, and two small bases to derive from | Accepted |
 | [0019](0019-the-name-is-lynxford.md) | The libraries are named Lynxford | Accepted |
 | [0020](0020-data-tests-run-on-sql-server.md) | Data tests run on SQL Server in Docker, not SQLite | Accepted |
+| [0021](0021-row-version-is-an-interface.md) | A row version is an interface the entity opts into, checked with `ExpectVersion` | Accepted |

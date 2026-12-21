@@ -163,9 +163,19 @@ The form validates as the user types with the same request-only validator; the d
 <MudForm Model="command" Validation="@Validator.ValidateValue(command)">
 ```
 
-An update loads the row fresh, so its concurrency token is the database's own and never clashes. To catch an edit
-made while the form was open, the request carries the token the form was loaded with and the update sets it as the
-original: `db.Entry(client).Property(c => c.RowVersion).OriginalValue = request.RowVersion;`.
+An update loads the row fresh, so its row version is the database's own and never clashes. To catch an edit made
+while the form was open, the entity is `IVersioned`, the request carries the `RowVersion` the form was loaded with (its
+validator requires it), and the handler expects it before changing anything
+([0021](decisions/0021-row-version-is-an-interface.md)):
+
+```csharp
+var client = await db.Clients.FindOrNotFoundAsync(request.ClientId, "Client not found", ct);
+if (!client.IsSuccess) return client.Failure;
+db.ExpectVersion(client.Value, request.RowVersion);   // someone saved in between → SaveAsync gives Conflict
+client.Value.BankAccount = request.BankAccount;
+var saved = await db.SaveAsync(ct);
+return saved.IsSuccess ? client.Value.RowVersion : saved.Failure;   // the form keeps the new version
+```
 
 ### Domain events
 

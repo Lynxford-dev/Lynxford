@@ -55,7 +55,7 @@ and database load is still to discuss), a generic paged list for grid server dat
 `IProjection`), entity auto-registration (a source generator that writes the `DbSet` properties from the `IEntity`
 types, so `db.Clients` stays), loading an operation's data once (a context opened by the pipeline and shared by data
 rules and handler — waits for real updates to show double reads), generic operations for look-alike reference entities
-(with an entity query contract), a concurrency-token rail, a sample app / template, CA1848 and CA2000 severity, a
+(with an entity query contract), a sample app / template, CA1848 and CA2000 severity, a
 string user id (Identity), transaction overloads, a simpler query guard, finding entities from `IModel` and
 `SuppressMessage`/`NoWarn` in conventions.
 

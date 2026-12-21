@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Lynxford.Data;
 
@@ -7,9 +8,9 @@ namespace Lynxford.Data;
 public static class ModelBuilderExtensions
 {
     /// <summary>
-    /// Hides soft-deleted rows of every <see cref="ISoftDelete"/> entity and keeps the raised events of every
-    /// <see cref="IHasDomainEvents"/> entity out of the model. Call it last in <c>OnModelCreating</c>, after
-    /// every entity is configured.
+    /// Hides soft-deleted rows of every <see cref="ISoftDelete"/> entity, makes <see cref="IVersioned.RowVersion"/> a row
+    /// version the database sets, and keeps the raised events of every <see cref="IHasDomainEvents"/> entity out of the
+    /// model. Call it last in <c>OnModelCreating</c>, after every entity is configured.
     /// </summary>
     public static ModelBuilder ApplyLynxfordConventions(this ModelBuilder modelBuilder)
     {
@@ -29,14 +30,21 @@ public static class ModelBuilderExtensions
         foreach (var entityType in softDeleted.Where(t => t.BaseType is null))
             modelBuilder.Entity(entityType.ClrType).HasQueryFilter(ISoftDelete.FilterName, NotDeleted(entityType.ClrType));
 
+        foreach (var entityType in DeclaredOn<IVersioned>(modelBuilder))
+            modelBuilder.Entity(entityType.ClrType).Property(nameof(IVersioned.RowVersion)).IsRowVersion();
+
         // Raised events live only until the save: not a column, not a relationship. Ignored where the type first has them.
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes()
-                     .Where(t => typeof(IHasDomainEvents).IsAssignableFrom(t.ClrType)
-                                 && !typeof(IHasDomainEvents).IsAssignableFrom(t.BaseType?.ClrType)).ToList())
+        foreach (var entityType in DeclaredOn<IHasDomainEvents>(modelBuilder))
             modelBuilder.Entity(entityType.ClrType).Ignore(nameof(IHasDomainEvents.DomainEvents));
 
         return modelBuilder;
     }
+
+    // The entity types that implement T while their base type does not: where T's members are configured once.
+    private static List<IMutableEntityType> DeclaredOn<T>(ModelBuilder modelBuilder) =>
+        modelBuilder.Model.GetEntityTypes()
+            .Where(t => typeof(T).IsAssignableFrom(t.ClrType) && !typeof(T).IsAssignableFrom(t.BaseType?.ClrType))
+            .ToList();
 
     // e => e.DeletedAt == null, for a type known only at run time.
     private static LambdaExpression NotDeleted(Type clrType)
