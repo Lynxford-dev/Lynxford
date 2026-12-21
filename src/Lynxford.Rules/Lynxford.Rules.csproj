@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- No code: the package carries rule settings and two Microsoft analyzer packages into the project that adds it. -->
+  <PropertyGroup>
+    <Description>The Lynxford rules: Microsoft's own analyzers switched on and set to fail the build, plus a list of banned APIs with what to use instead.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive\**" Pack="true" PackagePath="buildTransitive\" />
+  </ItemGroup>
+
+  <!-- PrivateAssets none: these analyzers must reach the project that adds Lynxford.Rules, not stop here. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="none" />
+    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" PrivateAssets="none" />
+  </ItemGroup>
+
+</Project>

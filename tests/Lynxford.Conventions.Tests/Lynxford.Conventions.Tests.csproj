@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Lynxford.Conventions\Lynxford.Conventions.csproj" />
+    <ProjectReference Include="..\..\src\Lynxford.Data\Lynxford.Data.csproj" />
+    <ProjectReference Include="..\..\src\Lynxford.Operations\Lynxford.Operations.csproj" />
+  </ItemGroup>
+
+</Project>

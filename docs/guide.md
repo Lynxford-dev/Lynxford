@@ -1,0 +1,316 @@
+# Writing an app on Lynxford
+
+How one operation is written, and why. The reasons are in [the decision records](decisions/README.md); the full list of
+rules with their sources is in [rules](rules.md).
+
+## Set up
+
+```xml
+<PackageReference Include="Lynxford.Core" />
+<PackageReference Include="Lynxford.Data" />
+<PackageReference Include="Lynxford.Operations" />
+<PackageReference Include="Mediator.SourceGenerator" />   <!-- the host only: wires handlers at compile time -->
+<PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+<PackageReference Include="Lynxford.Rules" />              <!-- every project: the rules fail the build -->
+<PackageReference Include="Lynxford.Conventions" />                <!-- the test project -->
+<PackageReference Include="EntityFrameworkCore.Exceptions.SqlServer" />
+```
+
+```csharp
+services.AddDbContextFactory<AppDbContext>((sp, o) => o
+    .UseSqlServer(connectionString)
+    .UseExceptionProcessor()        // lets SaveAsync tell a taken unique value from other errors
+    .UseLynxford<Guid>(sp),             // soft delete and audit stamps on every save
+    ServiceLifetime.Scoped);
+
+// AppDbContext.OnModelCreating: nothing else
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    modelBuilder.ApplyLynxfordConventions();
+}
+```
+
+An entity derives from `Entity<TId>` (key and domain events) or `AuditableEntity<TId, TUserId>` (plus who/when
+stamps); an app with one common mix declares its own base once
+([0018](decisions/0018-entities-have-a-key-and-a-base.md)):
+
+```csharp
+public abstract class AppEntity : AuditableEntity<Guid, Guid>, ISoftDelete
+{
+    public DateTime? DeletedAt { get; set; }
+}
+
+public class Client : AppEntity { … }
+public class AppUser : IdentityUser<Guid>, IEntity<Guid>, IAuditable<Guid> { … }   // base taken: the interfaces
+```
+
+Each entity is configured in its own file next to it — `ClientConfiguration : IEntityTypeConfiguration<Client>` — and
+`ApplyConfigurationsFromAssembly` finds every one. `modelBuilder.Entity<T>()` in `OnModelCreating` fails the build
+(a banned API, [0013](decisions/0013-entity-configuration-checked-by-banned-api.md)).
+
+```csharp
+internal sealed class ClientConfiguration : IEntityTypeConfiguration<Client>
+{
+    public void Configure(EntityTypeBuilder<Client> b)
+    {
+        b.Property(c => c.Name).Encrypted("Client.Name");
+        // A soft-deleted row keeps its value: leave it out of the unique index, or its code stays taken forever.
+        b.HasIndex(c => new { c.CompanyId, c.CodeHash }).IsUnique().HasFilter("[DeletedAt] IS NULL");
+    }
+}
+```
+
+## The pipeline
+
+Every user action is a message sent through one pipeline ([0014](decisions/0014-operations-go-through-one-pipeline.md)).
+
+```csharp
+// The host (the only project with the generator):
+builder.Services.AddMediator((MediatorOptions o) =>
+{
+    o.ServiceLifetime = ServiceLifetime.Scoped;   // the circuit's scope: behaviours need its user
+    o.Assemblies = [typeof(CreateClientRequest)];
+    o.PipelineBehaviors =
+    [
+        typeof(TelemetryBehavior<,>),      // time, outcome, slow-call warning
+        typeof(AuthorizationBehavior<,>),  // TMessage.Permission
+        typeof(CompanyScopeBehavior<,>),   // the app's: the caller belongs to the company the message names
+        typeof(ValidationBehavior<,>),     // the request's own rules, then the data rules
+    ];
+});
+var app = typeof(AppDbContext).Assembly;
+builder.Services.AddValidatorsFromAssembly(app, ServiceLifetime.Scoped, includeInternalTypes: true);
+builder.Services.InstallServices(builder.Configuration, app);   // every feature's IServiceInstaller
+```
+
+A feature registers its own services next to it, so no central list grows:
+
+```csharp
+internal sealed class ClientsInstaller : IServiceInstaller
+{
+    public void Install(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<IPermissionChecker, RolePermissions>();
+        services.AddScoped<IDomainEventHandler<ClientSaved>, ResyncObligations>();
+    }
+}
+```
+
+A component injects `ISender` and nothing else from the application:
+
+```csharp
+var result = await Sender.Send(form.ToCreateRequest(CompanyId));
+```
+
+## A write operation
+
+One file, top to bottom in the order the pipeline runs it.
+
+```csharp
+public sealed record CreateClientRequest(Guid CompanyId, string Name, string Code, …)
+    : IOperation<Result<Guid>>, ICompanyScoped
+{
+    public static string Permission => Permissions.Clients.Create;
+
+    // 1. The request on its own: every broken field at once, no queries.
+    internal sealed class Validator : AbstractValidator<CreateClientRequest>
+    {
+        public Validator()
+        {
+            RuleFor(x => x.Name).NotEmpty().WithMessage("Name is required.");
+            RuleFor(x => x.Director).NotNull().When(x => x.OrgForm != OrgForm.SoleTrader);
+        }
+    }
+
+    // 2. Against the data: one context, every broken rule at once, only after step 1 passed.
+    internal sealed class DataRules : DataRules<CreateClientRequest>
+    {
+        public DataRules(IDbContextFactory<AppDbContext> dbFactory) =>
+            RuleFor(x => x).CustomAsync(async (r, context, ct) =>
+            {
+                await using var db = await dbFactory.CreateDbContextAsync(ct);
+                if (await ClientChecks.CodeTakenAsync(db, r.CompanyId, r.Code, ct))
+                    context.AddFailure(nameof(Code), "A client with this code already exists.");
+                Add(context, await ClientChecks.ParentAsync(db, CompanyScope.Caller, r, ct));
+            });
+    }
+
+    // 3. Build, one save. Access and checks are done; events go out with the save.
+    internal sealed class Handler(IDbContextFactory<AppDbContext> dbFactory)
+        : ICommandHandler<CreateClientRequest, Result<Guid>>
+    {
+        public async ValueTask<Result<Guid>> Handle(CreateClientRequest request, CancellationToken ct)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            var client = request.ToClient();
+            db.Clients.Add(client);
+            var saved = await db.SaveAsync(ct);   // a taken unique value or a concurrency clash → Conflict
+            return saved.IsSuccess ? client.Id : saved.Failure;
+        }
+    }
+
+    // Assignments only: no queries, no rules.
+    internal Client ToClient() => new() { Id = Guid.NewGuid(), CompanyId = CompanyId, Name = Name.Trim(), … };
+}
+```
+
+`internal`: the UI sees the request's fields, never the entity, and cannot call the handler past the pipeline.
+
+The form validates as the user types with the same request-only validator; the data rules run only in the pipeline:
+
+```razor
+<MudForm Model="command" Validation="@Validator.ValidateValue(command)">
+```
+
+An update loads the row fresh, so its concurrency token is the database's own and never clashes. To catch an edit
+made while the form was open, the request carries the token the form was loaded with and the update sets it as the
+original: `db.Entry(client).Property(c => c.RowVersion).OriginalValue = request.RowVersion;`.
+
+### Domain events
+
+Work that follows a change is raised by the entity and dispatched by the save
+([0016](decisions/0016-domain-events-dispatched-on-save.md)):
+
+```csharp
+// Entity<TId> carries DomainEvents (not mapped; the save empties it). With the interfaces only: IHasDomainEvents.
+client.DomainEvents.Add(new ClientSaved(client.CompanyId, client.Id));
+
+public sealed record ClientSaved(Guid CompanyId, Guid ClientId) : IDomainEvent;          // after the save (default)
+public sealed record StockReserved(Guid ItemId) : IDomainEvent
+{
+    public DispatchAt DispatchAt => DispatchAt.BeforeSave;                               // commits together
+}
+```
+
+```csharp
+internal sealed class ResyncObligations(IObligationSync sync, IObligationSyncQueue queue) : IDomainEventHandler<ClientSaved>
+{
+    public async Task HandleAsync(ClientSaved e, DbContext db, CancellationToken ct)
+    {
+        if (await sync.ClientAsync(e.CompanyId, e.ClientId, ct) is { IsSuccess: false })
+            queue.Company(e.CompanyId);   // work that must not be lost goes to a background job
+    }
+}
+```
+
+An `AfterSave` handler runs once the data is committed — inside `ExecuteInTransactionAsync`, when the transaction
+commits — and a failing one is logged while the save stands. A `BeforeSave` handler adds its changes to `db`; they are
+saved with the rest, and if it fails nothing is saved.
+
+## A read operation
+
+The same shape, without validation and events.
+
+```csharp
+public sealed record GetClients(Guid CompanyId) : IReadOperation<Result<List<ClientRowDto>>>, ICompanyScoped
+{
+    public static string Permission => Permissions.Clients.View;
+
+    internal sealed class Handler(IDbContextFactory<AppDbContext> dbFactory)
+        : IQueryHandler<GetClients, Result<List<ClientRowDto>>>
+    {
+        public async ValueTask<Result<List<ClientRowDto>>> Handle(GetClients query, CancellationToken ct)
+        {
+            await using var db = await dbFactory.CreateDbContextAsync(ct);
+            return await db.Clients.AsNoTracking()
+                .Where(c => c.CompanyId == query.CompanyId)
+                .OrderBy(c => c.Name).ThenBy(c => c.Id)
+                .Select(ClientRowDto.Projection)
+                .ToListAsync(ct);
+        }
+    }
+}
+
+public sealed record ClientRowDto(Guid Id, string Name, string? ResponsibleName)
+{
+    internal static Expression<Func<Client, ClientRowDto>> Projection =>
+        c => new(c.Id, c.Name, c.Responsible.FullName);
+}
+```
+
+The projection runs as SQL: only these columns are read, and no entity stays in the tab's memory. It needs navigation
+properties (`c.Responsible`), not joins on ids. After a write the page sends its query again: what the screen shows
+has one source.
+
+## Repeated queries
+
+What several operations need lives next to the entity, as `IQueryable` extensions named by purpose
+([0017](decisions/0017-queries-live-next-to-the-entity.md)):
+
+```csharp
+public static class ClientQueries
+{
+    // What an edit needs loaded. Include is written only here; reads use a projection instead.
+    public static IQueryable<Client> ForEdit(this IQueryable<Client> clients) => clients
+        .Include(c => c.Contacts)
+        .Include(c => c.Codifiers)
+        .AsSplitQuery();   // several collections: one query each, not a cartesian product
+
+    public static IQueryable<Client> VisibleTo(this IQueryable<Client> clients, CompanyCaller caller) =>
+        caller.SeesAll ? clients : clients.Where(c => c.ResponsibleId == caller.MemberId);
+}
+```
+
+A handler loads what it changes in its own context, and "not found" is one line (`FirstOrNotFoundAsync(predicate)` for
+a lookup by something other than the key):
+
+```csharp
+var found = await db.Clients.ForEdit().VisibleTo(CompanyScope.Caller)
+    .FindOrNotFoundAsync(request.ClientId, "Client not found.", ct);
+if (!found.IsSuccess) return found.Failure;
+request.ApplyTo(found.Value);
+```
+
+A list filter owns its query, so the grid and its export apply the same one:
+
+```csharp
+public sealed record ClientFilter(string? Code, ClientListView View)
+{
+    internal IQueryable<Client> Apply(IQueryable<Client> clients, CompanyCaller caller, DateTime todayStart) => clients
+        .WhereIf(View == ClientListView.Mine, c => c.ResponsibleId == caller.MemberId)
+        .WhereIf(View == ClientListView.Today, c => c.CreatedAt >= todayStart)
+        .WhereIf(Code is not null, c => c.CodeHash == FieldEncryption.CodeHash(Code!));   // encrypted: search the hash
+}
+```
+
+"Today" comes in as a value from `TimeProvider`; a filter never reads the clock itself.
+
+## Transactions
+
+`SaveChanges` is already one transaction; most operations need nothing more. When several saves must succeed together:
+
+```csharp
+var result = await dbFactory.ExecuteInTransactionAsync(async Task<Result<Guid>> (db, ct) => { … });
+```
+
+It commits only on success and gives each retry a fresh context. With retries on, the action must be safe to run
+twice: a connection lost during the commit can retry an attempt that did commit. Write the lambda's return type out
+when it returns a value or a `Failure`, so C# knows which result is meant.
+
+## The architecture tests
+
+```csharp
+public class ConventionTests
+{
+    private static readonly Assembly App = typeof(AppDbContext).Assembly;
+
+    [Fact] public void Every_request_has_a_validator() => LynxfordConventions.EveryRequestHasAValidator(App);
+    [Fact] public void Services_never_return_entities() => LynxfordConventions.ServicesNeverReturnEntities(App, typeof(AppDbContext));
+    [Fact] public void Components_never_hold_a_db_context() => LynxfordConventions.ComponentsDoNotInjectDbContext(typeof(App.Web).Assembly);
+    [Fact] public void Clients_take_no_outside_sdk() => LynxfordConventions.DoesNotDependOn(App, "MyApp.Clients", "Azure", "System.Net.Http");
+    [Fact] public void Suppressions_say_why() => LynxfordConventions.SuppressionsSayWhy(Folder("../../src"));
+    [Fact] public void Every_message_is_an_operation() => LynxfordConventions.EveryMessageIsAnOperation(App);
+    [Fact] public void Handlers_are_internal() => LynxfordConventions.HandlersAreInternal(App);
+    [Fact] public void Every_domain_event_has_a_handler() => LynxfordConventions.EveryDomainEventHasAHandler(App);
+    [Fact] public void Every_DbSet_is_an_entity() => LynxfordConventions.EveryDbSetIsAnEntity(typeof(AppDbContext));
+
+    // A folder next to this file, found from its path at compile time.
+    private static string Folder(string relative, [CallerFilePath] string here = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, relative));
+}
+```
+
+A real test of the container is worth one more line: `new ServiceProviderOptions { ValidateOnBuild = true,
+ValidateScopes = true }` on the app's service collection finds a missing registration and a scoped service held by a
+singleton (data rules take a context factory, so they are scoped).

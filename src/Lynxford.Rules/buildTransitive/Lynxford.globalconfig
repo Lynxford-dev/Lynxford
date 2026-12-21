@@ -1,0 +1,30 @@
+# The Lynxford rules, set to fail the build. Every rule here comes from Microsoft's own analyzers or docs; docs/rules.md gives the source of each.
+# A project's .editorconfig wins over this file, so a rule can be relaxed where there is a written reason.
+is_global = true
+global_level = -1
+
+# Logging: a constant template with named values, never an interpolated string (searchable fields, no wasted formatting).
+dotnet_diagnostic.CA2254.severity = error
+dotnet_diagnostic.CA2017.severity = error
+dotnet_diagnostic.CA1727.severity = error
+dotnet_diagnostic.CA1848.severity = error
+
+# Async all the way: no blocking waits, no async void, no forgotten task, the token passed on.
+dotnet_diagnostic.CA1849.severity = error
+dotnet_diagnostic.VSTHRD002.severity = error
+dotnet_diagnostic.VSTHRD100.severity = error
+dotnet_diagnostic.VSTHRD110.severity = error
+dotnet_diagnostic.CA2016.severity = error
+
+# Exceptions are for bugs: never swallow every exception, never throw the base types.
+dotnet_diagnostic.CA1031.severity = error
+dotnet_diagnostic.CA2201.severity = error
+
+# Disposables are disposed.
+dotnet_diagnostic.CA2000.severity = error
+
+# Internal by default: a public type in an app is a promise nobody asked for.
+dotnet_diagnostic.CA1515.severity = error
+
+# Banned APIs (BannedSymbols.txt): each entry says what to use instead.
+dotnet_diagnostic.RS0030.severity = error

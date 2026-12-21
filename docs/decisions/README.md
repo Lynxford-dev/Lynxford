@@ -1,0 +1,29 @@
+# Decision records
+
+One file per decision that shapes how code built on Lynxford is written. Each record says what was decided, what was
+rejected, **and when the rejected option would win** — so a decision can be revisited on evidence, not taste.
+
+Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences · Sources. Status is `Accepted`,
+`Superseded by NNNN` or `Rejected`. Once committed, a record is never edited to say something else; a new one supersedes it.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-expected-failures-are-results.md) | Expected failures are a `Result`, not exceptions | Accepted |
+| [0002](0002-no-mediator.md) | No mediator: a service method is the use case | Superseded by 0014 |
+| [0003](0003-validator-checks-the-request-only.md) | A validator checks the request only; database checks are plain `if`s | Superseded by 0015 |
+| [0004](0004-dtos-own-their-mapping.md) | A request maps itself into an entity; a DTO projects itself from one | Accepted |
+| [0005](0005-conventions-are-tests-not-interfaces.md) | Conventions are checked by tests, not marker interfaces | Accepted |
+| [0006](0006-rules-come-from-microsoft.md) | The rules come from Microsoft's analyzers and docs, and fail the build | Accepted |
+| [0007](0007-no-repository.md) | No repository or unit of work over EF Core | Accepted |
+| [0008](0008-only-two-save-failures-are-expected.md) | Only two save failures are expected: concurrency and a taken unique value | Accepted |
+| [0009](0009-no-change-log.md) | No change log in Lynxford; history comes from the database when needed | Accepted |
+| [0010](0010-packages-split-by-dependency.md) | Packages are split by what they make you depend on and where they go | Accepted |
+| [0011](0011-encrypted-columns.md) | Encrypted columns: AES-GCM in a value converter, keys by version, a guard on queries | Accepted |
+| [0012](0012-entity-configuration-in-its-own-file.md) | Each entity is configured in its own file, never in `OnModelCreating` | Accepted; its check superseded by 0013 |
+| [0013](0013-entity-configuration-checked-by-banned-api.md) | Configuring an entity in `OnModelCreating` is a banned API, not an IL-reading test | Accepted |
+| [0014](0014-operations-go-through-one-pipeline.md) | Every user action goes through one pipeline (source-generated mediator) | Accepted |
+| [0015](0015-validator-checks-the-request-then-the-data.md) | Validation checks the request, then the data — all broken rules at once | Accepted |
+| [0016](0016-domain-events-dispatched-on-save.md) | An entity raises domain events; the save dispatches them | Accepted |
+| [0017](0017-queries-live-next-to-the-entity.md) | Repeated queries live next to the entity; a handler loads its data itself | Accepted |
+| [0018](0018-entities-have-a-key-and-a-base.md) | An entity has a key Lynxford knows, and two small bases to derive from | Accepted |
+| [0019](0019-the-name-is-lynxford.md) | The libraries are named Lynxford | Accepted |

@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- Imported late, when the project's SDK is known. The Razor compiler makes every component public, so CA1515
+       ("make public types internal") would flag each code-behind file with nothing to fix. Services live in a plain
+       class library, where the rule stays on. -->
+  <PropertyGroup Condition="'$(UsingMicrosoftNETSdkRazor)' == 'true'">
+    <NoWarn>$(NoWarn);CA1515</NoWarn>
+  </PropertyGroup>
+
+</Project>

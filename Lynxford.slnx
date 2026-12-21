@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Lynxford.Conventions/Lynxford.Conventions.csproj" />
+    <Project Path="src/Lynxford.Core/Lynxford.Core.csproj" />
+    <Project Path="src/Lynxford.Data/Lynxford.Data.csproj" />
+    <Project Path="src/Lynxford.Operations/Lynxford.Operations.csproj" />
+    <Project Path="src/Lynxford.Rules/Lynxford.Rules.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lynxford.Conventions.Tests/Lynxford.Conventions.Tests.csproj" />
+    <Project Path="tests/Lynxford.Core.Tests/Lynxford.Core.Tests.csproj" />
+    <Project Path="tests/Lynxford.Data.Tests/Lynxford.Data.Tests.csproj" />
+    <Project Path="tests/Lynxford.Operations.Tests/Lynxford.Operations.Tests.csproj" />
+  </Folder>
+</Solution>

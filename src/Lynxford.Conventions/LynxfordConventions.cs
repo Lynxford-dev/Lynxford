@@ -1,0 +1,231 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+
+namespace Lynxford.Conventions;
+
+/// <summary>
+/// The Lynxford conventions, checked over an app's assembly. Each one is a single line in an architecture test and throws,
+/// listing every offender, when the convention is broken.
+/// </summary>
+public static partial class LynxfordConventions
+{
+    private const string AbstractValidator = "FluentValidation.AbstractValidator`1";
+    private const string DbContext = "Microsoft.EntityFrameworkCore.DbContext";
+    private const string DbSet = "Microsoft.EntityFrameworkCore.DbSet`1";
+    private const string DbContextFactory = "Microsoft.EntityFrameworkCore.IDbContextFactory`1";
+    private const string ComponentBase = "Microsoft.AspNetCore.Components.ComponentBase";
+    private const string InjectAttribute = "Microsoft.AspNetCore.Components.InjectAttribute";
+    private static readonly string[] Messages =
+        ["Mediator.ICommand`1", "Mediator.ICommand", "Mediator.IQuery`1", "Mediator.IRequest`1", "Mediator.IRequest"];
+    private static readonly string[] Operations = ["Lynxford.Operations.IOperation`1", "Lynxford.Operations.IReadOperation`1"];
+    private static readonly string[] Handlers =
+    [
+        "Mediator.ICommandHandler`2", "Mediator.ICommandHandler`1", "Mediator.IQueryHandler`2",
+        "Mediator.IRequestHandler`2", "Mediator.IRequestHandler`1",
+    ];
+    private const string DomainEvent = "Lynxford.Data.IDomainEvent";
+    private const string Entity = "Lynxford.Data.IEntity`1";
+    private const string DomainEventHandler = "Lynxford.Data.IDomainEventHandler`1";
+
+    /// <summary>
+    /// Every type named <c>…Request</c> has a FluentValidation <c>AbstractValidator</c> of its own.
+    /// <paramref name="except"/> names requests written before the convention; that list should only shrink.
+    /// </summary>
+    public static void EveryRequestHasAValidator(Assembly assembly, params string[] except)
+    {
+        var types = assembly.GetTypes();
+        // A validator may derive from AbstractValidator through a base of the app's own.
+        var validated = types
+            .SelectMany(BaseTypes)
+            .Where(b => b.IsGenericType && b.GetGenericTypeDefinition().FullName == AbstractValidator)
+            .Select(b => b.GetGenericArguments()[0])
+            .ToHashSet();
+
+        var missing = types
+            .Where(t => t.Name.EndsWith("Request", StringComparison.Ordinal) && !t.IsInterface && !validated.Contains(t))
+            .Select(t => t.Name)
+            .Except(except);
+
+        Report(missing, "These requests have no validator (an AbstractValidator<TRequest>)");
+    }
+
+    /// <summary>
+    /// No public method of a service returns an entity of <paramref name="dbContextType"/> — even wrapped in a Task, a
+    /// Result or a list — or an <c>IQueryable</c>: the UI gets finished DTOs. A service is any class that takes a
+    /// <c>DbContext</c> or an <c>IDbContextFactory</c> in its constructor, whatever it is called.
+    /// <paramref name="except"/> names methods as <c>Type.Method</c>.
+    /// </summary>
+    public static void ServicesNeverReturnEntities(Assembly assembly, Type dbContextType, params string[] except)
+    {
+        ArgumentNullException.ThrowIfNull(dbContextType);
+        var entities = dbContextType.GetProperties()
+            .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition().FullName == DbSet)
+            .Select(p => p.PropertyType.GetGenericArguments()[0])
+            .ToHashSet();
+
+        const BindingFlags Declared = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var offenders = assembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false } && TakesData(t))
+            .SelectMany(t => t.GetMethods(Declared).Where(m => !m.IsSpecialName)
+                .Select(m => (Name: $"{t.Name}.{m.Name}", m.ReturnType)))
+            .Where(m => Mentions(m.ReturnType, t => entities.Contains(t) || typeof(IQueryable).IsAssignableFrom(t)))
+            .Select(m => m.Name)
+            .Except(except);
+
+        Report(offenders, "These service methods return an entity instead of a DTO");
+    }
+
+    /// <summary>
+    /// No Blazor component takes a <c>DbContext</c>: in Blazor Server one would be shared by the whole browser tab.
+    /// Components call services; services use <c>IDbContextFactory</c>.
+    /// </summary>
+    public static void ComponentsDoNotInjectDbContext(Assembly assembly)
+    {
+        const BindingFlags AllInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var offenders = assembly.GetTypes()
+            .Where(t => DerivesFrom(t, ComponentBase))
+            .Where(t =>
+                t.GetProperties(AllInstance).Any(p =>
+                    DerivesFrom(p.PropertyType, DbContext) && p.CustomAttributes.Any(a => a.AttributeType.FullName == InjectAttribute))
+                || t.GetConstructors().SelectMany(c => c.GetParameters()).Any(p => DerivesFrom(p.ParameterType, DbContext)))
+            .Select(t => t.Name);
+
+        Report(offenders, "These components take a DbContext; inject a service instead");
+    }
+
+    /// <summary>
+    /// Types in <paramref name="inNamespace"/> take no constructor dependency from <paramref name="forbiddenNamespaces"/>:
+    /// business code talks to an outside service through an interface of its own.
+    /// </summary>
+    public static void DoesNotDependOn(Assembly assembly, string inNamespace, params string[] forbiddenNamespaces)
+    {
+        var offenders = assembly.GetTypes()
+            .Where(t => IsIn(t.Namespace, inNamespace))
+            .SelectMany(t => t.GetConstructors().SelectMany(c => c.GetParameters())
+                .Where(p => forbiddenNamespaces.Any(n => IsIn(p.ParameterType.Namespace, n)))
+                .Select(p => $"{t.Name} takes {p.ParameterType.Name}"))
+            .Distinct();
+
+        Report(offenders, $"Types in {inNamespace} depend on {string.Join(", ", forbiddenNamespaces)} directly");
+    }
+
+    /// <summary>
+    /// Every <c>DbSet</c> of <paramref name="dbContextType"/> holds an <c>IEntity&lt;TId&gt;</c>, so Lynxford can load it by
+    /// its key. <paramref name="except"/> names entities written before the convention.
+    /// </summary>
+    public static void EveryDbSetIsAnEntity(Type dbContextType, params string[] except)
+    {
+        ArgumentNullException.ThrowIfNull(dbContextType);
+        var offenders = dbContextType.GetProperties()
+            .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition().FullName == DbSet)
+            .Select(p => p.PropertyType.GetGenericArguments()[0])
+            .Where(t => !Implements(t, [Entity]))
+            .Select(t => t.Name)
+            .Except(except);
+
+        Report(offenders, "These DbSets hold types that are not an IEntity<TId> (derive from Entity<TId> or implement it)");
+    }
+
+    /// <summary>
+    /// Every mediator message is an <c>IOperation</c> or an <c>IReadOperation</c>: a bare <c>ICommand</c>, <c>IQuery</c>
+    /// or <c>IRequest</c> would skip the permission check and validation. <paramref name="except"/> names messages written
+    /// before the convention.
+    /// </summary>
+    public static void EveryMessageIsAnOperation(Assembly assembly, params string[] except)
+    {
+        var offenders = assembly.GetTypes()
+            .Where(t => !t.IsInterface && Implements(t, Messages) && !Implements(t, Operations))
+            .Select(t => t.Name)
+            .Except(except);
+
+        Report(offenders, "These messages are not an IOperation or an IReadOperation, so they skip the pipeline's checks");
+    }
+
+    /// <summary>
+    /// No mediator handler is public: outside the application nothing can call one past the pipeline.
+    /// </summary>
+    public static void HandlersAreInternal(Assembly assembly)
+    {
+        var offenders = assembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsVisible: true } && Implements(t, Handlers))
+            .Select(t => t.Name);
+
+        Report(offenders, "These handlers are public; make them internal so they run only through the pipeline");
+    }
+
+    /// <summary>
+    /// Every domain event in <paramref name="assemblies"/> has at least one handler there: an event nobody handles is
+    /// raised and silently dropped.
+    /// </summary>
+    public static void EveryDomainEventHasAHandler(params Assembly[] assemblies)
+    {
+        ArgumentNullException.ThrowIfNull(assemblies);
+        var types = assemblies.SelectMany(a => a.GetTypes()).ToList();
+        var handled = types
+            .SelectMany(t => t.GetInterfaces())
+            .Where(i => i.IsGenericType && i.GetGenericTypeDefinition().FullName == DomainEventHandler)
+            .Select(i => i.GetGenericArguments()[0])
+            .ToHashSet();
+
+        var offenders = types
+            .Where(t => t is { IsClass: true, IsAbstract: false } && Implements(t, [DomainEvent]) && !handled.Contains(t))
+            .Select(t => t.Name);
+
+        Report(offenders, "These domain events have no handler");
+    }
+
+    /// <summary>
+    /// Every <c>#pragma warning disable</c> in the C# files under <paramref name="sourceFolder"/> says why on the same
+    /// line (<c>// …</c>): a rule switched off without a reason is a rule nobody can review. <c>bin</c> and <c>obj</c>
+    /// are skipped.
+    /// </summary>
+    public static void SuppressionsSayWhy(string sourceFolder)
+    {
+        var offenders = Directory.EnumerateFiles(sourceFolder, "*.cs", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(sourceFolder, file))
+            .Where(file => !file.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(d => d is "bin" or "obj"))
+            .SelectMany(file => File.ReadLines(Path.Combine(sourceFolder, file))
+                .Select((line, index) => (Line: line, At: $"{file}:{index + 1}")))
+            .Where(l => UnexplainedSuppression().IsMatch(l.Line))
+            .Select(l => l.At);
+
+        Report(offenders, "These #pragma warning disable lines do not say why; add // and the reason on the same line");
+    }
+
+    // "#pragma warning disable X" with no "// reason" after it.
+    [GeneratedRegex(@"^\s*#pragma\s+warning\s+disable\b(?!.*//\s*\S)")]
+    private static partial Regex UnexplainedSuppression();
+
+    // A wrapped type counts too: Task<Result<List<Client>>> mentions Client.
+    private static bool Mentions(Type type, Func<Type, bool> wanted) =>
+        wanted(type) || (type.IsGenericType && type.GetGenericArguments().Any(a => Mentions(a, wanted)))
+        || (type.IsArray && Mentions(type.GetElementType()!, wanted));
+
+    private static bool TakesData(Type type) =>
+        type.GetConstructors().SelectMany(c => c.GetParameters()).Select(p => p.ParameterType).Any(p =>
+            DerivesFrom(p, DbContext) || (p.IsGenericType && p.GetGenericTypeDefinition().FullName == DbContextFactory));
+
+    // By name, so the conventions need no reference to Mediator or Lynxford.Data.
+    private static bool Implements(Type type, string[] interfaceNames) =>
+        type.GetInterfaces().Any(i => interfaceNames.Contains(i.IsGenericType ? i.GetGenericTypeDefinition().FullName : i.FullName));
+
+    private static bool DerivesFrom(Type type, string baseFullName) => BaseTypes(type).Any(t => t.FullName == baseFullName);
+
+    private static IEnumerable<Type> BaseTypes(Type type)
+    {
+        for (var t = type.BaseType; t is not null; t = t.BaseType)
+            yield return t;
+    }
+
+    // "MyApp.Clients" holds MyApp.Clients and MyApp.Clients.Import, not MyApp.ClientsArchive.
+    private static bool IsIn(string? typeNamespace, string ns) =>
+        typeNamespace is not null &&
+        (typeNamespace == ns || typeNamespace.StartsWith(ns + ".", StringComparison.Ordinal));
+
+    private static void Report(IEnumerable<string> offenders, string problem)
+    {
+        var list = offenders.Order(StringComparer.Ordinal).ToList();
+        if (list.Count > 0)
+            throw new ConventionException($"{problem}:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", list)}");
+    }
+}

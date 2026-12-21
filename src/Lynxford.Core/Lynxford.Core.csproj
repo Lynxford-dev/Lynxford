@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Result and Failure: expected failures as values, not exceptions, with every broken field at once.</Description>
+  </PropertyGroup>
+
+  <!-- FluentValidation has no dependencies of its own on .NET 8+; every Lynxford app validates requests with it (ADR 0010). -->
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
+</Project>

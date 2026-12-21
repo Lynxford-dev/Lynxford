@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- Imported into every project that adds Lynxford.Rules. A project can still override any of it. -->
+  <PropertyGroup>
+    <!-- Pinned, not "latest": a new SDK must not add rules (and break builds) by itself. Raise it on purpose. -->
+    <AnalysisLevel Condition="'$(AnalysisLevel)' == ''">10.0-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Lynxford.globalconfig" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
+
+</Project>
