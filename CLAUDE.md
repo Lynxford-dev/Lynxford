@@ -39,8 +39,9 @@ A decision that changes how code is written gets a new record in `docs/decisions
 
 - Every behaviour a user relies on has a test; the test name is a sentence about that behaviour:
   `Removing_keeps_the_row_and_marks_it_deleted`.
-- Data tests run on **SQLite in memory** (`TestDatabase`), never EF InMemory — it does not run SQL, so it hides
-  translation and constraint errors.
+- Data tests run on **SQL Server in Docker** (`TestDatabase`, a database per test on one container), never SQLite or
+  EF InMemory — they hide what SQL Server does differently ([0020](docs/decisions/0020-data-tests-run-on-sql-server.md)).
+  Running them needs Docker.
 - A test that proves something at compile time (nullability) says so in a one-line comment.
 
 ## Missing rails

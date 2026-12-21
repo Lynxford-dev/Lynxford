@@ -1,5 +1,4 @@
-using EntityFramework.Exceptions.Sqlite;
-using Microsoft.Data.Sqlite;
+using EntityFramework.Exceptions.SqlServer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Lynxford.Data.Tests.Model;
@@ -7,13 +6,13 @@ using Lynxford.Data.Tests.Model;
 namespace Lynxford.Data.Tests;
 
 // UseLynxford as an app calls it: through a real service collection, one scope per circuit or request.
-public sealed class UseLynxfordTests : IAsyncDisposable
+public sealed class UseLynxfordTests : IAsyncLifetime
 {
-    private readonly SqliteConnection connection = new("DataSource=:memory:");
+    private string connectionString = "";
 
-    public UseLynxfordTests() => connection.Open();
+    public async Task InitializeAsync() => connectionString = await SqlServer.NewDatabaseAsync();
 
-    public ValueTask DisposeAsync() => connection.DisposeAsync();
+    public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
     public async Task Contexts_from_many_scopes_save_without_piling_up_EF_service_providers()
@@ -82,7 +81,7 @@ public sealed class UseLynxfordTests : IAsyncDisposable
         var collection = new ServiceCollection();
         collection.AddScoped<ICurrentUserId<Guid>, Nobody<Guid>>();
         collection.AddPooledDbContextFactory<TestDbContext>((sp, options) =>
-            options.UseSqlite(connection).UseExceptionProcessor().UseLynxford<Guid>(sp));
+            options.UseSqlServer(connectionString).UseExceptionProcessor().UseLynxford<Guid>(sp));
         await using var services = collection.BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();
 
@@ -99,7 +98,7 @@ public sealed class UseLynxfordTests : IAsyncDisposable
             services.AddScoped<ICurrentUserId<TUserId>, Nobody<TUserId>>();
         services.AddDbContextFactory<TestDbContext>((sp, options) =>
         {
-            options.UseSqlite(connection);
+            options.UseSqlServer(connectionString);
             if (exceptionProcessor)
                 options.UseExceptionProcessor();
             options.UseLynxford<TUserId>(sp);

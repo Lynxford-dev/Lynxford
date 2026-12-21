@@ -1,5 +1,4 @@
-using EntityFramework.Exceptions.Sqlite;
-using Microsoft.Data.Sqlite;
+using EntityFramework.Exceptions.SqlServer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Lynxford.Data.Tests.Encryption;
@@ -7,20 +6,18 @@ using Lynxford.Data.Tests.Model;
 
 namespace Lynxford.Data.Tests;
 
-// A real SQLite database in memory: lives as long as its open connection, so every test gets a fresh one.
+// A fresh SQL Server database for one test, on the shared server. It is not dropped: it goes with the container.
 internal sealed class TestDatabase : IDbContextFactory<TestDbContext>, IAsyncDisposable
 {
-    private readonly SqliteConnection connection = new("DataSource=:memory:");
     private readonly DbContextOptions<TestDbContext> options;
 
     // Encrypted columns need keys before the first query; every test uses the same ones.
     static TestDatabase() => FieldEncryption.Configure(TestKeys.Create(1));
 
-    private TestDatabase(Guid? userId, IServiceProvider? services)
+    private TestDatabase(string connectionString, Guid? userId, IServiceProvider? services)
     {
-        connection.Open();
         options = new DbContextOptionsBuilder<TestDbContext>()
-            .UseSqlite(connection)
+            .UseSqlServer(connectionString)
             .UseExceptionProcessor()
             .AddInterceptors(
                 new DomainEventDispatcher(services ?? new ServiceCollection().BuildServiceProvider()),
@@ -33,7 +30,7 @@ internal sealed class TestDatabase : IDbContextFactory<TestDbContext>, IAsyncDis
     // services: where domain event handlers come from; none by default.
     public static async Task<TestDatabase> CreateAsync(Guid? userId, IServiceProvider? services = null)
     {
-        var database = new TestDatabase(userId, services);
+        var database = new TestDatabase(await SqlServer.NewDatabaseAsync(), userId, services);
         await using var db = database.CreateDbContext();
         await db.Database.EnsureCreatedAsync();
         return database;
@@ -50,7 +47,7 @@ internal sealed class TestDatabase : IDbContextFactory<TestDbContext>, IAsyncDis
         return note;
     }
 
-    public ValueTask DisposeAsync() => connection.DisposeAsync();
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     internal sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
