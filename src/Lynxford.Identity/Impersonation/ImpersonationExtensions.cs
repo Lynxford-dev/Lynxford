@@ -1,0 +1,85 @@
+using System.Globalization;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
+
+namespace Lynxford.Identity;
+
+/// <summary>
+/// An admin working as another user, and signing out of every session. Call these from a plain HTTP endpoint: only a
+/// request can rewrite the cookie. Who may impersonate whom, and the log of it, are the app's.
+/// </summary>
+public static class ImpersonationExtensions
+{
+    /// <summary>
+    /// Replaces the admin's session with <paramref name="target"/>'s, marked with
+    /// <see cref="LynxfordClaims.ImpersonatorId"/> and <see cref="LynxfordClaims.ImpersonatorName"/>; the mark survives the
+    /// periodic session rebuild. Refused while already impersonating, and for a target who is blocked, deleted or an
+    /// <see cref="LynxfordRoles.Admin"/> (working as another admin would be a way to their powers). The session is not
+    /// persistent: closing the browser ends it.
+    /// </summary>
+    public static async Task<Result> StartImpersonationAsync<TUser>(this SignInManager<TUser> signIn, TUser admin, TUser target)
+        where TUser : LynxfordUser
+    {
+        ArgumentNullException.ThrowIfNull(signIn);
+        ArgumentNullException.ThrowIfNull(admin);
+        ArgumentNullException.ThrowIfNull(target);
+
+        if (signIn.Context.User.ImpersonatorId() is not null)
+            return Failure.Business("Stop working as the current user first.");
+        if (target.BlockedAt is not null || target.DeletedAt is not null)
+            return Failure.Forbidden("This user is blocked or deleted.");
+        if (await signIn.UserManager.IsInRoleAsync(target, LynxfordRoles.Admin))
+            return Failure.Forbidden("An admin cannot be worked as.");
+
+        var principal = await signIn.CreateUserPrincipalAsync(target);
+        var identity = (ClaimsIdentity)principal.Identity!;
+        identity.AddClaim(new Claim(LynxfordClaims.ImpersonatorId, admin.Id.ToString()));
+        identity.AddClaim(new Claim(LynxfordClaims.ImpersonatorName, admin.UserName ?? ""));
+        await signIn.Context.SignInAsync(
+            IdentityConstants.ApplicationScheme, principal, new AuthenticationProperties { IsPersistent = false });
+        return Result.Ok();
+    }
+
+    /// <summary>
+    /// Ends impersonation: the admin is signed back in as themselves, or, if they are blocked or deleted by now, simply
+    /// signed out. Returns whether the admin is back in; false also when the session was not an impersonation.
+    /// </summary>
+    public static async Task<bool> StopImpersonationAsync<TUser>(this SignInManager<TUser> signIn) where TUser : LynxfordUser
+    {
+        ArgumentNullException.ThrowIfNull(signIn);
+        if (signIn.Context.User.ImpersonatorId() is not { } adminId)
+            return false;
+
+        await signIn.SignOutAsync();
+        var admin = await signIn.UserManager.FindByIdAsync(adminId.ToString());
+        if (admin is null || admin.BlockedAt is not null || admin.DeletedAt is not null)
+            return false;
+        await signIn.SignInAsync(admin, isPersistent: false);
+        return true;
+    }
+
+    /// <summary>
+    /// Ends every session of the signed-in user, this one included: a new security stamp fails the others at their next
+    /// check, within a minute. While impersonating, only this session ends: the user's own sessions are theirs.
+    /// </summary>
+    public static async Task SignOutEverywhereAsync<TUser>(this SignInManager<TUser> signIn) where TUser : LynxfordUser
+    {
+        ArgumentNullException.ThrowIfNull(signIn);
+        if (signIn.Context.User.ImpersonatorId() is null && await signIn.UserManager.GetUserAsync(signIn.Context.User) is { } user)
+            await signIn.UserManager.UpdateSecurityStampAsync(user);
+        await signIn.SignOutAsync();
+    }
+
+    /// <summary>The id of the admin working as this user, or null in the user's own session.</summary>
+    public static Guid? ImpersonatorId(this ClaimsPrincipal user) =>
+        Guid.TryParse(user?.FindFirstValue(LynxfordClaims.ImpersonatorId), CultureInfo.InvariantCulture, out var id) ? id : null;
+
+    internal static void CarryOver(ClaimsPrincipal? from, ClaimsPrincipal? to)
+    {
+        if (from is null || to?.Identity is not ClaimsIdentity identity || identity.HasClaim(c => c.Type == LynxfordClaims.ImpersonatorId))
+            return;
+        foreach (var claim in from.FindAll(c => c.Type is LynxfordClaims.ImpersonatorId or LynxfordClaims.ImpersonatorName))
+            identity.AddClaim(new Claim(claim.Type, claim.Value));
+    }
+}

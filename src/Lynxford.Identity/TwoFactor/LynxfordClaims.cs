@@ -5,4 +5,10 @@ public static class LynxfordClaims
 {
     /// <summary>"true" while the account has two-factor sign-in on; rebuilt with the session, so never stale for long.</summary>
     public const string TwoFactor = "two_factor";
+
+    /// <summary>The id of the admin working as this user; absent in a session that is the user's own.</summary>
+    public const string ImpersonatorId = "impersonator";
+
+    /// <summary>The user name of the admin working as this user, for a banner.</summary>
+    public const string ImpersonatorName = "impersonator_name";
 }

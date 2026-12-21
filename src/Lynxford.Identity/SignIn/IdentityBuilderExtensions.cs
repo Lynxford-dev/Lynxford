@@ -27,6 +27,17 @@ public static class IdentityBuilderExtensions
         builder.AddSignInManager<LynxfordSignInManager<TUser>>();
         builder.AddUserManager<LynxfordUserManager<TUser>>();
         builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
+        // After every app's own Configure, so an app handler of its own runs too instead of replacing this one.
+        builder.Services.PostConfigure<SecurityStampValidatorOptions>(o =>
+        {
+            var appHandler = o.OnRefreshingPrincipal;
+            o.OnRefreshingPrincipal = async context =>
+            {
+                ImpersonationExtensions.CarryOver(context.CurrentPrincipal, context.NewPrincipal);
+                if (appHandler is not null)
+                    await appHandler(context);
+            };
+        });
         builder.Services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

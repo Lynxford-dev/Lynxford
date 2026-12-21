@@ -48,10 +48,16 @@ builder.ApplyLynxfordIdentity(AppRoles.Support);                                
   (`email_verified`): no account → a new confirmed one; an unconfirmed account → taken over, its password removed (whoever
   registered it never proved the mailbox); a confirmed account → `SignInToLink`, the owner links from their own page.
   An enum outcome, not `Result`: the page branches on six cases, none of them a bug.
-- To come, agreed now: `IAccountEmails<TUser>` owned by this package for its letters (the app writes the texts;
-  no Lynxford.Email stub); checks a Blazor circuit needs are plain methods here, wrapped later by Lynxford.Blazor; the
-  first version carries lockout, the email sign-in code, 2FA required for chosen roles as a setting (not built in for `Admin`), Google by `sub`, impersonation and
-  sign-out everywhere. The `dotnet new` template with the pages comes after all packages.
+- **Impersonation and signing out everywhere** (built): `signIn.StartImpersonationAsync(admin, target)` gives the admin
+  the target's session marked with `LynxfordClaims.ImpersonatorId` / `ImpersonatorName`; the mark is carried over when
+  the session is rebuilt (a `PostConfigure` handler that also runs the app's own). Refused while already impersonating
+  and for a blocked, deleted or `Admin` target. `StopImpersonationAsync` signs the admin back in, or only out if they
+  were blocked meanwhile. `SignOutEverywhereAsync` changes the security stamp (not while impersonating: the user's own
+  sessions are theirs). Who may impersonate, and the log, are the app's.
+- **Not built yet:** `IAccountEmails<TUser>` waits for package code that sends a letter: today the pages send them, and
+  their texts are the app's. The Blazor side (revalidating open tabs with `ValidateSecurityStampAsync`, the current user
+  from `AuthenticationStateProvider`) goes to Lynxford.Blazor. The `dotnet new` template with the pages comes after all
+  packages.
 
 ## Rejected
 

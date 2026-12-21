@@ -6,7 +6,7 @@ Small, readable building blocks for .NET apps — the base you start every proje
 |---|---|
 | `Lynxford.Core` | `Result` / `Failure`: expected failures as values, not exceptions; every broken field at once; `ToFailure()` for a FluentValidation result |
 | `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
-| `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names; sign-in that keeps a blocked user out on every route |
+| `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names; sign-in that keeps a blocked user out and never tells whether an account exists, two-factor by emailed code, Google by `sub`, anonymizing delete, impersonation, a per-IP sign-in limit |
 | `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; feature installers |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests |
@@ -284,6 +284,16 @@ A first sign-in trusts the email only when the provider vouches for it. For Goog
 `o.ClaimActions.MapJsonKey("email_verified", "email_verified")`. If a confirmed account already has that email, the
 owner signs in and links Google from their own page: linking it here would hand the account to whoever controls the
 Google account.
+
+An admin can work as another user, from a plain endpoint (only a request can rewrite the cookie). Who may do it, and
+the log of it, are the app's:
+
+```csharp
+var started = await signIn.StartImpersonationAsync(admin, target);   // Failure for an admin, blocked or deleted target
+var back = await signIn.StopImpersonationAsync();                     // the admin is themselves again (or signed out if blocked)
+User.ImpersonatorId();                                                // who is behind this session, for a banner
+await signIn.SignOutEverywhereAsync();                                // every session of this user ends within a minute
+```
 
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
 `deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims and passkeys go, open sessions end, and

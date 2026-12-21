@@ -2,6 +2,7 @@ using EntityFramework.Exceptions.SqlServer;
 using Lynxford.Data;
 using Lynxford.Data.Tests;
 using Lynxford.Identity.Tests.Model;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -50,6 +51,23 @@ internal static class TestApp
             previous.Context.Response.Headers.SetCookie.Select(c => c!.Split(';')[0]));
         previous.Context = next;
         return previous;
+    }
+
+    // A request as the server sees one: its own scope, carrying the cookies the previous response set, and signed in as
+    // whoever they say. A scope caches its authentication handlers with its first request, so one scope is one request.
+    public static async Task<(AsyncServiceScope Scope, SignInManager<TestUser> SignIn)> RequestAsync(
+        IServiceProvider app, HttpContext? previous = null)
+    {
+        var scope = app.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
+        var signIn = SignIn(scope.ServiceProvider);
+        if (previous is not null)
+        {
+            signIn.Context.Request.Headers.Cookie = string.Join("; ",
+                previous.Response.Headers.SetCookie.Select(c => c!.Split(';')[0]));
+            if ((await signIn.Context.AuthenticateAsync(IdentityConstants.ApplicationScheme)).Principal is { } session)
+                signIn.Context.User = session;
+        }
+        return (scope, signIn);
     }
 
     public static async Task<TestUser> AddUserAsync(IServiceProvider scope, string password = Password)
