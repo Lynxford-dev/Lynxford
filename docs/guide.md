@@ -69,7 +69,7 @@ Every user action is a message sent through one pipeline ([0014](decisions/0014-
 // The host (the only project with the generator):
 builder.Services.AddMediator((MediatorOptions o) =>
 {
-    o.ServiceLifetime = ServiceLifetime.Scoped;   // the circuit's scope: behaviours need its user
+    o.ServiceLifetime = ServiceLifetime.Scoped;   // not the library's Singleton
     o.Assemblies = [typeof(CreateClientRequest)];
     o.PipelineBehaviors =
     [
@@ -80,9 +80,28 @@ builder.Services.AddMediator((MediatorOptions o) =>
     ];
 });
 var app = typeof(AppDbContext).Assembly;
+builder.Services.AddOperationScopes();                           // after AddMediator: a scope per Send, not the circuit's
 builder.Services.AddOperationValidators(app);                    // validators nested in a request only
 builder.Services.InstallServices(builder.Configuration, app);   // every feature's IServiceInstaller
 ```
+
+Every `Send` runs in a DI scope of its own that ends with the call, as an HTTP request would
+([0024](decisions/0024-every-operation-has-its-own-scope.md)); a message sent from a handler joins its scope. The signed-in
+user stays in the circuit's scope, so whatever needs it asks the caller:
+
+```csharp
+internal sealed class CurrentUserId(OperationScope scope) : ICurrentUserId<Guid>
+{
+    public async ValueTask<Guid?> GetAsync(CancellationToken ct)
+    {
+        var state = await scope.FromCaller<AuthenticationStateProvider>().GetAuthenticationStateAsync();
+        return Guid.TryParse(state.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+    }
+}
+```
+
+`IPermissionChecker` and the app's scope step do the same. `IMediator` skips the new scope, so sending through it from a
+component throws.
 
 A feature registers its own services next to it, so no central list grows:
 

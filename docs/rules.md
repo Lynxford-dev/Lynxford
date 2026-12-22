@@ -74,6 +74,7 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | Rule | Source | Checked by |
 |---|---|---|
 | Every user action is a message sent through the pipeline (`ISender.Send`); the UI calls nothing else in the application | Lynxford, [0014](decisions/0014-operations-go-through-one-pipeline.md) | review (components never take a context: `ComponentsDoNotInjectDbContext`) |
+| Every operation runs in its own DI scope (`AddOperationScopes`); the signed-in user comes from `OperationScope.FromCaller` | Lynxford, [0024](decisions/0024-every-operation-has-its-own-scope.md) | run time (a message sent through `IMediator` throws); review |
 | A message is an `IOperation` (writes) or an `IReadOperation` (reads) and names its permission on the type | Lynxford, [0014](decisions/0014-operations-go-through-one-pipeline.md) | type (no permission → no build); test: `EveryMessageIsAnOperation` |
 | A message acting inside a scope (a company, a tenant) says so with the app's scope contract; the pipeline checks membership before validation | Lynxford, [0014](decisions/0014-operations-go-through-one-pipeline.md) | review |
 | One operation is one file: the message with its validator, data rules and handler nested, in pipeline order | Lynxford, [0014](decisions/0014-operations-go-through-one-pipeline.md) | review |

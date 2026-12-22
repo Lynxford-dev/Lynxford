@@ -10,6 +10,7 @@ public static class OperationScopeExtensions
     /// <summary>
     /// Makes <see cref="ISender"/> run every message in its own <see cref="OperationScope"/>. Call it after
     /// <c>AddMediator</c>, whose <see cref="ISender"/> it replaces; <see cref="IMediator"/> stays the plain one inside.
+    /// A scoped service that needs the circuit's user takes it from <see cref="OperationScope.FromCaller{T}"/>.
     /// </summary>
     public static IServiceCollection AddOperationScopes(this IServiceCollection services)
     {

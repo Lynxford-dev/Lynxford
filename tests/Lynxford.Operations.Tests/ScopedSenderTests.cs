@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -54,6 +55,21 @@ public sealed class ScopedSenderTests : IDisposable
     }
 
     [Fact]
+    public async Task A_stream_keeps_its_own_scope_until_it_ends()
+    {
+        UnitOfWork? seen = null;
+
+        await foreach (var work in circuit.GetRequiredService<ISender>().CreateStream(new Works()))
+        {
+            Assert.False(work.Disposed);
+            seen = work;
+        }
+
+        Assert.NotSame(circuit.GetRequiredService<UnitOfWork>(), seen);
+        Assert.True(seen?.Disposed);
+    }
+
+    [Fact]
     public async Task A_message_sent_past_the_sender_is_refused_before_its_handler()
     {
         var mediator = circuit.GetRequiredService<IMediator>();
@@ -91,6 +107,17 @@ public sealed class ScopedSenderTests : IDisposable
     internal sealed record Probe : ICommand<Seen>;
 
     internal sealed record Inner : IQuery<UnitOfWork>;
+
+    internal sealed record Works : IStreamQuery<UnitOfWork>;
+
+    internal sealed class WorksHandler(UnitOfWork work) : IStreamQueryHandler<Works, UnitOfWork>
+    {
+        public async IAsyncEnumerable<UnitOfWork> Handle(Works query, [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await Task.Yield();
+            yield return work;
+        }
+    }
 
     internal sealed class ProbeHandler(UnitOfWork work, ISender sender, OperationScope scope) : ICommandHandler<Probe, Seen>
     {

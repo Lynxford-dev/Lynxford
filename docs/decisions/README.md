@@ -21,7 +21,7 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0011](0011-encrypted-columns.md) | Encrypted columns: AES-GCM in a value converter, keys by version, a guard on queries | Accepted |
 | [0012](0012-entity-configuration-in-its-own-file.md) | Each entity is configured in its own file, never in `OnModelCreating` | Accepted; its check superseded by 0013 |
 | [0013](0013-entity-configuration-checked-by-banned-api.md) | Configuring an entity in `OnModelCreating` is a banned API, not an IL-reading test | Accepted |
-| [0014](0014-operations-go-through-one-pipeline.md) | Every user action goes through one pipeline (source-generated mediator) | Accepted |
+| [0014](0014-operations-go-through-one-pipeline.md) | Every user action goes through one pipeline (source-generated mediator) | Accepted; the scope it runs in changed by 0024 |
 | [0015](0015-validator-checks-the-request-then-the-data.md) | Validation checks the request, then the data — all broken rules at once | Accepted |
 | [0016](0016-domain-events-dispatched-on-save.md) | An entity raises domain events; the save dispatches them | Accepted |
 | [0017](0017-queries-live-next-to-the-entity.md) | Repeated queries live next to the entity; a handler loads its data itself | Accepted |
@@ -31,3 +31,4 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0021](0021-row-version-is-an-interface.md) | A row version is an interface the entity opts into, checked with `ExpectVersion` | Accepted |
 | [0022](0022-identity-user-and-roles.md) | Lynxford.Identity: a base user, platform roles with ids from their names | Accepted |
 | [0023](0023-sign-in-keeps-blocked-users-out.md) | Sign-in keeps a blocked user out on every route and never tells whether an account exists | Accepted |
+| [0024](0024-every-operation-has-its-own-scope.md) | Every operation runs in its own DI scope, not the circuit's | Accepted |

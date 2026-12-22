@@ -60,7 +60,9 @@ What the design has to answer:
   apply twice (the same rule `ExecuteInTransactionAsync` follows).
 - Packages: `Lynxford.Operations` knows no EF (ADR 0010); the shared context lives in `Lynxford.Data` or a glue package.
 - Not every operation touches the database (outside APIs): none may be forced to open a context.
-- Handing it over: an `AsyncLocal` or a parameter, never a scoped field — a circuit's scope outlives one call.
+- Handing it over: a scoped service, now that an operation has its own scope
+  ([0024](decisions/0024-every-operation-has-its-own-scope.md)); an app without `AddOperationScopes` still needs an
+  `AsyncLocal` or a parameter, since a circuit's scope outlives one call.
 - Decide after more update operations move and count how many read twice.
 
 ## Deleting a user in one save

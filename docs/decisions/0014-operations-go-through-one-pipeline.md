@@ -1,6 +1,7 @@
 # 0014. Every user action goes through one pipeline
 
-Status: Accepted. Supersedes [0002](0002-no-mediator.md).
+Status: Accepted. Supersedes [0002](0002-no-mediator.md). The scope an operation runs in is changed by
+[0024](0024-every-operation-has-its-own-scope.md).
 
 ## Context
 

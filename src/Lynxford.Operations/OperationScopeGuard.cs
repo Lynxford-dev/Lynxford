@@ -4,7 +4,8 @@ namespace Lynxford.Operations;
 
 /// <summary>
 /// Refuses a message sent past <see cref="ScopedSender"/> (through <see cref="IMediator"/>): it would run in the
-/// caller's scope, a circuit's that lives for hours, with a <c>DbContext</c> shared by every click of the tab.
+/// caller's scope, a circuit's that lives for hours, with scoped services shared by every click of the tab.
+/// Streams are not checked: <c>CreateStream</c> does not go through these behaviours, and an operation is never a stream.
 /// Registered first by <see cref="OperationScopeExtensions.AddOperationScopes"/>.
 /// </summary>
 public sealed class OperationScopeGuard<TMessage, TResponse>(OperationScope scope) : IPipelineBehavior<TMessage, TResponse>

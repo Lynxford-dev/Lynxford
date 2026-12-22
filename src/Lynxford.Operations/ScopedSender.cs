@@ -44,28 +44,25 @@ public sealed class ScopedSender(IServiceProvider services, OperationScope curre
 
     private async ValueTask<T> RunAsync<T>(Func<IMediator, ValueTask<T>> send)
     {
-        if (current.IsOperation)
-            return await send(services.GetRequiredService<IMediator>());
-        await using var scope = Open();
-        return await send(scope.ServiceProvider.GetRequiredService<IMediator>());
+        await using var opened = OpenUnlessInside();
+        return await send(MediatorOf(opened));
     }
 
     private async IAsyncEnumerable<T> StreamAsync<T>(
         Func<IMediator, IAsyncEnumerable<T>> create, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        if (current.IsOperation)
-        {
-            await foreach (var item in create(services.GetRequiredService<IMediator>()).WithCancellation(cancellationToken))
-                yield return item;
-            yield break;
-        }
-        await using var scope = Open();
-        await foreach (var item in create(scope.ServiceProvider.GetRequiredService<IMediator>()).WithCancellation(cancellationToken))
+        await using var opened = OpenUnlessInside();
+        await foreach (var item in create(MediatorOf(opened)).WithCancellation(cancellationToken))
             yield return item;
     }
 
-    private AsyncServiceScope Open()
+    private IMediator MediatorOf(AsyncServiceScope? opened) =>
+        (opened?.ServiceProvider ?? services).GetRequiredService<IMediator>();
+
+    // Null inside an operation: the message joins its scope, and whoever opened that scope disposes it.
+    private AsyncServiceScope? OpenUnlessInside()
     {
+        if (current.IsOperation) return null;
         var scope = services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<OperationScope>().Caller = services;
         return scope;
