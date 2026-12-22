@@ -18,22 +18,24 @@ Two kinds of validator per write operation, both FluentValidation, both run by t
 - **The validator** — the request on its own: required fields, formats, "a director unless sole trader". No
   dependencies, no queries.
 - **The data rules** (`DataRules<T> : AbstractValidator<T>`) — rules against stored data: a taken code, a colleague
-  from another company, a parent the caller may not see. One custom rule opens one context and runs every check, so
-  every broken rule comes back at once. The caller comes from the scope step.
+  from another company, a parent the caller may not see. Every check runs, so every broken rule comes back at once. The
+  caller comes from the scope step.
 
 ```csharp
 internal sealed class DataRules : DataRules<CreateClientRequest>
 {
-    public DataRules(IDbContextFactory<AppDbContext> dbFactory) =>
-        RuleFor(x => x).CustomAsync(async (r, context, ct) =>
-        {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
-            if (await CodeTakenAsync(db, r.CompanyId, r.Code, ct))
-                context.AddFailure(nameof(r.Code), "A client with this code already exists.");
-            Add(context, await CheckParentAsync(db, CompanyScope.Caller, r, ct));
-        });
+    public DataRules(ClientChecks checks)
+    {
+        Check((r, ct) => checks.CodeIsFreeAsync(r.Code, ct));       // a Failure that says what is wrong, or null
+        Check((r, ct) => checks.CanBeMainAsync(r.ParentClientId, ct));
+    }
 }
 ```
+
+`Check` was added when a real app moved onto the pipeline: the first form of this record, one `CustomAsync` that opens
+one context and runs every check in it, mixed the queries with the plumbing, and the same checks were needed by create
+and update. Now a check is a method of the feature's own class (`ClientChecks`), which decides whether its checks share a
+context. All failures are reported as `Validation`: a check's kind and code are not kept.
 
 The pipeline runs the data rules only once every request-only validator passed — the behaviour orders them, not the
 registration — so a malformed request costs no query. The handler has no checks left.
@@ -50,8 +52,10 @@ the data rules run only in the pipeline.
   the handler. *Wins when* there is no pipeline.
 - **Loading the data first and passing it to the validator.** Every value the rules need becomes a query line in the
   caller and a constructor parameter in the validator.
-- **`MustAsync` per rule, each opening its own context.** Reads well for one rule; five rules are five contexts.
-  *Wins when* an operation has a single data rule.
+- **`MustAsync` per rule.** The query sits inside the validator, so create and update each write it again.
+  *Wins when* an operation has a single data rule nobody else needs.
+- **One `CustomAsync` with one context for all checks.** One connection instead of a few. *Wins when* an operation has so
+  many checks that opening a context for each is measurable; `Add` is there for it.
 - **Data rules before the scope check.** A non-member would learn which codes exist in another company.
 
 ## Consequences

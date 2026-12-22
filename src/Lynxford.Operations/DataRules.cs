@@ -12,7 +12,9 @@ public abstract class DataRules<T> : AbstractValidator<T>
 {
     /// <summary>
     /// A rule about the request and the stored data, written as a method that returns what is wrong, or null:
-    /// <c>Check((r, ct) => checks.CodeIsFreeAsync(r.Code, ct));</c>. Every check runs; all their failures are reported.
+    /// <c>Check((r, ct) => checks.CodeIsFreeAsync(r.Code, ct));</c>. Every check runs, one after another; all their failures are
+    /// reported together as one <see cref="FailureKind.Validation"/>, so only a failure's message and fields are kept, not
+    /// its kind or code. A failure the UI must tell apart is returned by the handler.
     /// </summary>
     protected void Check(Func<T, CancellationToken, Task<Failure?>> check)
     {

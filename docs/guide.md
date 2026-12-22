@@ -142,12 +142,12 @@ public sealed record CreateClientRequest(Guid CompanyId, string Name, string Cod
         }
     }
 
-    // 2. Against the data: one context, every broken rule at once, only after step 1 passed.
+    // 2. Against the data: every broken rule at once, only after step 1 passed. ClientChecks is the feature's own class.
     internal sealed class DataRules : DataRules<CreateClientRequest>
     {
         public DataRules(ClientChecks checks)
         {
-            Check((r, ct) => checks.CodeIsFreeAsync(r.Code, ct));       // each returns what is wrong, or null
+            Check((r, ct) => checks.CodeIsFreeAsync(r.Code, ct));       // a Failure with the field and the text, or null
             Check((r, ct) => checks.CanBeMainAsync(r.ParentClientId, ct));
         }
     }
