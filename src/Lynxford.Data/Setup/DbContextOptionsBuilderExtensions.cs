@@ -12,8 +12,10 @@ public static class DbContextOptionsBuilderExtensions
     /// Adds soft delete, audit stamps, domain event dispatch and the query guard (encrypted columns, soft-deleted bulk
     /// deletes). Domain event handlers come from <paramref name="services"/>. Takes
     /// <see cref="ICurrentUserId{TUserId}"/> from <paramref name="services"/> and throws when it is not registered;
-    /// <see cref="TimeProvider"/> is optional. Call <c>UseExceptionProcessor()</c> first, or it throws. The current user is scoped, so register the factory as scoped too:
-    /// <c>AddDbContextFactory&lt;T&gt;((sp, o) => o.UseLynxford&lt;Guid&gt;(sp), ServiceLifetime.Scoped)</c>. A singleton or pooled factory throws: it would keep one user for every scope.
+    /// <see cref="TimeProvider"/> is optional. Call <c>UseExceptionProcessor()</c> first, or it throws. The current user
+    /// is scoped, so register the factory as scoped too:
+    /// <c>AddDbContextFactory&lt;T&gt;((sp, o) => o.UseLynxford&lt;Guid&gt;(sp), ServiceLifetime.Scoped)</c>. A singleton or
+    /// pooled factory throws: it would keep one user for every scope.
     /// </summary>
     public static DbContextOptionsBuilder UseLynxford<TUserId>(this DbContextOptionsBuilder options, IServiceProvider services)
         where TUserId : struct

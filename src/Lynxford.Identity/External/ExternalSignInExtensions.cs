@@ -12,9 +12,8 @@ public static class ExternalSignInExtensions
     /// provider's own id (Google's <c>sub</c>), never by email, so a changed address at the provider changes nothing.
     /// Only a first sign-in looks at the email, and only one the provider vouches for (an <c>email_verified</c> claim of
     /// "true"; for Google map it: <c>o.ClaimActions.MapJsonKey("email_verified", "email_verified")</c>): no account →
-    /// <paramref name="newUser"/> makes one; an unconfirmed account → its password goes and the login is added (see
-    /// <paramref name="takenOver"/>); a
-    /// confirmed account → <see cref="ExternalSignInOutcome.SignInToLink"/>.
+    /// <paramref name="newUser"/> makes one; an unconfirmed account → its password goes and the login is added
+    /// (see <paramref name="takenOver"/>); a confirmed account → <see cref="ExternalSignInOutcome.SignInToLink"/>.
     /// </summary>
     /// <param name="signIn">The sign-in manager.</param>
     /// <param name="info">The login the provider returned.</param>

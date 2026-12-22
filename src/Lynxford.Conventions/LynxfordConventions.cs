@@ -129,10 +129,7 @@ public static partial class LynxfordConventions
     /// </summary>
     public static void EveryDbSetIsAnEntity(Type dbContextType, params string[] except)
     {
-        ArgumentNullException.ThrowIfNull(dbContextType);
-        var offenders = dbContextType.GetProperties()
-            .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition().FullName == DbSet)
-            .Select(p => p.PropertyType.GetGenericArguments()[0])
+        var offenders = Entities(dbContextType)
             .Where(t => !Implements(t, [Entity]))
             .Select(t => t.Name)
             .Except(except);
@@ -211,6 +208,7 @@ public static partial class LynxfordConventions
     [GeneratedRegex(@"^\s*#pragma\s+warning\s+disable\b(?!.*//\s*\S)")]
     private static partial Regex UnexplainedSuppression();
 
+    // The types of the context's DbSets.
     private static HashSet<Type> Entities(Type dbContextType)
     {
         ArgumentNullException.ThrowIfNull(dbContextType);
