@@ -34,17 +34,6 @@ public static class DbContextExtensions
     }
 
     /// <summary>
-    /// Saves like <see cref="SaveAsync(DbContext, CancellationToken)"/> and gives <paramref name="value"/> back once saved:
-    /// <c>return await db.SaveAsync(client.Id, ct);</c>. The value is built before the save, so it must not hold what only
-    /// the save sets — a new row version, an identity key.
-    /// </summary>
-    public static async Task<Result<T>> SaveAsync<T>(this DbContext db, T value, CancellationToken ct)
-    {
-        var saved = await db.SaveAsync(ct);
-        return saved.IsSuccess ? Result.Ok(value) : saved.Failure;
-    }
-
-    /// <summary>
     /// Makes the next save of <paramref name="entity"/> fail with <see cref="FailureCodes.Concurrency"/> unless the row
     /// still has <paramref name="version"/> — the version the form was loaded with — so an edit made by someone else
     /// while the form was open is not overwritten. Call it on the loaded entity before changing it.

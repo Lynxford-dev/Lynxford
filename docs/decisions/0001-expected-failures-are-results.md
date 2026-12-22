@@ -17,6 +17,9 @@ happens routinely", and "Design classes so that exceptions can be avoided".
 - A `Failure` converts to a result implicitly, so an action writes `return Failure.NotFound("…")`.
 - Factories live on the non-generic `Result` (`Result.Ok(id)`, `Result.Fail<T>(…)`): CA1000 forbids static members on
   generic types, and the call is shorter.
+- One chain step exists: `Then(() => value)`, the last line of an action that answers with a value
+  (`return await db.SaveAsync(ct).Then(() => client.Id);`). It takes a value, never another step that can fail: steps are
+  written one under another with an early return, which reads in order and stops in a debugger. No `Match`, no `Bind`.
 - Bugs and outages stay exceptions and go up to one place that logs them.
 
 ## Rejected

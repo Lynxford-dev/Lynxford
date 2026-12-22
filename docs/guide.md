@@ -142,12 +142,12 @@ public sealed record CreateClientRequest(Guid CompanyId, string Name, string Cod
             await using var db = await dbFactory.CreateDbContextAsync(ct);
             var client = request.ToClient();
             db.Clients.Add(client);
-            return await db.SaveAsync(client.Id, ct);   // a taken unique value or a concurrency clash → Conflict
+            return await db.SaveAsync(ct).Then(() => client.Id);   // a taken unique value or a concurrency clash → Conflict
         }
     }
 
     // Assignments only: no queries, no rules.
-    internal Client ToClient() => new() { Id = Guid.NewGuid(), CompanyId = CompanyId, Name = Name.Trim(), … };
+    internal Client ToClient() => new() { CompanyId = CompanyId, Name = Name.Trim(), … };
 }
 ```
 
@@ -186,8 +186,7 @@ var client = await db.Clients.FindOrNotFoundAsync(request.ClientId, "Client not 
 if (!client.IsSuccess) return client.Failure;
 db.ExpectVersion(client.Value, request.RowVersion);   // someone saved in between → SaveAsync gives Conflict
 client.Value.BankAccount = request.BankAccount;
-var saved = await db.SaveAsync(ct);
-return saved.IsSuccess ? client.Value.RowVersion : saved.Failure;   // the form keeps the new version
+return await db.SaveAsync(ct).Then(() => client.Value.RowVersion);   // the form keeps the new version
 ```
 
 The version covers the client with its collections: after `ExpectVersion` a save that changes only the client's contacts

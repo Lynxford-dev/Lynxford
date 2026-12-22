@@ -154,11 +154,12 @@ modelBuilder.ApplyLynxfordConventions();
 ### Saving
 
 ```csharp
-return await db.SaveAsync(ct);              // Result
-return await db.SaveAsync(client.Id, ct);   // Result<Guid>: the id once saved, or the failure
+return await db.SaveAsync(ct);                         // Result
+return await db.SaveAsync(ct).Then(() => client.Id);   // Result<Guid>: the id once saved, or the failure
 ```
 
-What only the save sets (a new row version) is read after it: `var saved = await db.SaveAsync(ct);`.
+`Then` reads the value after the save, so it may be what the save set (a new row version). It is for the last line only:
+a step that can fail keeps its own early return.
 
 Someone else changed the row first → `Conflict` with code `Lynxford.Concurrency`. A unique value already taken →
 `Conflict` with code `Lynxford.Duplicate` (needs `UseExceptionProcessor()` from `EntityFrameworkCore.Exceptions.SqlServer`
