@@ -155,7 +155,8 @@ public sealed record CreateClientRequest(Guid CompanyId, string Name, string Cod
 
 A validator that is a part of others (`ProfileValidator(OrgForm)`, built by hand with `SetValidator(x => new …)`) is a
 top-level class: `AddOperationValidators` registers only the nested ones, so the container never tries to create a
-part it has no arguments for. FluentValidation's own `AddValidatorsFromAssembly` registers both, and the app fails on
+part it has no arguments for. A top-level validator of an operation itself would never run, so the app fails on start and
+names it. FluentValidation's own `AddValidatorsFromAssembly` registers both, and the app fails on
 start.
 
 A `When` applies to **every** check before it in the chain, not just the last one. A pair with opposite conditions in
@@ -333,6 +334,7 @@ public class ConventionTests
 
     [Fact] public void Every_request_has_a_validator() => LynxfordConventions.EveryRequestHasAValidator(App);
     [Fact] public void Services_never_return_entities() => LynxfordConventions.ServicesNeverReturnEntities(App, typeof(AppDbContext));
+    [Fact] public void Operations_never_return_entities() => LynxfordConventions.OperationsNeverReturnEntities(App, typeof(AppDbContext));
     [Fact] public void Components_never_hold_a_db_context() => LynxfordConventions.ComponentsDoNotInjectDbContext(typeof(App.Web).Assembly);
     [Fact] public void Clients_take_no_outside_sdk() => LynxfordConventions.DoesNotDependOn(App, "MyApp.Clients", "Azure", "System.Net.Http");
     [Fact] public void Suppressions_say_why() => LynxfordConventions.SuppressionsSayWhy(Folder("../../src"));
