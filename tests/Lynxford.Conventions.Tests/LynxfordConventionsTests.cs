@@ -36,6 +36,15 @@ public class LynxfordConventionsTests
     }
 
     [Fact]
+    public void An_operation_that_answers_with_an_entity_is_named()
+    {
+        var error = Assert.ThrowsAny<Exception>(() => LynxfordConventions.OperationsNeverReturnEntities(Samples, typeof(ShopContext)));
+
+        Assert.Contains("ListOrders", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetOrder", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_component_that_injects_a_db_context_is_named()
     {
         var error = Assert.ThrowsAny<Exception>(() => LynxfordConventions.ComponentsDoNotInjectDbContext(Samples));
@@ -99,6 +108,7 @@ public class LynxfordConventionsTests
 
         Assert.Contains("NoReason.cs:6", error.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("WithReason", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Generated", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -58,7 +58,7 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | One short-lived context per operation through `IDbContextFactory` | Microsoft, Blazor with EF Core | test: `ComponentsDoNotInjectDbContext` (components); review (services) |
 | No repository or unit of work over EF Core | Microsoft, persistence layer design; [0007](decisions/0007-no-repository.md) | review |
 | Reads project in the query (`Select(Dto.Projection)`), never map after `ToListAsync` | Microsoft, EF efficient querying | review |
-| Operations return DTOs, never entities | Lynxford, [0004](decisions/0004-dtos-own-their-mapping.md) | test: `ServicesNeverReturnEntities` (to cover operation results with Lynxford.Operations) |
+| Operations return DTOs, never entities | Lynxford, [0004](decisions/0004-dtos-own-their-mapping.md) | test: `ServicesNeverReturnEntities`, `OperationsNeverReturnEntities` |
 | Each entity is configured in its own `IEntityTypeConfiguration<T>` file; `OnModelCreating` only applies them | Microsoft, EF Core "Grouping configuration"; [0012](decisions/0012-entity-configuration-in-its-own-file.md) | build (banned API: `ModelBuilder.Entity<T>()`), [0013](decisions/0013-entity-configuration-checked-by-banned-api.md) |
 | Every entity is an `IEntity<TId>`: it derives from `Entity<TId>` / `AuditableEntity<TId, TUserId>`, or implements the interfaces when its base is taken | Lynxford, [0018](decisions/0018-entities-have-a-key-and-a-base.md) | test: `EveryDbSetIsAnEntity` |
 | Repeated queries are `IQueryable` extensions in a `*Queries` class next to the entity, named by purpose (`ForEdit`, `VisibleTo`); `Include` is written only there | Lynxford, [0017](decisions/0017-queries-live-next-to-the-entity.md) | review |
