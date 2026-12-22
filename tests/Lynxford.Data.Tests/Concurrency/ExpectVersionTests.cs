@@ -85,6 +85,32 @@ public class ExpectVersionTests
         Assert.Equal("First", tag.Name);
     }
 
+    // The test clock stands still, so the audit stamps of both saves are equal.
+    [Fact]
+    public async Task An_audited_entity_checks_the_version_even_when_its_stamps_do_not_change()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        var article = new Article { Title = "First" };
+        await using (var theirs = database.CreateDbContext())
+        {
+            theirs.Articles.Add(article);
+            await theirs.SaveChangesAsync();
+        }
+        var loadedVersion = article.RowVersion;
+        await using (var theirs = database.CreateDbContext())
+        {
+            (await theirs.Articles.SingleAsync()).Title = "Theirs";
+            await theirs.SaveChangesAsync();
+        }
+        await using var db = database.CreateDbContext();
+
+        db.ExpectVersion(await db.Articles.SingleAsync(), loadedVersion);
+        db.Add(new Note { Text = "Mine" });
+        var result = await db.SaveAsync();
+
+        Assert.Equal(FailureCodes.Concurrency, result.Failure?.Code);
+    }
+
     private static async Task<Tag> AddTagAsync(TestDatabase database)
     {
         var tag = new Tag { Name = "First" };
