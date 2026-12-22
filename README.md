@@ -154,9 +154,11 @@ modelBuilder.ApplyLynxfordConventions();
 ### Saving
 
 ```csharp
-var saved = await db.SaveAsync(ct);
-return saved.IsSuccess ? client.Id : saved.Failure;
+return await db.SaveAsync(ct);              // Result
+return await db.SaveAsync(client.Id, ct);   // Result<Guid>: the id once saved, or the failure
 ```
+
+What only the save sets (a new row version) is read after it: `var saved = await db.SaveAsync(ct);`.
 
 Someone else changed the row first → `Conflict` with code `Lynxford.Concurrency`. A unique value already taken →
 `Conflict` with code `Lynxford.Duplicate` (needs `UseExceptionProcessor()` from `EntityFrameworkCore.Exceptions.SqlServer`

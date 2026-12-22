@@ -142,8 +142,7 @@ public sealed record CreateClientRequest(Guid CompanyId, string Name, string Cod
             await using var db = await dbFactory.CreateDbContextAsync(ct);
             var client = request.ToClient();
             db.Clients.Add(client);
-            var saved = await db.SaveAsync(ct);   // a taken unique value or a concurrency clash → Conflict
-            return saved.IsSuccess ? client.Id : saved.Failure;
+            return await db.SaveAsync(client.Id, ct);   // a taken unique value or a concurrency clash → Conflict
         }
     }
 

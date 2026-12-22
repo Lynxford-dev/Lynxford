@@ -18,6 +18,31 @@ public class SaveTests
     }
 
     [Fact]
+    public async Task A_save_given_a_value_returns_it()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        await using var db = database.CreateDbContext();
+        db.Tags.Add(new Tag { Name = "urgent" });
+
+        var result = await db.SaveAsync("saved", CancellationToken.None);
+
+        Assert.Equal("saved", result.Value);
+    }
+
+    [Fact]
+    public async Task A_failed_save_given_a_value_returns_the_failure()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        await using var db = database.CreateDbContext();
+        db.Labels.AddRange(new Label { Name = "urgent" }, new Label { Name = "urgent" });
+
+        var result = await db.SaveAsync("saved", CancellationToken.None);
+
+        Assert.Equal(Failure.Conflict(Label.Taken), result.Failure);
+        Assert.Null(result.Value);
+    }
+
+    [Fact]
     public async Task A_value_already_taken_is_a_duplicate_conflict()
     {
         await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
