@@ -61,8 +61,8 @@ After `IsSuccess` the compiler knows which side is set: `Value` when true, `Fail
 | `Conflict` | Changed by someone else | "Reload and try again" |
 
 The UI decides by `Kind`, never by parsing `Message`. `Message` is text for the user. `Code` tells two failures of one
-kind apart when a caller must — Lynxford's own are in `FailureCodes` (`Lynxford.Concurrency`, `Lynxford.Duplicate`), so an app can
-show its own text for them.
+kind apart when a caller must — Lynxford's own are in `FailureCodes` (`Lynxford.Concurrency`, `Lynxford.Duplicate`,
+`Lynxford.PermissionDenied`), so an app can show its own text for them.
 
 ### In Blazor Server: no nested `try`, and the circuit survives (planned: `Lynxford.Blazor`)
 

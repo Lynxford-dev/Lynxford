@@ -64,7 +64,8 @@ builder.Services.InstallServices(builder.Configuration, typeof(AppDbContext).Ass
 ```
 
 Handlers need no line there (the generator registers them), validators neither
-(`AddValidatorsFromAssembly(assembly, ServiceLifetime.Scoped, includeInternalTypes: true)`).
+(`AddOperationValidators(assembly)` registers every validator nested in a message; FluentValidation's own
+`AddValidatorsFromAssembly` also takes the parts other validators build by hand, which the container cannot create).
 
 **A read is the same shape without validation:** a message, a handler, `Select(Dto.Projection)`
 ([0004](0004-dtos-own-their-mapping.md)). After a write the page sends its query again; a command returns an id, not a
