@@ -1,10 +1,39 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Lynxford.Data.Tests.Model;
 
 namespace Lynxford.Data.Tests.Encryption;
 
 public class EncryptedColumnTests
 {
+    private sealed record Party(string Name);
+
+    private sealed record Contract(string Number, Party Seller, Party Buyer);
+
+    // The constructor parameter keeps ApplyConfigurationsFromAssembly from adding it to the test database.
+    private sealed class ContractConfiguration(List<string?> labels) : IEntityTypeConfiguration<Contract>
+    {
+        public void Configure(EntityTypeBuilder<Contract> builder)
+        {
+            Add(builder.Property(c => c.Number).Encrypted());
+            builder.OwnsOne(c => c.Seller, p => Add(p.Property(x => x.Name).Encrypted()));
+            builder.OwnsOne(c => c.Buyer, p => Add(p.Property(x => x.Name).Encrypted("Contract.Client")));
+        }
+
+        private void Add(PropertyBuilder property) =>
+            labels.Add((string?)property.Metadata.FindAnnotation(FieldEncryption.Annotation)?.Value);
+    }
+
+    [Fact]
+    public void The_label_is_the_path_to_the_property_unless_given()
+    {
+        var labels = new List<string?>();
+
+        new ModelBuilder().ApplyConfiguration(new ContractConfiguration(labels));
+
+        Assert.Equal(["Contract.Number", "Contract.Seller.Name", "Contract.Client"], labels);
+    }
+
     private static async Task<TestDatabase> WithPersonAsync()
     {
         var database = await TestDatabase.CreateAsync(userId: null);

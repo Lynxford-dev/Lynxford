@@ -6,6 +6,7 @@ internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : D
 {
     public DbSet<Note> Notes => Set<Note>();
     public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<Label> Labels => Set<Label>();
     public DbSet<Person> People => Set<Person>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

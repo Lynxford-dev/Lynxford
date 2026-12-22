@@ -36,6 +36,18 @@ public class SaveTests
     }
 
     [Fact]
+    public async Task A_duplicate_on_an_index_with_its_own_message_reports_that_message()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        await using var db = database.CreateDbContext();
+        db.Labels.AddRange(new Label { Name = "urgent" }, new Label { Name = "urgent" });
+
+        var result = await db.SaveAsync();
+
+        Assert.Equal(Failure.Conflict(Label.Taken), result.Failure);
+    }
+
+    [Fact]
     public async Task A_row_someone_else_changed_first_is_a_concurrency_conflict()
     {
         await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());

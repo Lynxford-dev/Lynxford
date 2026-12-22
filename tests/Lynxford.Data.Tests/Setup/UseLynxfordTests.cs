@@ -89,6 +89,49 @@ public sealed class UseLynxfordTests : IAsyncLifetime
             scope.ServiceProvider.GetRequiredService<IDbContextFactory<TestDbContext>>().CreateDbContext());
     }
 
+    [Fact]
+    public async Task Domain_events_alone_reach_the_scopes_handlers()
+    {
+        await using var services = new ServiceCollection()
+            .AddScoped<Heard>()
+            .AddScoped<IDomainEventHandler<Pinged>>(sp => sp.GetRequiredService<Heard>())
+            .AddDbContextFactory<TestDbContext>((sp, o) => o.UseSqlServer(connectionString).UseDomainEvents(sp), ServiceLifetime.Scoped)
+            .BuildServiceProvider(validateScopes: true);
+        await using var scope = services.CreateAsyncScope();
+        await using var db = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var note = new Note { Text = "First", Address = new Address { City = "Kyiv" } };
+        note.DomainEvents.Add(new Pinged());
+        db.Notes.Add(note);
+
+        await db.SaveChangesAsync();
+
+        Assert.Equal(1, scope.ServiceProvider.GetRequiredService<Heard>().Times);
+    }
+
+    [Fact]
+    public async Task Domain_events_alone_refuse_a_singleton_factory()
+    {
+        await using var services = new ServiceCollection()
+            .AddDbContextFactory<TestDbContext>((sp, o) => o.UseSqlServer(connectionString).UseDomainEvents(sp))
+            .BuildServiceProvider();
+
+        Assert.Throws<InvalidOperationException>(() => services.GetRequiredService<IDbContextFactory<TestDbContext>>());
+    }
+
+    private sealed record Pinged : IDomainEvent;
+
+    private sealed class Heard : IDomainEventHandler<Pinged>
+    {
+        public int Times { get; private set; }
+
+        public Task HandleAsync(Pinged domainEvent, DbContext db, CancellationToken ct)
+        {
+            Times++;
+            return Task.CompletedTask;
+        }
+    }
+
     private ServiceProvider Services<TUserId>(
         bool registerUser, bool exceptionProcessor = true, ServiceLifetime lifetime = ServiceLifetime.Scoped)
         where TUserId : struct

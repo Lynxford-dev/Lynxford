@@ -14,6 +14,8 @@ message nobody logs. One app built before Lynxford had 34 such `catch` blocks.
 
 - `DbUpdateConcurrencyException` → `Conflict`, code `Lynxford.Concurrency`;
 - a unique index violation → `Conflict`, code `Lynxford.Duplicate`;
+- the same on an index that declares `HasDuplicateMessage("…")` → `Conflict` with that text and no Lynxford code: it is
+  the app's own message, so nothing has to translate it by code;
 - anything else is thrown: it is a bug or an outage and goes to the log.
 
 Unique violations are recognised by **EntityFramework.Exceptions**, which reads the provider's error codes for SQL

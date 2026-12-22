@@ -14,7 +14,8 @@ by hand (`events.PublishAsync(...)` after the save), the handler still has to re
   The author chooses the moment; nothing is inferred from the change tracker. An entity that raises events is
   `IHasDomainEvents`, an interface like `IAuditable` and `ISoftDelete`, so it combines with them and with a base class
   the entity already has (`IdentityUser`). `ApplyLynxfordConventions` keeps the collection out of the model.
-- **The save dispatches**, from an interceptor `UseLynxford` adds (Lynxford.Data: it needs EF Core). Nobody calls a publisher.
+- **The save dispatches**, from an interceptor `UseLynxford` adds (Lynxford.Data: it needs EF Core); `UseDomainEvents`
+  adds it alone, for an app with its own soft delete and audit stamps. Nobody calls a publisher.
   A handler is an `IDomainEventHandler<TEvent>` from DI and gets the context that saved:
   `Task HandleAsync(TEvent domainEvent, DbContext db, CancellationToken ct)`.
 - **The event says when**, with one property and a default:

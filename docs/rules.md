@@ -65,7 +65,7 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | A list filter owns its query (`Apply`), shared by the list and its export | Lynxford, [0017](decisions/0017-queries-live-next-to-the-entity.md) | review |
 | A handler loads what it changes in its own context (`FindOrNotFoundAsync(id)`) | Lynxford, [0017](decisions/0017-queries-live-next-to-the-entity.md) | review |
 | Read only what you need: bounded results, paging at the source | Microsoft, EF efficient querying | review |
-| Personal data is stored encrypted (`.Encrypted("Entity.Column")`) | Microsoft, data protection guidance; [0011](decisions/0011-encrypted-columns.md) | review |
+| Personal data is stored encrypted (`.Encrypted()`) | Microsoft, data protection guidance; [0011](decisions/0011-encrypted-columns.md) | review |
 | The context factory is scoped and not pooled, so audit stamps get the current user, not a shared one | Microsoft, DI service lifetimes; Lynxford | run time (`UseLynxford` throws on the root provider) |
 | A query never filters or sorts by an encrypted column; a lookup hash is queried instead | Lynxford, [0011](decisions/0011-encrypted-columns.md) | run time (the query guard throws) |
 

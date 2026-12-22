@@ -1,8 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- The behaviour tests call steps by hand on messages that have no handler. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);MSG0005</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Mediator.SourceGenerator" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>

@@ -16,10 +16,13 @@ What it taught us:
 
 ## Decision
 
-- **`property.Encrypted("Client.Name")`** in the entity's configuration stores the column as
+- **`property.Encrypted()`** in the entity's configuration stores the column as
   `"e1:" + base64(key version | nonce | ciphertext | tag)`: AES-256-GCM through an EF value converter, the label as
   associated data, so a value copied into another column does not open. `string`, `bool`, `long`, `DateOnly`. The
   format is that app's, byte for byte, so its rows open unchanged.
+- **The label is the path to the property** (`Client.Name`, `Client.Director.Name` in an owned type) unless one
+  is given. After a rename the old path must be given, or the stored values stop opening, loudly. Pin the labels with a
+  test over the model (`FieldEncryption.Annotation`), so a rename fails there and not in production.
 - **`FieldKeys`**: 32-byte keys by version — the highest encrypts, the older ones still decrypt — and a **separate
   lookup key** for `LookupHash(domain, value)`, so adding an encryption key changes no hash.
 - **`FieldEncryption.Configure(keys)`** once at startup: a static, because a value converter is built with the model

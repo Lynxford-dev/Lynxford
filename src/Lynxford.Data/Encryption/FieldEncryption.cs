@@ -6,7 +6,8 @@ public static class FieldEncryption
     // ponytail: static, because an EF value converter is built with the model and cannot reach DI.
     private static FieldKeys? keys;
 
-    internal const string Annotation = "Lynxford:Encrypted";
+    /// <summary>The model annotation holding an encrypted property's label. Pin the labels with a test over the model.</summary>
+    public const string Annotation = "Lynxford:Encrypted";
 
     /// <summary>The configured keys; throws until <see cref="Configure"/> is called.</summary>
     public static FieldKeys Keys =>

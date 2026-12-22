@@ -27,6 +27,10 @@ db.ExpectVersion(entity, request.RowVersion);                        // before c
 - `ExpectVersion` sets the version as the property's original value, so EF puts it in the `UPDATE`'s `WHERE`; a row
   changed in between fails the save with `Lynxford.Concurrency`. A null version is a bug and throws: the request's
   validator requires it.
+- `ExpectVersion` also marks one of the entity's columns as modified, so the save always sends its `UPDATE`. Without it a
+  save that changes only rows of the entity's collections (a client's contacts) sends none: the version is never
+  checked, and the row keeps its old version, so the next form does not see the change either. One version therefore
+  covers the entity with everything edited through it.
 - No base class and no default: an entity opts in where a form edits it, like `ISoftDelete`. An app that wants it
   everywhere adds it to its own base ([0018](0018-entities-have-a-key-and-a-base.md)).
 - The name is `RowVersion`, not `Version` as in Microsoft's example: `Version` is a common business property

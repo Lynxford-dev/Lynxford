@@ -50,6 +50,24 @@ public class ValidationBehaviorTests
         Assert.True(result.IsSuccess);
     }
 
+    [Fact]
+    public async Task Every_check_runs_and_only_the_broken_ones_are_reported()
+    {
+        var result = await new Checks().ValidateAsync(new CreateNote("x"));
+
+        Assert.Equal(["Text", "Tags"], result.Errors.Select(e => e.PropertyName));
+    }
+
+    private sealed class Checks : DataRules<CreateNote>
+    {
+        public Checks()
+        {
+            Check((_, _) => Task.FromResult<Failure?>(Failure.Validation("This text is taken.", "Text")));
+            Check((_, _) => Task.FromResult<Failure?>(null));
+            Check(_ => Failure.Validation("No such tag.", "Tags"));
+        }
+    }
+
     private sealed class Unreachable : DataRules<CreateNote>
     {
         public Unreachable() => RuleFor(x => x).Custom((_, _) => throw new InvalidOperationException("Data rules ran."));

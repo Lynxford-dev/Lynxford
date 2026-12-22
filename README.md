@@ -174,9 +174,9 @@ FieldEncryption.Configure(new FieldKeys(
     new Dictionary<int, byte[]> { [1] = Convert.FromBase64String(config["Encryption:Key1"]!) },
     Convert.FromBase64String(config["Encryption:LookupKey"]!)));
 
-// The entity's configuration: the label is unique per column and never changes
-b.Property(c => c.Name).Encrypted("Client.Name");
-b.Property(c => c.Code).Encrypted("Client.Code");
+// The entity's configuration. Every value is sealed under its label, by default the path to the property ("Client.Name")
+b.Property(c => c.Name).Encrypted();
+b.Property(c => c.Code).Encrypted("Client.TaxCode");   // renamed from TaxCode: old rows open only under the old label
 b.HasIndex(c => new { c.CompanyId, c.CodeHash }).IsUnique();
 
 // Finding by an encrypted value goes through its hash, kept in a plain column

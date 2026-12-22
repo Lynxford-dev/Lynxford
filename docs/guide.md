@@ -54,7 +54,7 @@ internal sealed class ClientConfiguration : IEntityTypeConfiguration<Client>
 {
     public void Configure(EntityTypeBuilder<Client> b)
     {
-        b.Property(c => c.Name).Encrypted("Client.Name");
+        b.Property(c => c.Name).Encrypted();
         // A soft-deleted row keeps its value: leave it out of the unique index, or its code stays taken forever.
         b.HasIndex(c => new { c.CompanyId, c.CodeHash }).IsUnique().HasFilter("[DeletedAt] IS NULL");
     }
@@ -80,7 +80,7 @@ builder.Services.AddMediator((MediatorOptions o) =>
     ];
 });
 var app = typeof(AppDbContext).Assembly;
-builder.Services.AddValidatorsFromAssembly(app, ServiceLifetime.Scoped, includeInternalTypes: true);
+builder.Services.AddOperationValidators(app);                    // validators nested in a request only
 builder.Services.InstallServices(builder.Configuration, app);   // every feature's IServiceInstaller
 ```
 
@@ -126,14 +126,11 @@ public sealed record CreateClientRequest(Guid CompanyId, string Name, string Cod
     // 2. Against the data: one context, every broken rule at once, only after step 1 passed.
     internal sealed class DataRules : DataRules<CreateClientRequest>
     {
-        public DataRules(IDbContextFactory<AppDbContext> dbFactory) =>
-            RuleFor(x => x).CustomAsync(async (r, context, ct) =>
-            {
-                await using var db = await dbFactory.CreateDbContextAsync(ct);
-                if (await ClientChecks.CodeTakenAsync(db, r.CompanyId, r.Code, ct))
-                    context.AddFailure(nameof(Code), "A client with this code already exists.");
-                Add(context, await ClientChecks.ParentAsync(db, CompanyScope.Caller, r, ct));
-            });
+        public DataRules(ClientChecks checks)
+        {
+            Check((r, ct) => checks.CodeIsFreeAsync(r.Code, ct));       // each returns what is wrong, or null
+            Check((r, ct) => checks.CanBeMainAsync(r.ParentClientId, ct));
+        }
     }
 
     // 3. Build, one save. Access and checks are done; events go out with the save.
@@ -157,6 +154,23 @@ public sealed record CreateClientRequest(Guid CompanyId, string Name, string Cod
 
 `internal`: the UI sees the request's fields, never the entity, and cannot call the handler past the pipeline.
 
+A validator that is a part of others (`ProfileValidator(OrgForm)`, built by hand with `SetValidator(x => new …)`) is a
+top-level class: `AddOperationValidators` registers only the nested ones, so the container never tries to create a
+part it has no arguments for. FluentValidation's own `AddValidatorsFromAssembly` registers both, and the app fails on
+start.
+
+A `When` applies to **every** check before it in the chain, not just the last one. A pair with opposite conditions in
+one chain silently switches off the first check:
+
+```csharp
+// Wrong: NotNull() runs only when both conditions hold, that is never.
+RuleFor(p => p.TaxGroup).NotNull().When(p => p.Simplified).Null().When(p => !p.Simplified);
+
+// Right: one RuleFor per condition, and a test for each side of the pair.
+RuleFor(p => p.TaxGroup).NotNull().When(p => p.Simplified);
+RuleFor(p => p.TaxGroup).Null().When(p => !p.Simplified);
+```
+
 The form validates as the user types with the same request-only validator; the data rules run only in the pipeline:
 
 ```razor
@@ -175,6 +189,17 @@ db.ExpectVersion(client.Value, request.RowVersion);   // someone saved in betwee
 client.Value.BankAccount = request.BankAccount;
 var saved = await db.SaveAsync(ct);
 return saved.IsSuccess ? client.Value.RowVersion : saved.Failure;   // the form keeps the new version
+```
+
+The version covers the client with its collections: after `ExpectVersion` a save that changes only the client's contacts
+is checked too, and gives the client a new version.
+
+A value taken between the check and the save comes back from the unique index. Say its text there, once, and no handler
+has to translate it:
+
+```csharp
+builder.HasIndex(c => new { c.CompanyId, c.Code }).IsUnique()
+    .HasDuplicateMessage("A client with this code already exists.");   // SaveAsync → Conflict with this text
 ```
 
 ### Domain events
@@ -203,6 +228,9 @@ internal sealed class ResyncObligations(IObligationSync sync, IObligationSyncQue
     }
 }
 ```
+
+`UseLynxford` turns the dispatch on. An app that keeps its own soft delete and audit stamps takes only this part:
+`AddDbContextFactory<AppDbContext>((sp, o) => o.UseDomainEvents(sp), ServiceLifetime.Scoped)`.
 
 An `AfterSave` handler runs once the data is committed — inside `ExecuteInTransactionAsync`, when the transaction
 commits — and a failing one is logged while the save stands. A `BeforeSave` handler adds its changes to `db`; they are

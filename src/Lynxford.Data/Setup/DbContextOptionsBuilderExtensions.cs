@@ -26,18 +26,35 @@ public static class DbContextOptionsBuilderExtensions
                 "Call UseExceptionProcessor() (EntityFrameworkCore.Exceptions for your database) before UseLynxford: " +
                 "SaveAsync needs it to tell a taken unique value from a bug.");
 
-        // The root provider is its own scope factory; a scope is not. Root means singleton or pooled options:
-        // one current user for everyone, and every audit stamp silently wrong.
-        if (ReferenceEquals(services.GetService<IServiceScopeFactory>(), services))
-            throw new InvalidOperationException(
-                "UseLynxford got the root service provider: the factory is a singleton or pooled, so every user " +
-                "would share one current user. Register it with ServiceLifetime.Scoped and without pooling.");
+        RefuseRootProvider(services);
 
         var currentUser = services.GetRequiredService<ICurrentUserId<TUserId>>();
         var time = services.GetService<TimeProvider>() ?? TimeProvider.System;
         // Domain events first: what a BeforeSave handler adds is then soft-deleted and stamped like everything else.
         return options.AddInterceptors(
             new DomainEventDispatcher(services), new AuditInterceptor<TUserId>(currentUser, time), QueryGuard.Instance);
+    }
+
+    /// <summary>
+    /// Adds only the dispatch of domain events, for an app that keeps its own soft delete and audit stamps;
+    /// <see cref="UseLynxford{TUserId}"/> already includes it. Handlers come from <paramref name="services"/>, so register
+    /// the factory as scoped: <c>AddDbContextFactory&lt;T&gt;((sp, o) => o.UseDomainEvents(sp), ServiceLifetime.Scoped)</c>.
+    /// </summary>
+    public static DbContextOptionsBuilder UseDomainEvents(this DbContextOptionsBuilder options, IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        RefuseRootProvider(services);
+        return options.AddInterceptors(new DomainEventDispatcher(services));
+    }
+
+    // The root provider is its own scope factory; a scope is not. Root means singleton or pooled options:
+    // one current user and one set of event handlers for everyone, and every audit stamp silently wrong.
+    private static void RefuseRootProvider(IServiceProvider services)
+    {
+        if (ReferenceEquals(services.GetService<IServiceScopeFactory>(), services))
+            throw new InvalidOperationException(
+                "Lynxford got the root service provider: the factory is a singleton or pooled, so every user would share " +
+                "one current user and one set of event handlers. Register it with ServiceLifetime.Scoped and without pooling.");
     }
 
     private static bool IsExceptionProcessor(Type? type)

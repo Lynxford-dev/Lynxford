@@ -19,6 +19,6 @@ public sealed class AuthorizationBehavior<TMessage, TResponse>(IPermissionChecke
         ArgumentNullException.ThrowIfNull(next);
         return await permissions.HasAsync(TMessage.Permission, cancellationToken)
             ? await next(message, cancellationToken)
-            : TResponse.Fail(Failure.Forbidden("You are not allowed to do this."));
+            : TResponse.Fail(Failure.Forbidden("You are not allowed to do this.", FailureCodes.PermissionDenied));
     }
 }

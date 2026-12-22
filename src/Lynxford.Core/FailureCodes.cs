@@ -8,4 +8,7 @@ public static class FailureCodes
 
     /// <summary>The save would break a unique index: the value is already taken.</summary>
     public const string Duplicate = "Lynxford.Duplicate";
+
+    /// <summary>The caller does not have the permission the operation names.</summary>
+    public const string PermissionDenied = "Lynxford.PermissionDenied";
 }

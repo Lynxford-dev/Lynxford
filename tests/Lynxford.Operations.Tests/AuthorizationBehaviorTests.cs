@@ -12,7 +12,7 @@ public class AuthorizationBehaviorTests
         var result = await behavior.Handle(new CreateNote("Hello"), Pipeline.Handler(() => reached = true), default);
 
         Assert.False(reached);
-        Assert.Equal(FailureKind.Forbidden, result.Failure?.Kind);
+        Assert.Equal((FailureKind.Forbidden, FailureCodes.PermissionDenied), (result.Failure!.Kind, result.Failure.Code));
         Assert.Equal("Notes.Create", checker.Asked);
     }
 
