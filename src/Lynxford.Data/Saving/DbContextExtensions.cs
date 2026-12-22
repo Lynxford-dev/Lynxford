@@ -10,7 +10,8 @@ public static class DbContextExtensions
     /// <summary>
     /// Saves, and turns the two failures a user can cause into a <see cref="FailureKind.Conflict"/>: someone else changed
     /// the row first (<see cref="FailureCodes.Concurrency"/>), or a unique value is already taken
-    /// (<see cref="FailureCodes.Duplicate"/>, or the index's own <c>HasDuplicateMessage</c>). Every other save error is a bug and is thrown as before.
+    /// (<see cref="FailureCodes.Duplicate"/>, or the index's own <c>HasDuplicateMessage</c>). Every other save error is a
+    /// bug and is thrown as before.
     /// The duplicate needs the provider's exception processor: <c>options.UseExceptionProcessor()</c> from the
     /// <c>EntityFrameworkCore.Exceptions.SqlServer</c> package (or the one for your database).
     /// </summary>
@@ -27,7 +28,7 @@ public static class DbContextExtensions
         }
         catch (UniqueConstraintException ex)
         {
-            if (db.DuplicateMessageOf(ex.ConstraintName) is { } message)
+            if (IndexBuilderExtensions.DuplicateMessageOf(ex) is { } message)
                 return Failure.Conflict(message);
             return Failure.Conflict("This value is already taken.", FailureCodes.Duplicate);
         }

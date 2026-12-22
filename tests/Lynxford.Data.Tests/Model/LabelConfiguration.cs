@@ -5,6 +5,10 @@ namespace Lynxford.Data.Tests.Model;
 
 internal sealed class LabelConfiguration : IEntityTypeConfiguration<Label>
 {
-    public void Configure(EntityTypeBuilder<Label> builder) =>
-        builder.HasIndex(l => l.Name).IsUnique().HasDuplicateMessage(Label.Taken);
+    // One name begins with the other, and Tag's index is called UX_Name too: the message must still be the right one.
+    public void Configure(EntityTypeBuilder<Label> builder)
+    {
+        builder.HasIndex(l => l.Name, "UX_Name").IsUnique().HasDuplicateMessage(Label.Taken);
+        builder.HasIndex(l => l.NameHash, "UX_NameHash").IsUnique().HasDuplicateMessage(Label.HashTaken);
+    }
 }

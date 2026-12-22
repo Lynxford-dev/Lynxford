@@ -48,6 +48,18 @@ public class SaveTests
     }
 
     [Fact]
+    public async Task A_duplicate_reports_the_message_of_its_own_index_when_another_index_name_begins_it()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        await using var db = database.CreateDbContext();
+        db.Labels.AddRange(new Label { Name = "urgent", NameHash = "same" }, new Label { Name = "later", NameHash = "same" });
+
+        var result = await db.SaveAsync();
+
+        Assert.Equal(Failure.Conflict(Label.HashTaken), result.Failure);
+    }
+
+    [Fact]
     public async Task A_row_someone_else_changed_first_is_a_concurrency_conflict()
     {
         await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());

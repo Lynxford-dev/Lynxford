@@ -1,3 +1,4 @@
+using EntityFramework.Exceptions.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -22,10 +23,16 @@ public static class IndexBuilderExtensions
         return index;
     }
 
-    // The message of the index the database named, if it has one.
-    internal static string? DuplicateMessageOf(this DbContext db, string? indexName) =>
-        indexName is null ? null : db.Model.GetEntityTypes()
-            .SelectMany(t => t.GetIndexes())
-            .FirstOrDefault(i => i.GetDatabaseName() == indexName)
+    // The message of the index the database named, if it has one. Not by the exception's ConstraintName: that is the first
+    // index in the model whose name the error text contains, so IX_Clients_Code answers for IX_Clients_CodeHash. Only the
+    // refused entities' indexes count (two tables may use one index name), and the longest name found is the whole one.
+    internal static string? DuplicateMessageOf(UniqueConstraintException refused)
+    {
+        var error = refused.InnerException?.Message ?? "";
+        return refused.Entries
+            .SelectMany(e => e.Metadata.GetIndexes())
+            .Where(i => i.GetDatabaseName() is { } name && error.Contains(name, StringComparison.Ordinal))
+            .MaxBy(i => i.GetDatabaseName()!.Length)
             ?.FindAnnotation(DuplicateMessage)?.Value as string;
+    }
 }
