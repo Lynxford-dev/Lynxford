@@ -25,6 +25,26 @@ public class ImpersonationTests
     }
 
     [Fact]
+    public async Task The_session_names_the_admin_as_the_app_says_or_by_user_name()
+    {
+        await using var app = await TestApp.CreateAsync();
+        var (admin, target) = await AdminAndTargetAsync(app);
+
+        Assert.Equal("Olena K.", await NameAsync("Olena K."));
+        Assert.Equal(admin.UserName, await NameAsync(null));
+
+        async Task<string?> NameAsync(string? adminName)
+        {
+            var (start, startSignIn) = await TestApp.RequestAsync(app);
+            await using var _ = start;
+            await startSignIn.StartImpersonationAsync(admin, target, adminName);
+            var (next, nextSignIn) = await TestApp.RequestAsync(app, startSignIn.Context);
+            await using var __ = next;
+            return nextSignIn.Context.User.FindFirst(LynxfordClaims.ImpersonatorName)?.Value;
+        }
+    }
+
+    [Fact]
     public async Task Another_admin_cannot_be_worked_as()
     {
         await using var app = await TestApp.CreateAsync();

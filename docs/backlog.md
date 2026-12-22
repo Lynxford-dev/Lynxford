@@ -62,3 +62,18 @@ What the design has to answer:
 - Not every operation touches the database (outside APIs): none may be forced to open a context.
 - Handing it over: an `AsyncLocal` or a parameter, never a scoped field — a circuit's scope outlives one call.
 - Decide after more update operations move and count how many read twice.
+
+## Deleting a user in one save
+
+**First real need: an admin page that deletes users** (2026-12-23). That app keeps its own deletion.
+
+- `UserManager.DeleteAsync` saves several times: the anonymized row first, then logins, roles, claims, passkeys, 2FA. A
+  failure in between leaves a user who can't sign in but still has, say, a Google login, which stays taken.
+- The app deletes more than Identity knows: memberships, assignments, a line in the admin log. All of it has to happen
+  together or not at all.
+
+What it has to do:
+
+- One save (or one transaction) for the row and everything that hangs off it, with room for the app's own changes in it.
+- `UserManager` saves in every call (`AutoSaveChanges` of the EF store), so either the calls run inside
+  `ExecuteInTransactionAsync` on the store's own context, or a `DbContext` extension does the work without `UserManager`.

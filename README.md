@@ -280,6 +280,7 @@ Google and other providers: the account is found by the provider's own id, never
 ```csharp
 var info = await signIn.GetExternalLoginInfoAsync();
 var outcome = await signIn.ExternalSignInAsync(info!, (email, google) => new User { FirstName = google.FindFirstValue(ClaimTypes.GivenName) });
+// takenOver: (user, google) => … corrects the name in an unconfirmed account someone else had registered for this email
 // SignedIn, RequiresTwoFactor, NotAllowed, EmailNotVerified, SignInToLink, Failed — the page picks where to go
 ```
 
@@ -292,7 +293,7 @@ An admin can work as another user, from a plain endpoint (only a request can rew
 the log of it, are the app's:
 
 ```csharp
-var started = await signIn.StartImpersonationAsync(admin, target);   // Failure for an admin, blocked or deleted target
+var started = await signIn.StartImpersonationAsync(admin, target, admin.FirstName);   // Failure for an admin, blocked or deleted target
 var back = await signIn.StopImpersonationAsync();                     // the admin is themselves again (or signed out if blocked)
 User.ImpersonatorId();                                                // who is behind this session, for a banner
 await signIn.SignOutEverywhereAsync();                                // every session of this user ends within a minute

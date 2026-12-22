@@ -85,6 +85,26 @@ public class ExternalSignInTests
     }
 
     [Fact]
+    public async Task The_app_corrects_what_a_stranger_typed_into_an_account_taken_over()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await using (var scope = app.CreateAsyncScope())
+        {
+            var signIn = TestApp.SignIn(scope.ServiceProvider);
+            var squatted = await AddAccountAsync(signIn.UserManager, confirmed: false);
+            squatted.FirstName = "Stranger";
+            await signIn.UserManager.UpdateAsync(squatted);
+
+            await signIn.ExternalSignInAsync(Google("sub-1", squatted.Email!), NewUser,
+                takenOver: (user, google) => user.FirstName = google.FindFirstValue(ClaimTypes.GivenName));
+        }
+
+        await using var fresh = app.CreateAsyncScope();
+        var stored = await fresh.ServiceProvider.GetRequiredService<UserManager<TestUser>>().FindByLoginAsync("Google", "sub-1");
+        Assert.Equal("Olena", stored?.FirstName);
+    }
+
+    [Fact]
     public async Task A_blocked_user_with_a_linked_login_is_not_allowed()
     {
         await using var app = await TestApp.CreateAsync();

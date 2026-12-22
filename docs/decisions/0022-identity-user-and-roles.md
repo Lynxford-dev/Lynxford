@@ -46,7 +46,7 @@ builder.ApplyLynxfordIdentity(AppRoles.Support);                                
 - **External sign-in** (built): `signIn.ExternalSignInAsync(info, newUser)` finds the account by the provider's id
   (Google's `sub`), never by email. A first sign-in uses the email only when the provider vouches for it
   (`email_verified`): no account → a new confirmed one; an unconfirmed account → taken over, its password removed (whoever
-  registered it never proved the mailbox); a confirmed account → `SignInToLink`, the owner links from their own page.
+  registered it never proved the mailbox; `takenOver` lets the app correct the name they typed); a confirmed account → `SignInToLink`, the owner links from their own page.
   An enum outcome, not `Result`: the page branches on six cases, none of them a bug.
 - **Impersonation and signing out everywhere** (built): `signIn.StartImpersonationAsync(admin, target)` gives the admin
   the target's session marked with `LynxfordClaims.ImpersonatorId` / `ImpersonatorName`; the mark is carried over when

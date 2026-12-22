@@ -18,7 +18,12 @@ public static class ImpersonationExtensions
     /// <see cref="LynxfordRoles.Admin"/> (working as another admin would be a way to their powers). The session is not
     /// persistent: closing the browser ends it.
     /// </summary>
-    public static async Task<Result> StartImpersonationAsync<TUser>(this SignInManager<TUser> signIn, TUser admin, TUser target)
+    /// <param name="signIn">The sign-in manager.</param>
+    /// <param name="admin">Who starts.</param>
+    /// <param name="target">Whose session to start.</param>
+    /// <param name="adminName">The admin's name for a banner; the user name when left out.</param>
+    public static async Task<Result> StartImpersonationAsync<TUser>(
+        this SignInManager<TUser> signIn, TUser admin, TUser target, string? adminName = null)
         where TUser : LynxfordUser
     {
         ArgumentNullException.ThrowIfNull(signIn);
@@ -35,7 +40,7 @@ public static class ImpersonationExtensions
         var principal = await signIn.CreateUserPrincipalAsync(target);
         var identity = (ClaimsIdentity)principal.Identity!;
         identity.AddClaim(new Claim(LynxfordClaims.ImpersonatorId, admin.Id.ToString()));
-        identity.AddClaim(new Claim(LynxfordClaims.ImpersonatorName, admin.UserName ?? ""));
+        identity.AddClaim(new Claim(LynxfordClaims.ImpersonatorName, adminName ?? admin.UserName ?? ""));
         await signIn.Context.SignInAsync(
             IdentityConstants.ApplicationScheme, principal, new AuthenticationProperties { IsPersistent = false });
         return Result.Ok();
