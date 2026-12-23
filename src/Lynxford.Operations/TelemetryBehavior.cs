@@ -6,7 +6,8 @@ namespace Lynxford.Operations;
 
 /// <summary>
 /// Outermost: times every operation, refused and invalid ones too, and records how it ended. An exception is a bug:
-/// it is tagged and passed on, never turned into a result here.
+/// it marks the activity as an error and is passed on, never turned into a result here. An expected failure is not an
+/// error, and neither is a caller who cancelled.
 /// </summary>
 /// <typeparam name="TMessage">The message.</typeparam>
 /// <typeparam name="TResponse">Its result.</typeparam>
@@ -29,6 +30,18 @@ public sealed partial class TelemetryBehavior<TMessage, TResponse>(ILogger<Telem
             var response = await next(message, cancellationToken);
             outcome = response.IsSuccess ? "ok" : response.Failure.Kind.ToString();
             return response;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            outcome = "cancelled"; // the caller left: nothing broke
+            throw;
+        }
+        catch (Exception e)
+        {
+            // The type only: a message may carry personal data. The exception itself is logged by whoever catches it.
+            activity?.SetTag("error.type", e.GetType().FullName);
+            activity?.SetStatus(ActivityStatusCode.Error);
+            throw;
         }
         finally
         {

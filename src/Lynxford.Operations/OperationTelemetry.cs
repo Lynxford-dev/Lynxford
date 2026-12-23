@@ -5,7 +5,7 @@ namespace Lynxford.Operations;
 
 /// <summary>
 /// Where operations report: an <see cref="ActivitySource"/> and a <see cref="Meter"/>, both named <see cref="Name"/>.
-/// Add that name to OpenTelemetry's tracing and metrics to export them.
+/// They go nowhere until the app adds that name to OpenTelemetry's tracing and metrics.
 /// </summary>
 public static class OperationTelemetry
 {
@@ -16,7 +16,7 @@ public static class OperationTelemetry
 
     internal static readonly Meter Meter = new(Name);
 
-    // Tagged with the operation's type name and its outcome: "ok", a failure kind, or "exception".
+    // Tagged with the operation's type name and its outcome: "ok", a failure kind, "cancelled" or "exception".
     internal static readonly Histogram<double> Duration =
         Meter.CreateHistogram<double>("app.operation.duration", "ms", "How long a user action took.");
 
