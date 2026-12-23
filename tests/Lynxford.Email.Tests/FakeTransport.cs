@@ -7,12 +7,16 @@ internal sealed class FakeTransport : IEmailTransport
 
     public Func<OutgoingEmail, Result<string>> Answer { get; set; } = e => Result.Ok($"provider-{e.Id}");
 
-    public Task<Result<string>> SendAsync(OutgoingEmail email, CancellationToken ct)
+    // What else happens while the letter is on its way.
+    public Func<Task> Arriving { get; set; } = () => Task.CompletedTask;
+
+    public async Task<Result<string>> SendAsync(OutgoingEmail email, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var answer = Answer(email);
         if (answer.IsSuccess) Taken.Add(email);
-        return Task.FromResult(answer);
+        await Arriving();
+        return answer;
     }
 
     public void GoDown() => Answer = _ => throw new HttpRequestException("The mail service is down");

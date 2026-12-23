@@ -26,5 +26,5 @@ public interface IEmailJournal
     /// <param name="delivered">True: it is in the mailbox. False: the mailbox refused it.</param>
     /// <param name="details">The service's own words.</param>
     /// <param name="ct">Cancels it.</param>
-    Task<bool> ReportAsync(string providerId, bool delivered, string? details = null, CancellationToken ct = default);
+    Task<bool> ReportAsync(string? providerId, bool delivered, string? details = null, CancellationToken ct = default);
 }

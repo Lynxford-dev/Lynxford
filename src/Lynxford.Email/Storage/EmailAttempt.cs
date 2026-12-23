@@ -9,5 +9,5 @@ internal sealed class EmailAttempt : Entity<Guid>
     public required DateTime At { get; init; }
 
     // Null: the mail service took the letter.
-    public string? Error { get; init; }
+    public string? Error { get; set; }
 }

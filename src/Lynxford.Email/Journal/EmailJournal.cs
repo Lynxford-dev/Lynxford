@@ -74,8 +74,11 @@ internal sealed class EmailJournal(
         return again.Id;
     }
 
-    public async Task<bool> ReportAsync(string providerId, bool delivered, string? details = null, CancellationToken ct = default)
+    public async Task<bool> ReportAsync(string? providerId, bool delivered, string? details = null, CancellationToken ct = default)
     {
+        // Null would match every letter that has not been sent yet.
+        if (string.IsNullOrEmpty(providerId)) return false;
+        providerId = EmailRecordText.Cut(providerId, EmailRecordText.LongestProviderId);
         var status = delivered ? EmailStatus.Delivered : EmailStatus.Bounced;
         details = EmailRecordText.Cut(details);
         await using var db = await database.OpenAsync(ct);

@@ -13,7 +13,8 @@ question support hears most, "did they get the letter?", has no answer.
   are committed together or not at all.
 - **It is drawn when it is queued**, not when it is sent. A mistake in the view reaches the caller, a new version of the app cannot
   break what is waiting, and the journal shows what really went out.
-- **Every attempt is a row** with its time and error. The journal is not a log beside the queue: it is the queue.
+- **Every attempt is a row** with its time and error, written before the letter goes: an attempt whose end was lost counts too, so
+  no letter goes out for ever. The journal is not a log beside the queue: it is the queue.
 - **Our own retries** (1 min, 5 min, 15 min, 1 h, 3 h, 8 h), because the journal has to know when the next one is. The service said no
   for good → no retries. The letter has passed its `ValidFor` → not sent: a dead code only confuses.
 - **One `UPDATE` takes a letter** for ten minutes, so two servers never send the same one. A letter whose job was lost is
@@ -23,6 +24,7 @@ question support hears most, "did they get the letter?", has no answer.
 - **Kept for 90 days** (`KeepFor`), then deleted: long enough for a complaint, not a personal-data store for ever.
 - **Outside of production the app does not start** until it is told where its letters go (`RedirectAllTo`) or that real people may get
   them (`AllowRealAddresses`). A copy of the production database on a developer's machine is full of customers' addresses.
+  The redirect is read when a letter is sent, so it holds for the letters that were already waiting in that copy.
 
 ## Rejected
 

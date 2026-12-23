@@ -84,6 +84,23 @@ public class JournalTests
         Assert.Equal((status, "Said the service"), (email.Summary.Status, email.Summary.Problem));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task A_report_without_an_id_is_about_no_letter(string? providerId)
+    {
+        await using var app = await TestApp.CreateAsync();
+        app.Mail.Answer = _ => Result.Ok("");
+        var sent = (await app.SendAsync("olena@example.com", Receipt.Samples[0])).Value;
+        await app.RunJobsAsync();
+        var queued = (await app.SendAsync("ivan@example.com", Receipt.Samples[0])).Value;
+
+        Assert.False(await app.AskAsync<IEmailJournal, bool>(j => j.ReportAsync(providerId, delivered: true)));
+
+        Assert.Equal(EmailStatus.Sent, (await app.ReadAsync(sent)).Summary.Status);
+        Assert.Equal(EmailStatus.Queued, (await app.ReadAsync(queued)).Summary.Status);
+    }
+
     [Fact]
     public async Task Old_letters_are_deleted_with_their_attempts_and_logos()
     {

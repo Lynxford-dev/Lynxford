@@ -8,7 +8,7 @@ internal sealed class EmailRecord : Entity<Guid>
     public required string To { get; init; }
 
     // Where it really went, when the options send every letter to one address.
-    public string? RedirectedTo { get; init; }
+    public string? RedirectedTo { get; set; }
 
     public required string Letter { get; init; }
 

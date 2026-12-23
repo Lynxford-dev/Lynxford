@@ -47,7 +47,8 @@ missing (a transport, the sender's address, the tables, domain events, a letter'
 | `Theme` | colours, font and corner radius of the letters |
 
 Where test letters go, in `appsettings.Development.json` or the user secrets: `{ "Mail": { "RedirectAllTo": "me@example.com" } }`. The real
-address is put into the subject. A letter keeps the address it was queued with.
+address is put into the subject. Letters that were already waiting go there too, so a copy of
+the production database writes to nobody else.
 
 ## A letter
 
