@@ -24,11 +24,15 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0014](0014-operations-go-through-one-pipeline.md) | Every user action goes through one pipeline (source-generated mediator) | Accepted; the scope it runs in changed by 0024 |
 | [0015](0015-validator-checks-the-request-then-the-data.md) | Validation checks the request, then the data — all broken rules at once | Accepted |
 | [0016](0016-domain-events-dispatched-on-save.md) | An entity raises domain events; the save dispatches them | Accepted |
-| [0017](0017-queries-live-next-to-the-entity.md) | Repeated queries live next to the entity; a handler loads its data itself | Accepted |
+| [0017](0017-queries-live-next-to-the-entity.md) | Repeated queries live next to the entity; a handler loads its data itself | Accepted; whose context changed by 0052 |
 | [0018](0018-entities-have-a-key-and-a-base.md) | An entity has a key Lynxford knows, and two small bases to derive from | Accepted |
 | [0019](0019-the-name-is-lynxford.md) | The libraries are named Lynxford | Accepted |
 | [0020](0020-data-tests-run-on-sql-server.md) | Data tests run on SQL Server in Docker, not SQLite | Accepted |
 | [0021](0021-row-version-is-an-interface.md) | A row version is an interface the entity opts into, checked with `ExpectVersion` | Accepted |
-| [0022](0022-identity-user-and-roles.md) | Lynxford.Identity: a base user, platform roles with ids from their names | Accepted |
+| [0022](0022-identity-user-and-roles.md) | Lynxford.Identity: a base user, platform roles with ids from their names | Accepted; how a deletion is saved changed by 0053 |
 | [0023](0023-sign-in-keeps-blocked-users-out.md) | Sign-in keeps a blocked user out on every route and never tells whether an account exists | Accepted |
 | [0024](0024-every-operation-has-its-own-scope.md) | Every operation runs in its own DI scope, not the circuit's | Accepted |
+| [0050](0050-logs-and-timings-leave-the-app.md) | Logs and timings leave the app; they are not stored in its database | Accepted |
+| [0051](0051-a-handler-asks-the-cache.md) | A slow read is remembered in memory, and the handler asks for it | Accepted |
+| [0052](0052-an-operation-has-one-context.md) | An operation has one context, shared by its steps | Accepted |
+| [0053](0053-deleting-a-user-is-one-save.md) | Deleting a user is one save | Accepted |

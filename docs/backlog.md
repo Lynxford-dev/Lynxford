@@ -2,36 +2,6 @@
 
 Needs seen in real projects, not built yet. Each entry says where the need came from, so the design starts from a real case.
 
-## Cache
-
-**First real need: a page that reads a slow government service live** (2026-12-22).
-
-- Expanding a row asks the service for its details live; nothing is stored. Each expand waits seconds, and collapsing
-  and reopening the same row, or another user opening it, asks again.
-- Calls to the service share one global request pace, so repeated reads slow every other sync.
-- The data changes at most once a day: the sync runs at night, or by hand.
-
-What the cache has to do here:
-
-- Key: every argument of the request, the page number included. Check access before reading the cache, never instead of it.
-- Lifetime: until that record's next sync ends; a sync drops its entries.
-- In memory is enough for one server. The values are personal data: never logged, and not put in a shared cache
-  without encryption.
-
-## Test assertions for results
-
-**First real need: an existing app moving onto Lynxford.Core** (2026-12-22).
-
-- `Failure` is nullable, so a test that expects a failure writes `r.Failure!.Kind.Should().Be(...)`: 225 lines of `!`
-  in its tests. App code needs none (`IsSuccess` narrows it).
-- FluentAssertions can't take `r.Failure?.Kind.Should()`: on a success the `?.` skips the assertion and the test passes.
-
-What it has to do:
-
-- `r.ShouldFail(FailureKind.Conflict)` (and `ShouldFail(kind, code)`, `ShouldSucceed()` returning the value): a
-  success fails the test with a readable message, a failure of another kind shows the actual kind, code and message.
-- A separate test-only package, so app projects don't reference a test framework.
-
 ## A dialog that recovers from a conflict
 
 **First real need: dialogs that each edit one block of a page** (2026-12-22).
@@ -43,39 +13,3 @@ What it has to do:
   every `Send`.
 - Meaningful once the entity is `IVersioned` and the update calls `ExpectVersion`; without a row version the last save
   wins and no conflict is raised.
-
-## One context per operation, opened by the pipeline
-
-**First real need: an update operation behind an access check** (2026-12-22). ADR 0017 deferred this until real update operations
-read the same rows twice; the first one does.
-
-- The client scope step loads the client to check access and drops it; the handler loads it again. Two contexts, two
-  reads of one row, and a `FirstAsync` the reader must trust ("the scope found it").
-- Wanted: the pipeline opens one context, the scope step, the data rules and the handler share it, and the handler gets
-  the entity the scope already tracks. Also drops the `await using var db = …` line from every handler.
-
-What the design has to answer:
-
-- Retries: with `EnableRetryOnFailure` a retry must start on a fresh context, or the first attempt's tracked changes
-  apply twice (the same rule `ExecuteInTransactionAsync` follows).
-- Packages: `Lynxford.Operations` knows no EF (ADR 0010); the shared context lives in `Lynxford.Data` or a glue package.
-- Not every operation touches the database (outside APIs): none may be forced to open a context.
-- Handing it over: a scoped service, now that an operation has its own scope
-  ([0024](decisions/0024-every-operation-has-its-own-scope.md)); an app without `AddOperationScopes` still needs an
-  `AsyncLocal` or a parameter, since a circuit's scope outlives one call.
-- Decide after more update operations move and count how many read twice.
-
-## Deleting a user in one save
-
-**First real need: an admin page that deletes users** (2026-12-23). That app keeps its own deletion.
-
-- `UserManager.DeleteAsync` saves several times: the anonymized row first, then logins, roles, claims, passkeys, 2FA. A
-  failure in between leaves a user who can't sign in but still has, say, a Google login, which stays taken.
-- The app deletes more than Identity knows: memberships, assignments, a line in the admin log. All of it has to happen
-  together or not at all.
-
-What it has to do:
-
-- One save (or one transaction) for the row and everything that hangs off it, with room for the app's own changes in it.
-- `UserManager` saves in every call (`AutoSaveChanges` of the EF store), so either the calls run inside
-  `ExecuteInTransactionAsync` on the store's own context, or a `DbContext` extension does the work without `UserManager`.

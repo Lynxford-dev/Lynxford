@@ -73,7 +73,7 @@ builder.Services.AddMediator((MediatorOptions o) =>
     o.Assemblies = [typeof(CreateClientRequest)];
     o.PipelineBehaviors =
     [
-        typeof(TelemetryBehavior<,>),      // time, outcome, slow-call warning
+        typeof(TelemetryBehavior<,>),      // time, outcome, slow-call warning; see "Where logs and timings go"
         typeof(AuthorizationBehavior<,>),  // TMessage.Permission
         typeof(CompanyScopeBehavior<,>),   // the app's: the caller belongs to the company the message names
         typeof(ValidationBehavior<,>),     // the request's own rules, then the data rules
@@ -102,6 +102,10 @@ internal sealed class CurrentUserId(OperationScope scope) : ICurrentUserId<Guid>
 
 `IPermissionChecker` and the app's scope step do the same. `IMediator` skips the new scope, so sending through it from a
 component throws.
+
+The scope also gives the operation one `AppDbContext`, shared by the scope step, the data rules and the handler
+([0052](decisions/0052-an-operation-has-one-context.md)). They take it in the constructor; `AddDbContextFactory` has registered
+it. The factory is for background services and transactions.
 
 A feature registers its own services next to it, so no central list grows:
 
@@ -153,12 +157,11 @@ public sealed record CreateClientRequest(Guid CompanyId, string Name, string Cod
     }
 
     // 3. Build, one save. Access and checks are done; events go out with the save.
-    internal sealed class Handler(IDbContextFactory<AppDbContext> dbFactory)
+    internal sealed class Handler(AppDbContext db)
         : ICommandHandler<CreateClientRequest, Result<Guid>>
     {
         public async ValueTask<Result<Guid>> Handle(CreateClientRequest request, CancellationToken ct)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
             var client = request.ToClient();
             db.Clients.Add(client);
             return await db.SaveAsync(ct).Then(() => client.Id);   // a taken unique value or a concurrency clash → Conflict
@@ -263,12 +266,11 @@ public sealed record GetClients(Guid CompanyId) : IReadOperation<Result<List<Cli
 {
     public static string Permission => Permissions.Clients.View;
 
-    internal sealed class Handler(IDbContextFactory<AppDbContext> dbFactory)
+    internal sealed class Handler(AppDbContext db)
         : IQueryHandler<GetClients, Result<List<ClientRowDto>>>
     {
         public async ValueTask<Result<List<ClientRowDto>>> Handle(GetClients query, CancellationToken ct)
         {
-            await using var db = await dbFactory.CreateDbContextAsync(ct);
             return await db.Clients.AsNoTracking()
                 .Where(c => c.CompanyId == query.CompanyId)
                 .OrderBy(c => c.Name).ThenBy(c => c.Id)
@@ -289,6 +291,26 @@ The projection runs as SQL: only these columns are read, and no entity stays in 
 properties (`c.Responsible`), not joins on ids. After a write the page sends its query again: what the screen shows
 has one source.
 
+### A slow read
+
+An answer that takes seconds, from an outside service, is remembered in memory
+([0051](decisions/0051-a-handler-asks-the-cache.md)). Register once: `services.AddSingleton<OperationCache>()`.
+
+```csharp
+internal sealed class Handler(ITaxService service, OperationCache cache) : IQueryHandler<GetPayments, Result<PaymentPage>>
+{
+    public async ValueTask<Result<PaymentPage>> Handle(GetPayments request, CancellationToken ct) =>
+        await cache.GetOrLoadAsync(request, CacheGroups.Tax(request.ClientId), TimeSpan.FromHours(24), ct => AskAsync(request, ct), ct);
+
+    private async Task<Result<PaymentPage>> AskAsync(GetPayments request, CancellationToken ct) { … }
+}
+
+cache.Drop(CacheGroups.Tax(clientId));   // whoever changes the data, after the save
+```
+
+The key is the request itself, every argument included. Two rules: the answer must not depend on who asks, and nobody changes
+it. A failure is not remembered.
+
 ## Repeated queries
 
 What several operations need lives next to the entity, as `IQueryable` extensions named by purpose
@@ -308,7 +330,7 @@ public static class ClientQueries
 }
 ```
 
-A handler loads what it changes in its own context, and "not found" is one line (`FirstOrNotFoundAsync(predicate)` for
+A handler loads what it changes in the operation's context, and "not found" is one line (`FirstOrNotFoundAsync(predicate)` for
 a lookup by something other than the key):
 
 ```csharp
@@ -344,6 +366,33 @@ It commits only on success and gives each retry a fresh context. With retries on
 twice: a connection lost during the commit can retry an attempt that did commit. Write the lambda's return type out
 when it returns a value or a `Failure`, so C# knows which result is meant.
 
+## Where logs and timings go
+
+Every operation is timed, but the app decides who receives it ([0050](decisions/0050-logs-and-timings-leave-the-app.md)). With Sentry:
+
+```csharp
+// Sentry.AspNetCore, Sentry.OpenTelemetry.Exporter, OpenTelemetry.Extensions.Hosting, OpenTelemetry.Instrumentation.AspNetCore,
+// OpenTelemetry.Exporter.OpenTelemetryProtocol (named to get a fresh version: Sentry 7.1 asks for one with a known vulnerability)
+builder.WebHost.UseSentry(o => { o.Dsn = dsn; o.EnableLogs = true; o.UseOtlp(); });   // UseOtlp: OpenTelemetry makes the spans
+if (dsn.Length > 0)
+    builder.Services.AddOpenTelemetry().WithTracing(t => t
+        .AddSource(OperationTelemetry.Name)                   // one span per operation: its time and outcome
+        .AddAspNetCoreInstrumentation(o =>
+        {
+            o.EnableAspNetCoreSignalRSupport = false;         // several spans per click that say nothing
+            o.Filter = http => !http.Request.Path.StartsWithSegments("/_blazor");   // one request as long as the tab is open
+        })
+        .AddSentryOtlpExporter(dsn));
+```
+
+```json
+"Logging": { "LogLevel": { "Default": "Information", "Microsoft.EntityFrameworkCore": "Warning" } }
+```
+
+Without the second line nearly every log line is the text of an SQL command. In the receiver, group spans by name and look at the 95th
+percentile: that is the list of what to speed up. `operation.outcome` says how each ended, `operation.cached` whether the
+cache answered.
+
 ## The architecture tests
 
 ```csharp
@@ -366,6 +415,14 @@ public class ConventionTests
     private static string Folder(string relative, [CallerFilePath] string here = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, relative));
 }
+```
+
+A test of an operation checks its result in one line, without `!`; a wrong outcome shows the failure that came instead:
+
+```csharp
+var id = (await sender.Send(new CreateClientRequest(…))).ShouldSucceed();
+(await sender.Send(new DeleteClient(id))).ShouldFail(FailureKind.Forbidden);
+Assert.Contains("taken", result.ShouldFail(FailureKind.Conflict, FailureCodes.Duplicate).Message);
 ```
 
 A real test of the container is worth one more line: `new ServiceProviderOptions { ValidateOnBuild = true,

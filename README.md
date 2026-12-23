@@ -7,9 +7,9 @@ Small, readable building blocks for .NET apps — the base you start every proje
 | `Lynxford.Core` | `Result` / `Failure`: expected failures as values, not exceptions; every broken field at once; `ToFailure()` for a FluentValidation result |
 | `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
 | `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names; sign-in that keeps a blocked user out and never tells whether an account exists, two-factor by emailed code, Google by `sub`, anonymizing delete, impersonation, a per-IP sign-in limit |
-| `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; feature installers |
+| `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; a cache for slow reads; feature installers |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
-| `Lynxford.Conventions` | The conventions as one-line architecture tests |
+| `Lynxford.Conventions` | The conventions as one-line architecture tests; `ShouldSucceed` / `ShouldFail` for a `Result` |
 
 How to write an operation: [docs/guide.md](docs/guide.md). Every rule and its source: [docs/rules.md](docs/rules.md).
 Why things are the way they are: [docs/decisions](docs/decisions/README.md).
@@ -302,7 +302,7 @@ await signIn.SignOutEverywhereAsync();                                // every s
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
 `deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims and passkeys go, open sessions end, and
 `DeletedAt` is set. The row stays, so `CreatedBy` and the history still point somewhere, and the email and the Google
-account are free to sign up with again. The app clears its own fields by overriding `Anonymize`:
+account are free to sign up with again. It is one save, together with what the app changed in the same context. The app clears its own fields by overriding `Anonymize`:
 
 ```csharp
 public class User : LynxfordUser

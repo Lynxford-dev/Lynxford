@@ -1,6 +1,6 @@
 # 0017. Repeated queries live next to the entity; a handler loads its data itself
 
-Status: Accepted
+Status: Accepted. Whose context a handler uses is changed by [0052](0052-an-operation-has-one-context.md).
 
 ## Context
 
