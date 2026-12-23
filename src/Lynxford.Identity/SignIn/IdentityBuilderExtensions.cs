@@ -1,5 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +15,8 @@ public static class IdentityBuilderExtensions
     /// <summary>
     /// Lynxford's sign-in rules: a user with <see cref="LynxfordUser.BlockedAt"/> set cannot sign in by any route, a
     /// wrong password always counts towards lockout, and open sessions are re-checked every minute, so a blocked user
-    /// or a changed security stamp ends them. <c>UserManager.DeleteAsync</c> anonymizes the user instead of removing the
+    /// or a changed security stamp ends them, in an open Blazor Server tab too (unless the app has registered an
+    /// <c>AuthenticationStateProvider</c> of its own). <c>UserManager.DeleteAsync</c> anonymizes the user instead of removing the
     /// row. Adds the <see cref="LynxfordTokenProviders.EmailCode"/> provider, the <see cref="LynxfordClaims.TwoFactor"/>
     /// claim, and leaves <see cref="LynxfordIdentityOptions.RolesThatNeedTwoFactor"/> out of a session without two-factor.
     /// Registers the <see cref="LynxfordRateLimits.SignIn"/> per-IP limit (rejections get 429). Call it on <c>AddIdentity&lt;TUser, TRole&gt;()</c>.
@@ -38,6 +41,10 @@ public static class IdentityBuilderExtensions
                     await appHandler(context);
             };
         });
+        // The framework's own provider never asks again; one the app wrote itself stays. AddRazorComponents may come before or after.
+        if (builder.Services.LastOrDefault(s => s.ServiceType == typeof(AuthenticationStateProvider)) is not { } known
+            || known.ImplementationType == typeof(ServerAuthenticationStateProvider))
+            builder.Services.AddScoped<AuthenticationStateProvider, OpenTabs<TUser>>();
         builder.Services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

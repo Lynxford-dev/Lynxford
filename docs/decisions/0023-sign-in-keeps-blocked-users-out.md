@@ -27,8 +27,9 @@ user.BlockedAt = now;   // block; null again to unblock
   cookie from `SignInAsync` / `RefreshSignInAsync` either: the check sits in `SignInWithClaimsAsync`, where every route
   ends. The caller's redirect then lands on the sign-in page.
 - Open sessions are re-checked every minute (`SecurityStampValidatorOptions.ValidationInterval`); a user blocked since,
-  or whose security stamp changed, is signed out. The same check (`ValidateSecurityStampAsync`) is what a Blazor
-  circuit will call.
+  or whose security stamp changed, is signed out. The same check (`ValidateSecurityStampAsync`) is what an open
+  Blazor Server tab asks as often: it makes no requests, so `AddLynxford` registers an `AuthenticationStateProvider` that does, unless
+  the app has its own. Left to the app, it was forgotten in silence.
 - A wrong password always counts towards lockout, whatever `lockoutOnFailure` the caller passes.
 - **The password is checked first.** A wrong one is `Failed` whatever the account's state; only someone with the right
   password learns the account is blocked or unconfirmed — its owner, so the page may say so. Guessing a blocked

@@ -305,7 +305,7 @@ the log of it, are the app's:
 var started = await signIn.StartImpersonationAsync(admin, target, admin.FirstName);   // Failure for an admin, blocked or deleted target
 var back = await signIn.StopImpersonationAsync();                     // the admin is themselves again (or signed out if blocked)
 User.ImpersonatorId();                                                // who is behind this session, for a banner
-await signIn.SignOutEverywhereAsync();                                // every session of this user ends within a minute; an open tab: see below
+await signIn.SignOutEverywhereAsync();                                // every session of this user ends within a minute, open tabs too
 ```
 
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
@@ -326,26 +326,9 @@ letter is deleted by age, 90 days by default (`KeepFor`).
 
 ### Open tabs
 
-"Within a minute" is about requests: the cookie is checked again when one comes. An open Blazor Server tab makes none, so a blocked user
-goes on working in it until they reload. An app on Blazor Server adds the check itself:
-
-```csharp
-internal sealed class OpenTabs(ILoggerFactory logs, IServiceScopeFactory scopes) : RevalidatingServerAuthenticationStateProvider(logs)
-{
-    protected override TimeSpan RevalidationInterval => TimeSpan.FromMinutes(1);
-
-    protected override async Task<bool> ValidateAuthenticationStateAsync(AuthenticationState state, CancellationToken ct)
-    {
-        await using var scope = scopes.CreateAsyncScope();
-        var signIn = scope.ServiceProvider.GetRequiredService<SignInManager<User>>();
-        return await signIn.ValidateSecurityStampAsync(state.User) is not null;
-    }
-}
-
-builder.Services.AddScoped<AuthenticationStateProvider, OpenTabs>();   // after AddRazorComponents
-```
-
-The tab is then signed out: `AuthorizeView` and the permission checks see nobody.
+An open Blazor Server tab makes no requests, so the check of the cookie never runs for it. `AddLynxford` checks such tabs itself, as often:
+a user blocked, deleted or signed out everywhere becomes nobody in the tab, and `AuthorizeView` and the permission checks say no. An app
+that registers an `AuthenticationStateProvider` of its own keeps it, and then the check is its own too.
 
 ## License
 
