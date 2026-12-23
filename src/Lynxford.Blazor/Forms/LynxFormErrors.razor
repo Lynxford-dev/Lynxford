@@ -1,0 +1,24 @@
+@namespace Lynxford.Blazor
+@inherits LynxFormPart
+@inject LynxTexts Texts
+
+<div class="lynx-form-errors" role="alert">
+    @if (Form.InConflict)
+    {
+        <p>@Texts.NotSaved</p>
+    }
+    @foreach (var message in Form.OtherErrors)
+    {
+        <p>@message</p>
+    }
+    @if (Form.FieldsToCorrect.ToList() is { Count: > 0 } wrong)
+    {
+        <p>
+            <span>@Texts.CheckFields</span>
+            @foreach (var field in wrong)
+            {
+                <button type="button" class="lynx-link" @key="field" @onclick="() => Form.GoTo(field)">@(field.Label ?? field.Error)</button>
+            }
+        </p>
+    }
+</div>

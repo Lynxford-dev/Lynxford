@@ -9,7 +9,53 @@ Needs seen in real projects, not built yet. Each entry says where the need came 
 - Today a `Conflict` is shown as text plus «close the window and open it again»; the user reopens it by hand.
 - Wanted: the dialog itself reloads the fresh record on `Conflict` and says someone else changed it, keeping what the
   user typed visible, so they decide. Never reload silently: that throws away their input.
-- One place (the dialog shell or the action button in the planned `Lynxford.Blazor`), not an `.OnConflict(...)` after
-  every `Send`.
+- Done: a form asks whose version to keep ([0025](decisions/0025-a-form-sends-an-operation.md)); an action without a form tells the user
+  and the page reloads ([0029](decisions/0029-a-page-loads-in-parts.md)).
 - Meaningful once the entity is `IVersioned` and the update calls `ExpectVersion`; without a row version the last save
   wins and no conflict is raised.
+
+## No nullable enums
+
+**First real need: an operation a form fills in** (2026-12-23). Decided, not built.
+
+- `public TaxGroup? TaxGroup { get; set; } = TaxGroup.Group3;` does not compile: with the `?` the name means the property, not
+  the enum, so the default needs a longer path to the type. Without the `?` it is fine.
+- Wanted: an enum that may be absent has `None = 0`, and no property is `SomeEnum?`.
+
+What it has to do:
+
+- A convention, `EnumsAreNotNullable(assembly, except)`, called from the app's test like the others. An app whose database
+  already stores 0 for a real value does not call it: adding `None = 0` there changes what every stored row means.
+- Decide which types it reads: entities and operations for sure. In a filter, null means "any", which is not `None`.
+- A list of choices built with `Enum.GetValues` shows `None` too; the select field has to leave it out.
+
+## Left out of the first form
+
+Each waits for a page that needs it ([0025](decisions/0025-a-form-sends-an-operation.md)):
+
+- A button that stays disabled until a phrase is typed, for a dangerous action.
+- A "show password" button, the number of errors on a tab.
+- On a conflict, show field by field what the other person changed.
+- A form whose operation needs asynchronous work before the send (a secret encrypted in the browser): `Operation` is
+  synchronous.
+
+## Left out of the table
+
+Each waits for a page that moves onto `LynxTable` and needs it ([0030](decisions/0030-own-table-in-markup.md)):
+
+- Columns the user resizes, hides or reorders, and an order and filters kept for the next visit.
+- Editing in the cells.
+- Ticking a range of rows with Shift.
+- Dragging a card with a finger.
+- Rows of a `Virtual` table kept for scrolling back: now they are asked for again.
+
+## Left out of the date field
+
+- A range of dates in one field, several months side by side. Two fields with `Min` and `Max` do for now.
+
+## Left out of the scheduler
+
+Each waits for an app that needs it ([0033](decisions/0033-own-scheduler.md)):
+
+- Tasks with a length, and over several days.
+- Holidays marked in the days, beside the weekend.

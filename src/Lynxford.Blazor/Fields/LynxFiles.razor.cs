@@ -1,0 +1,80 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace Lynxford.Blazor;
+
+/// <summary>
+/// A place to drop files on or to click and choose them. It checks the kind and the size and hands the files to
+/// <see cref="OnFiles"/>; while that runs it is busy and takes no more. In a form it is <see cref="LynxFormField.PageOnly"/>, unless
+/// the operation carries the file.
+/// </summary>
+public sealed partial class LynxFiles : LynxField
+{
+    private bool busy;
+
+    [Inject] private LynxTexts Texts { get; set; } = default!;
+
+    /// <summary>Takes the files. Read them here: <c>file.OpenReadStream(maxSize)</c>.</summary>
+    [Parameter, EditorRequired] public EventCallback<IReadOnlyList<IBrowserFile>> OnFiles { get; set; }
+
+    /// <summary>The kinds taken, as in HTML: <c>.pdf,.docx,image/*</c>. Checked for dropped files too.</summary>
+    [Parameter] public string? Accept { get; set; }
+
+    /// <summary>The largest file, in megabytes.</summary>
+    [Parameter] public int MaxMegabytes { get; set; } = 10;
+
+    /// <summary>How many at once.</summary>
+    [Parameter] public int MaxCount { get; set; } = 1;
+
+    /// <summary>What it says instead of "Drop a file here or choose one".</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private Dictionary<string, object> Input
+    {
+        get
+        {
+            var input = new Dictionary<string, object>(Control);
+            input["class"] = "lynx-files__input";
+            if (Accept is not null) input["accept"] = Accept;
+            if (MaxCount > 1) input["multiple"] = true;
+            if (busy) input["disabled"] = true;
+            return input;
+        }
+    }
+
+    private async Task PickAsync(InputFileChangeEventArgs e)
+    {
+        Unreadable = Refusal(e);
+        if (Unreadable is not null) return;
+        busy = true;
+        try
+        {
+            await OnFiles.InvokeAsync(e.GetMultipleFiles(MaxCount));
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private string? Refusal(InputFileChangeEventArgs e)
+    {
+        if (e.FileCount > MaxCount) return Format(Texts.TooManyFiles, MaxCount);
+        foreach (var file in e.GetMultipleFiles(MaxCount))
+        {
+            if (!Takes(file)) return Format(Texts.WrongFile, file.Name);
+            if (file.Size > MaxMegabytes * 1024L * 1024) return Format(Texts.FileTooBig, file.Name, MaxMegabytes);
+        }
+        return null;
+    }
+
+    // The browser checks this in its own window only, not for dropped files.
+    private bool Takes(IBrowserFile file) => Accept is null || Accept
+        .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+        .Any(kind => kind.StartsWith('.') ? file.Name.EndsWith(kind, StringComparison.OrdinalIgnoreCase)
+            : kind.EndsWith("/*", StringComparison.Ordinal) ? file.ContentType.StartsWith(kind[..^1], StringComparison.OrdinalIgnoreCase)
+            : file.ContentType.Equals(kind, StringComparison.OrdinalIgnoreCase));
+
+    private static string Format(string text, params object[] args) => string.Format(CultureInfo.CurrentCulture, text, args);
+}

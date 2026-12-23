@@ -1,0 +1,17 @@
+@* One example: what it is, the component at work, what the page now holds. *@
+<section class="demo-sample">
+    <header>
+        <h2>@Title</h2>
+        @if (Text is not null)
+        {
+            <p>@Text</p>
+        }
+    </header>
+    <div class="demo-stage">@ChildContent</div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

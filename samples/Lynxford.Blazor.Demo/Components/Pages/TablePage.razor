@@ -1,0 +1,66 @@
+@page "/table"
+@inject LynxDialogs Dialogs
+@inject LynxActions Actions
+@inject LynxToasts Toasts
+
+<PageTitle>Table</PageTitle>
+<h1>Table</h1>
+<p class="demo-lead">1200 orders by pages, or as one list that asks only for the rows in sight. What you search for is marked; search for “break” to see a failure.</p>
+
+<div class="demo-full">
+<div class="demo-row">
+    <LynxTextField @bind-Value="search" type="search" Live placeholder="Customer, bike, number" aria-label="Search" Class="demo-search" />
+    @if (selected.Count > 0)
+    {
+        <span id="chosen">@selected.Count chosen</span>
+        <LynxButton OnClick="() => selected = []">Clear</LynxButton>
+    }
+    <LynxCheckbox @bind-Value="endless" Label="One long list" Switch Class="demo-end" />
+    <LynxButton Variant="LynxButtonVariant.Primary" OnClick="() => OpenAsync(null)">New order</LynxButton>
+</div>
+
+<LynxTable T="RepairOrder" @ref="table" @key="endless" Virtual="endless" Highlight="@search" Class="lynx-fill" Operation="q => new ListOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)" Key="o => o.Id"
+           @bind-Selected="selected" OnRowClick="OpenAsync" RowClass="@(o => o.Urgent ? "demo-urgent" : null)" SortedBy="id" PinFirst>
+    <ChildContent>
+        <LynxColumn Title="No." Value="o => o.Id" Sort="id" Width="5rem" />
+        <LynxColumn Title="Customer" Value="o => o.Customer" Sort="customer" />
+        <LynxColumn Title="Bike" Value="o => o.Bike" />
+        <LynxColumn Title="Status" Value="o => Labels.Status(o.Status)" Sort="status">
+            <Header><LynxFilter @bind-Selected="statuses" Label="Status" Options="Labels.Statuses" Compact /></Header>
+        </LynxColumn>
+        <LynxColumn Title="Mechanic" Value="o => Labels.Mechanic(o.MechanicId)" />
+        <LynxColumn Title="Ready by" Value="o => o.DueDate" Format="d" Sort="due" End />
+        <LynxColumn Title="Price" Value="o => o.Price" Format="N2" Sort="price" End />
+    </ChildContent>
+    <RowActions>
+        <LynxMenu aria-label="@($"Order {context.Id}")">
+            <LynxMenuItem OnClick="() => OpenAsync(context)">Change</LynxMenuItem>
+            <hr />
+            <LynxMenuItem Danger OnClick="() => DeleteAsync(context)">Delete</LynxMenuItem>
+        </LynxMenu>
+    </RowActions>
+    <Footer><span id="found">@context orders</span></Footer>
+</LynxTable>
+</div>
+
+@code {
+    private LynxTable<RepairOrder> table = default!;
+    private IReadOnlyList<OrderStatus> statuses = [];
+    private IReadOnlyList<RepairOrder> selected = [];
+    private string? search;
+    private bool endless;
+
+    private async Task OpenAsync(RepairOrder? order)
+    {
+        if (!await Dialogs.ShowAsync<OrderDialog>(new() { { d => d.Order, order } })) return;
+        Toasts.Success("The order is saved.");
+        await table.ReloadAsync();
+    }
+
+    private async Task DeleteAsync(RepairOrder order)
+    {
+        if (!await Dialogs.ConfirmAsync($"Delete order {order.Id}?", "It cannot be brought back.", "Delete", danger: true)) return;
+        await Actions.RunAsync(new DeleteOrder(order.Id), "The order is deleted.");
+        await table.ReloadAsync();
+    }
+}

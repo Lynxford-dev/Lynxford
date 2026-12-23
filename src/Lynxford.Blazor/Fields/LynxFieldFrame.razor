@@ -1,0 +1,22 @@
+@namespace Lynxford.Blazor
+
+<div class="lynx-field @Field.Class" data-invalid="@(Field.Error is not null)"
+     role="@(Group ? "group" : null)" aria-labelledby="@(Group && Field.Label is not null ? Field.LabelId : null)">
+    @if (Field.Label is not null && !LabelInside)
+    {
+        @if (Group)
+        {
+            <span class="lynx-label" id="@Field.LabelId">@Field.Label@(Field.Required ? " *" : "")</span>
+        }
+        else
+        {
+            <label class="lynx-label" for="@Field.Id">@Field.Label@(Field.Required ? " *" : "")</label>
+        }
+    }
+    @ChildContent
+    @* In a form the line is always there: one that appeared on leaving the field would push the button from under the click. *@
+    @if (Field.Form is not null || Field.Error is not null || Field.Hint is not null)
+    {
+        <div class="lynx-help" id="@Field.HelpId">@(Field.Error ?? Field.Hint)</div>
+    }
+</div>

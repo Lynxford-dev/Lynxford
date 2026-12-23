@@ -1,0 +1,20 @@
+@namespace Lynxford.Blazor
+@inherits LynxInput<string>
+
+<LynxFieldFrame Field="this">
+    @if (Lines > 1)
+    {
+        <textarea @attributes="Control" rows="@Lines" data-lynx-live="@Live" @bind:get="Value" @bind:set="SetAsync"></textarea>
+    }
+    else if (End is null)
+    {
+        <input type="text" @attributes="Control" data-lynx-live="@Live" @bind:get="Value" @bind:set="SetAsync" />
+    }
+    else
+    {
+        <div class="lynx-control-row">
+            <input type="text" @attributes="Control" data-lynx-live="@Live" @bind:get="Value" @bind:set="SetAsync" />
+            @End
+        </div>
+    }
+</LynxFieldFrame>

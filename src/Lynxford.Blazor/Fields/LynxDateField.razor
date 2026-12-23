@@ -1,0 +1,22 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@inherits LynxInput<T>
+
+<LynxFieldFrame Field="this">
+    @if (IsTime)
+    {
+        <input type="time" @attributes="Control" @key="Drawn" data-lynx-date value="@ShowTime(Value)" @onlynxdate="ReadTimeAsync" />
+    }
+    else
+    {
+        <div class="lynx-date" id="@($"{Id}-box")">
+            <input type="text" inputmode="numeric" autocomplete="off" placeholder="@Placeholder" @attributes="Control" @key="Drawn" data-lynx-mask="@DateText.Pattern"
+                   @bind:get="Text" @bind:set="ReadAsync" />
+            <button type="button" class="lynx-date__open" aria-label="@Texts.OpenCalendar" aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")"
+                    disabled="@Locked" @onclick="() => open = !open"><LynxIcon Icon="@Icons.Calendar" /></button>
+        </div>
+        <LynxPopup Open="open" OnClose="() => open = false" Anchor="@($"{Id}-box")" Class="lynx-popup--calendar">
+            <LynxCalendar Value="Day" ValueChanged="PickAsync" Min="Min" Max="Max" Off="Off" />
+        </LynxPopup>
+    }
+</LynxFieldFrame>

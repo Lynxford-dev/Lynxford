@@ -71,6 +71,17 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | The context factory is scoped and not pooled, so audit stamps get the current user, not a shared one | Microsoft, DI service lifetimes; Lynxford | run time (`UseLynxford` throws on the root provider) |
 | A query never filters or sorts by an encrypted column; a lookup hash is queried instead | Lynxford, [0011](decisions/0011-encrypted-columns.md) | run time (the query guard throws) |
 
+## Forms
+
+| Rule | Source | Checked by |
+|---|---|---|
+| A form's rules are its operation's validator, never a second set in the page | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review |
+| A form binds to the operation it sends; the page has a form class of its own only when the screen differs from the operation | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review |
+| A field that does not apply is cleared by the operation, not by the page | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review |
+| A submit button is never disabled for an empty field | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | type (`LynxSubmit` does not do it) |
+| `lynx.css` is linked before the app's stylesheet; a component is restyled by a variable or one class, never `!important` | Lynxford, [0026](decisions/0026-one-plain-stylesheet.md) | review |
+| Components work in Chrome 109: no Popover API, new CSS only with a fallback | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review, in that browser |
+
 ## Shape of an operation
 
 | Rule | Source | Checked by |

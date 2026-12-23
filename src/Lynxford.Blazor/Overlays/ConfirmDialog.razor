@@ -1,0 +1,12 @@
+@namespace Lynxford.Blazor
+@inject LynxTexts Texts
+
+<LynxDialog Title="@Title" Width="26rem">
+    <ChildContent>
+        <p class="lynx-dialog__text">@Text</p>
+    </ChildContent>
+    <Actions>
+        <LynxButton OnClick="Dialog.Cancel" autofocus="@Danger">@Texts.Cancel</LynxButton>
+        <LynxButton OnClick="() => Dialog.Done()" autofocus="@(!Danger)" Variant="@(Danger ? LynxButtonVariant.Danger : LynxButtonVariant.Primary)">@Yes</LynxButton>
+    </Actions>
+</LynxDialog>

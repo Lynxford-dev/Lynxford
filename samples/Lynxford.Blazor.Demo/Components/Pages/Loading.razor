@@ -1,0 +1,84 @@
+@page "/loading"
+@inject LynxActions Actions
+@inject LynxDialogs Dialogs
+
+<PageTitle>Loading and tabs</PageTitle>
+<h1>Loading and tabs</h1>
+<p class="demo-lead">Each part of the page loads by itself. Turn “Slow server” on to see the rest of the page work meanwhile.</p>
+
+<Sample Title="One part" Text="Ask for another order and it loads. Order 0 does not exist.">
+    <div class="demo-row">
+        @foreach (var number in (int[])[7, 8, 0])
+        {
+            <LynxButton OnClick="() => id = number">Order @number</LynxButton>
+        }
+    </div>
+    <LynxLoad Operation="new GetOrder(id)" Context="order">
+        <p id="one">@order.Id: @order.Customer, @order.Bike, @Labels.Status(order.Status)</p>
+    </LynxLoad>
+</Sample>
+
+<Sample Title="Loaders" Text="This site has two of its own and shows one at random; without them it is a ring. Slow server, then load a part.">
+    <div class="demo-row demo-loaders">
+        <LynxLoader Text="Looking for the bike…" />
+        <LynxLoader Text="" />
+        <LynxLoader Line Text="In one line" />
+    </div>
+    <LynxLoaderGallery />
+</Sample>
+
+<Sample Title="Tabs, a list and its pages" Text="A closed tab loads nothing. A deleted order disappears; deleting order 13 breaks, and the page says so.">
+    <LynxTabs @bind-Active="tab">
+        @foreach (var status in Labels.Statuses)
+        {
+            <LynxTab Title="@status.Text" Name="@status.Value.ToString()">
+                <LynxLoad @ref="list" Operation="new FindOrders(status.Value, page, 5)" Context="found">
+                    @foreach (var order in found.Orders)
+                    {
+                        <div class="demo-line" @key="order.Id">
+                            <span>@order.Id. @order.Customer, @order.Bike</span>
+                            <LynxButton Variant="LynxButtonVariant.Quiet" Class="lynx-dense" OnClick="() => DeleteAsync(order)">Delete</LynxButton>
+                        </div>
+                    }
+                    <LynxPager @bind-Page="page" PageSize="5" Total="found.Total" />
+                </LynxLoad>
+            </LynxTab>
+        }
+        <LynxTab Title="Archive" Disabled>Empty</LynxTab>
+    </LynxTabs>
+</Sample>
+
+<Sample Title="Files" Text="PDF or an image, up to 2 MB, three at once.">
+    <LynxFiles Accept=".pdf,image/*" MaxMegabytes="2" MaxCount="3" OnFiles="TakeAsync" Label="Photos of the bike" />
+    <output id="files-out">@files</output>
+</Sample>
+
+@code {
+    private LynxLoad<OrdersPage>? list;
+    private int id = 7;
+    private int page;
+    private string? files;
+
+    private string? tab
+    {
+        get;
+        set
+        {
+            if (field != value) page = 0;
+            field = value;
+        }
+    }
+
+    private async Task DeleteAsync(RepairOrder order)
+    {
+        if (!await Dialogs.ConfirmAsync($"Delete order {order.Id}?", "It cannot be brought back.", "Delete", danger: true)) return;
+        await Actions.RunAsync(new DeleteOrder(order.Id), "The order is deleted.");
+        await list!.ReloadAsync();
+    }
+
+    private async Task TakeAsync(IReadOnlyList<IBrowserFile> picked)
+    {
+        await Task.Delay(400);
+        files = string.Join(", ", picked.Select(f => $"{f.Name} ({f.Size} B)"));
+    }
+}

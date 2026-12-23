@@ -1,0 +1,81 @@
+@inherits LayoutComponentBase
+@inject RepairShop Shop
+
+<LynxThemeProvider Theme="Theme" />
+<div class="demo @(look == "app" ? "look-app" : null)">
+    <aside class="demo-side">
+        <a class="demo-brand" href="">Lynxford<b>.Blazor</b></a>
+        <nav>
+            @foreach (var (href, title) in Pages)
+            {
+                <NavLink href="@href" Match="NavLinkMatch.All">@title</NavLink>
+            }
+        </nav>
+        <div class="demo-knobs">
+            <LynxChoice @bind-Value="look" Label="Theme" Options="Looks" Class="lynx-dense" />
+            @if (look == "own")
+            {
+                <div class="demo-colors">
+                    @foreach (var (name, get, set) in Colors)
+                    {
+                        <label><input type="color" value="@get(own)" @onchange="e => own = set(own, Read(e))" /> @name</label>
+                    }
+                    <label><input type="range" min="0" max="20" value="@own.Radius" @onchange="e => own = own with { Radius = int.Parse((string)e.Value!) }" /> Corners</label>
+                </div>
+            }
+            <LynxCheckbox @bind-Value="Shop.Slow" Label="Slow server" Switch />
+        </div>
+    </aside>
+    <main class="demo-main">
+        @Body
+    </main>
+    <LynxHost />
+</div>
+
+@code {
+    private static readonly (string Href, string Title)[] Pages =
+    [
+        ("", "Fields"),
+        ("form", "Form"),
+        ("overlays", "Dialogs and menus"),
+        ("loading", "Loading and tabs"),
+        ("table", "Table"),
+        ("board", "Board"),
+        ("scheduler", "Scheduler"),
+    ];
+
+    private static readonly LynxOption<string>[] Looks =
+    [
+        new("light", "Light"),
+        new("dark", "Dark"),
+        new("app", "An app's"),
+        new("own", "Yours"),
+    ];
+
+    private static readonly LynxTheme App = LynxTheme.Light with
+    {
+        Accent = "#22523a", Text = "#2b2417", Muted = "#6f6550", Paper = "#fbf6ec", Hover = "#f0e8d6", Line = "#ddd2ba", Border = "#94876c", Radius = 0,
+    };
+
+    private static readonly (string Name, Func<LynxTheme, string> Get, Func<LynxTheme, string, LynxTheme> Set)[] Colors =
+    [
+        ("Accent", t => t.Accent, (t, c) => t with { Accent = c }),
+        ("Danger", t => t.Danger, (t, c) => t with { Danger = c }),
+        ("Warning", t => t.Warning, (t, c) => t with { Warning = c }),
+        ("Success", t => t.Success, (t, c) => t with { Success = c }),
+        ("Text", t => t.Text, (t, c) => t with { Text = c }),
+        ("Muted", t => t.Muted, (t, c) => t with { Muted = c }),
+        ("Page", t => t.Paper, (t, c) => t with { Paper = c }),
+        ("Surface", t => t.Surface, (t, c) => t with { Surface = c }),
+        ("Hover", t => t.Hover, (t, c) => t with { Hover = c }),
+        ("Line", t => t.Line, (t, c) => t with { Line = c }),
+        ("Border", t => t.Border, (t, c) => t with { Border = c }),
+    ];
+
+    private string look = "light";
+    private LynxTheme own = LynxTheme.Light with { Accent = "#7a3ea8", Paper = "#f6f1fa", Radius = 14 };
+
+    private LynxTheme Theme => look switch { "dark" => LynxTheme.Dark, "app" => App, "own" => own, _ => LynxTheme.Light };
+
+    private static string Read(ChangeEventArgs e) => LynxTheme.IsColor((string?)e.Value) ? (string)e.Value! : "#000000";
+}

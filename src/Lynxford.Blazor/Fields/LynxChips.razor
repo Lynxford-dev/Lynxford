@@ -1,0 +1,22 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@inherits LynxInput<IReadOnlyList<T>>
+
+<LynxFieldFrame Field="this" Group="true">
+    <fieldset @attributes="Attributes" id="@Id" class="lynx-chips" aria-label="@Label" aria-describedby="@HelpId" @key="Drawn">
+        @foreach (var option in Options)
+        {
+            <label class="lynx-chip" title="@option.Hint">
+                <input type="checkbox" checked="@Has(option.Value)" @onchange="() => ToggleAsync(option.Value)" />
+                @if (OptionContent is not null)
+                {
+                    @OptionContent(option)
+                }
+                else
+                {
+                    <span>@option.Text</span>
+                }
+            </label>
+        }
+    </fieldset>
+</LynxFieldFrame>

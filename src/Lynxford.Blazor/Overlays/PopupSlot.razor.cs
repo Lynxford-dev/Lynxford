@@ -1,0 +1,41 @@
+using System.ComponentModel;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace Lynxford.Blazor;
+
+/// <summary>One open popup. For <see cref="LynxHost"/>.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed partial class PopupSlot : ComponentBase, IAsyncDisposable
+{
+    private readonly BrowserOverlay<PopupSlot> browser;
+    private ElementReference element;
+
+    /// <summary>Created by <see cref="LynxHost"/>.</summary>
+    public PopupSlot() => browser = new(this);
+
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    /// <summary>What is shown.</summary>
+    [Parameter, EditorRequired] public LynxPopup Popup { get; set; } = default!;
+
+    /// <summary>Escape, or a click elsewhere.</summary>
+    [JSInvokable("Close")] public Task CloseAsync() => Popup.OnClose.InvokeAsync();
+
+    internal void Refresh() => StateHasChanged();
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Popup.Slot = this;
+
+    /// <inheritdoc />
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender
+        ? browser.OpenAsync(JS, "openPopup", element, Popup.Anchor, Popup.Kind.ToString())
+        : Task.CompletedTask;
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync()
+    {
+        Popup.Slot = null;
+        return browser.DisposeAsync();
+    }
+}

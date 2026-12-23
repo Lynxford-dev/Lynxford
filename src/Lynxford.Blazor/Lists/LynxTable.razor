@@ -1,0 +1,147 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@attribute [CascadingTypeParameter(nameof(T))]
+@inject LynxTexts Texts
+
+@* The columns draw nothing: each only adds itself, in the order of the markup, every time the table is drawn. *@
+@{ columns.Clear(); }
+<CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+<Later>
+    <div class="lynx-list @Class">
+        @* Another page is another box, so it starts from the top. *@
+        <div @key="shownPage" class="lynx-table @(PinFirst ? "lynx-table--pin" : "") @(SelectedChanged.HasDelegate ? "lynx-table--select" : "")" data-virtual="@Virtual" aria-busy="@(loading ? "true" : null)">
+            <table @attributes="Attributes">
+                <thead>
+                    <tr>
+                        @if (SelectedChanged.HasDelegate)
+                        {
+                            <th class="lynx-table__tick">
+                                <input type="checkbox" class="lynx-tick" aria-label="@Texts.SelectAll" checked="@(total > 0 && Selected.Count >= total)" @onchange="SelectAllAsync" />
+                            </th>
+                        }
+                        @foreach (var column in columns)
+                        {
+                            <th @key="column" class="@column.CellClass" style="@(column.Width is null ? null : $"width:{column.Width}")" scope="col"
+                                aria-sort="@(column.Sort is null || column.Sort != sort ? null : descending ? "descending" : "ascending")">
+                                <span class="lynx-table__head">
+                                    @if (column.Sort is null)
+                                    {
+                                        @column.Title
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="lynx-sort" @onclick="() => SortAsync(column.Sort)">
+                                            @column.Title<LynxIcon Icon="@(column.Sort != sort ? Icons.Sort : descending ? Icons.ArrowDown : Icons.Up)" />
+                                        </button>
+                                    }
+                                    @column.Header
+                                </span>
+                            </th>
+                        }
+                        @if (RowActions is not null)
+                        {
+                            <th></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (failure is not null)
+                    {
+                        <tr>
+                            <td colspan="@Width">
+                                <LoadFailure Text="@failure.Message" OnRetry="ReloadAsync" />
+                            </td>
+                        </tr>
+                    }
+                    else if (Virtual && Operation is not null)
+                    {
+                        @if (!answered)
+                        {
+                            @Waiting
+                        }
+                        <Virtualize @ref="virtualize" TItem="T" ItemsProvider="FindAsync" ItemSize="RowHeight" SpacerElement="tr" OverscanCount="10">
+                            <ItemContent>@Row(context)</ItemContent>
+                            <Placeholder>@Bones</Placeholder>
+                            <EmptyContent>@Nothing</EmptyContent>
+                        </Virtualize>
+                    }
+                    else if (Virtual)
+                    {
+                        <Virtualize Items="Sorted()" ItemSize="RowHeight" SpacerElement="tr" OverscanCount="10">
+                            <ItemContent>@Row(context)</ItemContent>
+                            <EmptyContent>@Nothing</EmptyContent>
+                        </Virtualize>
+                    }
+                    else
+                    {
+                        @foreach (var row in Operation is null ? Sorted().Skip(page * PageSize).Take(PageSize) : found)
+                        {
+                            @Row(row)
+                        }
+                        @if (total == 0)
+                        {
+                            @(loading ? Waiting : Nothing)
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (failure is null && (Footer is not null || !Virtual && total > PageSize))
+        {
+            <div class="lynx-table__foot">
+                <div>@(answered || Rows is not null ? Footer?.Invoke(total) : null)</div>
+                @if (!Virtual)
+                {
+                    <LynxPager Page="page" PageChanged="TurnAsync" PageSize="PageSize" Total="total" />
+                }
+            </div>
+        }
+    </div>
+</Later>
+
+@code {
+    private RenderFragment Nothing => @<tr><td colspan="@Width" class="lynx-table__none">@Texts.NothingFound</td></tr>;
+
+    private RenderFragment Waiting => @<text>
+        @for (var i = 0; i < 10; i++)
+        {
+            @Bones
+        }
+    </text>;
+
+    // A row that has not come yet: a bar in every cell, under the real headers.
+    private RenderFragment Bones =>
+        @<tr class="lynx-table__wait">
+            @if (SelectedChanged.HasDelegate)
+            {
+                <td class="lynx-table__tick"><span></span></td>
+            }
+            @foreach (var column in columns)
+            {
+                <td class="@column.CellClass"><span></span></td>
+            }
+            @if (RowActions is not null)
+            {
+                <td class="lynx-table__actions"></td>
+            }
+        </tr>;
+
+    private RenderFragment Row(T row) =>
+        @<tr @key="Key(row)" class="@RowClass?.Invoke(row)" data-lynx-row="@OnRowClick.HasDelegate" tabindex="@(OnRowClick.HasDelegate ? 0 : null)"
+             aria-selected="@(Has(row) ? "true" : null)" @onclick="() => OnRowClick.InvokeAsync(row)">
+            @if (SelectedChanged.HasDelegate)
+            {
+                <td class="lynx-table__tick" @onclick:stopPropagation="true">
+                    <input type="checkbox" class="lynx-tick" aria-label="@Texts.Select" checked="@Has(row)" @onchange="() => SelectAsync(row)" />
+                </td>
+            }
+            @foreach (var column in columns)
+            {
+                <td @key="column" class="@column.CellClass">@column.Cell(row, Highlight)</td>
+            }
+            @if (RowActions is not null)
+            {
+                <td class="lynx-table__actions" @onclick:stopPropagation="true"><span>@RowActions(row)</span></td>
+            }
+        </tr>;
+}

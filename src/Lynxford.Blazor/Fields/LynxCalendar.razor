@@ -1,0 +1,47 @@
+@namespace Lynxford.Blazor
+@using System.Globalization
+@inject LynxTexts Texts
+
+<div class="lynx-calendar @Class" data-lynx-calendar>
+    <div class="lynx-calendar__head">
+        <button type="button" class="lynx-close" data-step="-1" aria-label="@(months ? Texts.PreviousYear : Texts.PreviousMonth)" @onclick="() => Turn(-1)"><LynxIcon Icon="@Icons.Left" /></button>
+        <button type="button" class="lynx-calendar__title" aria-live="polite" @onclick="() => months = !months">
+            @(months ? month.Year.ToString(CultureInfo.CurrentCulture) : Title)<LynxIcon Icon="@(months ? Icons.Up : Icons.Down)" />
+        </button>
+        <button type="button" class="lynx-close" data-step="1" aria-label="@(months ? Texts.NextYear : Texts.NextMonth)" @onclick="() => Turn(1)"><LynxIcon Icon="@Icons.Right" /></button>
+    </div>
+    @if (months)
+    {
+        <div class="lynx-calendar__months" @key="@($"y{month.Year}")" data-turn="@turn">
+            @for (var i = 1; i <= 12; i++)
+            {
+                var first = new DateOnly(month.Year, i, 1);
+                <button type="button" class="lynx-day" aria-pressed="@(Value is { } v && v.Year == first.Year && v.Month == i ? "true" : null)"
+                        @onclick="() => Open(first)">@Format.AbbreviatedMonthNames[i - 1]</button>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="lynx-calendar__week" aria-hidden="true">
+            @for (var i = 0; i < 7; i++)
+            {
+                <span>@Format.AbbreviatedDayNames[((int)Format.FirstDayOfWeek + i) % 7]</span>
+            }
+        </div>
+        <div class="lynx-calendar__days" @key="month" data-turn="@turn">
+            @foreach (var day in Days())
+            {
+                var off = !CanPick(day, Min, Max, Off);
+                <button type="button" class="lynx-day" data-day="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-other="@(day.Month != month.Month)" data-weekend="@Weekend(day)"
+                        aria-label="@day.ToString("D", CultureInfo.CurrentCulture)" aria-current="@(day == today ? "date" : null)"
+                        aria-pressed="@(day == Value ? "true" : null)" aria-disabled="@(off ? "true" : null)"
+                        tabindex="@(day == Focus ? 0 : -1)" autofocus="@(day == Focus)" @onclick="() => PickAsync(day)">@day.Day</button>
+            }
+        </div>
+        @if (CanPick(today, Min, Max, Off))
+        {
+            <button type="button" class="lynx-calendar__today" @onclick="() => PickAsync(today)">@Texts.Today</button>
+        }
+    }
+</div>

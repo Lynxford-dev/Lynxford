@@ -1,0 +1,8 @@
+@namespace Lynxford.Blazor
+
+@* Hidden, not left out: the form has to know the fields of a closed tab, and what was typed there must stay. *@
+<div hidden="@(!Visible)">
+    <CascadingValue Value="this" IsFixed="true">
+        @ChildContent
+    </CascadingValue>
+</div>

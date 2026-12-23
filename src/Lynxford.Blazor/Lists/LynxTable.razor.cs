@@ -1,0 +1,248 @@
+using Mediator;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web.Virtualization;
+
+namespace Lynxford.Blazor;
+
+/// <summary>
+/// A table: <see cref="LynxColumn{T}"/>s in the markup, rows from memory (<see cref="Rows"/>) or found by an operation
+/// (<see cref="Operation"/>), by pages of <see cref="PageSize"/>, or with <see cref="Virtual"/> as one long list. The box scrolls by
+/// itself under a header that stays; it is <c>--lynx-table-height</c> high, or with the class <c>lynx-fill</c> as high as the page lets it.
+/// </summary>
+/// <typeparam name="T">The row.</typeparam>
+public sealed partial class LynxTable<T> : ComponentBase, IDisposable
+{
+    private readonly List<LynxColumn<T>> columns = [];
+    private Virtualize<T>? virtualize;
+    private bool answered;
+    private CancellationTokenSource? running;
+    private IReadOnlyList<T> found = [];
+    private int page;
+    private int shownPage;
+    private IMessage? asked;
+    private Failure? failure;
+    private bool loading;
+    private string? sort;
+    private bool descending;
+    private int total;
+
+    [Inject] private SafeSender Sender { get; set; } = default!;
+
+    /// <summary>All the rows, when they are in memory.</summary>
+    [Parameter] public IReadOnlyList<T>? Rows { get; set; }
+
+    /// <summary>
+    /// Finds the rows to show: <c>Operation="q => new FindOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)"</c>.
+    /// When the search or a filter in it changes, the table asks again by itself.
+    /// </summary>
+    [Parameter] public Func<LynxTableQuery, IQuery<Result<PagedList<T>>>>? Operation { get; set; }
+
+    /// <summary>What tells one row from another: <c>o => o.Id</c>.</summary>
+    [Parameter, EditorRequired] public Func<T, object> Key { get; set; } = default!;
+
+    /// <summary>The <see cref="LynxColumn{T}"/>s.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Buttons and a <see cref="LynxMenu"/> at the end of each row.</summary>
+    [Parameter] public RenderFragment<T>? RowActions { get; set; }
+
+    /// <summary>Under the table; gets the number of rows found.</summary>
+    [Parameter] public RenderFragment<int>? Footer { get; set; }
+
+    /// <summary>How many rows are on a page. The pager appears when there are more.</summary>
+    [Parameter] public int PageSize { get; set; } = 50;
+
+    /// <summary>
+    /// One long list instead of pages: only the rows in sight are drawn and asked for. For thousands of rows that the user
+    /// scrolls through; all of them have to be of one height (<see cref="RowHeight"/>).
+    /// </summary>
+    [Parameter] public bool Virtual { get; set; }
+
+    /// <summary>What the user searches for: it is marked in the columns that show a <c>Value</c>.</summary>
+    [Parameter] public string? Highlight { get; set; }
+
+    /// <summary>A click on a row, or Enter.</summary>
+    [Parameter] public EventCallback<T> OnRowClick { get; set; }
+
+    /// <summary>CSS classes of a row.</summary>
+    [Parameter] public Func<T, string?>? RowClass { get; set; }
+
+    /// <summary>The ticked rows. <c>@bind-Selected</c> adds a column of ticks.</summary>
+    [Parameter] public IReadOnlyList<T> Selected { get; set; } = [];
+
+    /// <summary>Set by <c>@bind-Selected</c>.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<T>> SelectedChanged { get; set; }
+
+    /// <summary>The column to sort by at first: its <see cref="LynxColumn{T}.Sort"/>.</summary>
+    [Parameter] public string? SortedBy { get; set; }
+
+    /// <summary>At first from the largest.</summary>
+    [Parameter] public bool Descending { get; set; }
+
+    /// <summary>The first column stays in sight while the rest scrolls sideways.</summary>
+    [Parameter] public bool PinFirst { get; set; }
+
+    /// <summary>With <see cref="Virtual"/>: the height of a row in pixels, for the rows not drawn yet.</summary>
+    [Parameter] public float RowHeight { get; set; } = 45;
+
+    /// <summary>CSS classes. <c>lynx-dense</c> makes the rows lower.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>HTML attributes of the table.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private int Width => columns.Count + (SelectedChanged.HasDelegate ? 1 : 0) + (RowActions is null ? 0 : 1);
+
+    /// <summary>Asks the operation again, after a change. The rows stay on the screen meanwhile.</summary>
+    public async Task ReloadAsync()
+    {
+        if (!Virtual && Operation is not null)
+        {
+            await LoadPageAsync();
+            return;
+        }
+        // After a failure there is no list to refresh: it is drawn anew and asks by itself.
+        var broken = failure is not null;
+        failure = null;
+        if (!broken && virtualize is not null) await virtualize.RefreshDataAsync();
+        StateHasChanged();
+    }
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => (sort, descending) = (SortedBy, Descending);
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync()
+    {
+        if (Rows is null == Operation is null)
+            throw new InvalidOperationException($"{nameof(LynxTable<>)} needs either {nameof(Rows)} or {nameof(Operation)}.");
+        if (Rows is not null)
+        {
+            total = Rows.Count;
+            shownPage = page = Math.Min(page, LastPage);
+        }
+        return AskAgainAsync();
+    }
+
+    internal void Add(LynxColumn<T> column) => columns.Add(column);
+
+    // The same question for no rows at all: equal to the last one unless a filter or the order has changed.
+    private Task AskAgainAsync()
+    {
+        var question = Operation?.Invoke(new(sort, descending, 0, 0));
+        if (Equals(question, asked)) return Task.CompletedTask;
+        asked = question;
+        page = 0;
+        return ReloadAsync();
+    }
+
+    private int LastPage => Math.Max(0, (total - 1) / PageSize);
+
+    private Task TurnAsync(int to)
+    {
+        page = to;
+        if (Operation is not null) return LoadPageAsync();
+        shownPage = page;
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadPageAsync()
+    {
+        if (running is not null) await running.CancelAsync();
+        running?.Dispose();
+        var mine = running = new CancellationTokenSource();
+        loading = true;
+        StateHasChanged();
+        try
+        {
+            var result = await Sender.SendAsync(Operation!(new(sort, descending, page * PageSize, PageSize)), mine.Token);
+            // An answer to the previous question may come after the next one was asked.
+            if (mine != running) return;
+            Take(result);
+            shownPage = page;
+        }
+        catch (OperationCanceledException) when (mine != running)
+        {
+            return;
+        }
+        // The last row of the last page was deleted.
+        if (found.Count == 0 && page > LastPage)
+        {
+            page = LastPage;
+            await LoadPageAsync();
+        }
+        StateHasChanged();
+    }
+
+    private void Take(Result result)
+    {
+        loading = false;
+        answered = true;
+        failure = result.Failure;
+        (found, total) = result.IsSuccess ? ((Result<PagedList<T>>)result).Value! : new([], 0);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        running?.Cancel();
+        running?.Dispose();
+        running = null;
+    }
+
+    private Task SortAsync(string column)
+    {
+        descending = sort == column && !descending;
+        sort = column;
+        if (Operation is null) shownPage = page = 0;
+        return AskAgainAsync();
+    }
+
+    private async ValueTask<ItemsProviderResult<T>> FindAsync(ItemsProviderRequest request)
+    {
+        loading = true;
+        StateHasChanged();
+        Result result;
+        try
+        {
+            result = await Sender.SendAsync(Operation!(new(sort, descending, request.StartIndex, request.Count)), request.CancellationToken);
+        }
+        catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
+        {
+            // The user has scrolled on. Virtualize takes this for an error unless the exception carries its own token.
+            throw new OperationCanceledException(request.CancellationToken);
+        }
+        Take(result);
+        StateHasChanged();
+        return new(found, total);
+    }
+
+    private List<T> Sorted()
+    {
+        var by = sort is null ? null : columns.Find(c => c.Sort == sort)?.Value;
+        return by is null ? [.. Rows!] : descending ? [.. Rows!.OrderByDescending(by)] : [.. Rows!.OrderBy(by)];
+    }
+
+    private bool Has(T row) => Selected.Any(s => Key(s).Equals(Key(row)));
+
+    private Task SelectAsync(T row) =>
+        SelectedChanged.InvokeAsync(Has(row) ? [.. Selected.Where(s => !Key(s).Equals(Key(row)))] : [.. Selected, row]);
+
+    private async Task SelectAllAsync(ChangeEventArgs e)
+    {
+        if (e.Value is not true)
+        {
+            await SelectedChanged.InvokeAsync([]);
+            return;
+        }
+        var all = Rows;
+        if (Operation is not null)
+        {
+            var result = await Sender.SendAsync(Operation(new(sort, descending, 0, total)));
+            failure = result.Failure;
+            if (!result.IsSuccess) return;
+            all = ((Result<PagedList<T>>)result).Value!.Items;
+        }
+        await SelectedChanged.InvokeAsync(all!);
+    }
+}

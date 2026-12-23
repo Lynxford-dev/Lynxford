@@ -1,0 +1,53 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Lynxford.Blazor;
+
+/// <summary>
+/// A button that waits for its own work: while <see cref="OnClick"/> runs it shows that it is busy and takes no more clicks,
+/// so a page needs no <c>saving</c> flag. It is not disabled meanwhile: the focus would jump away.
+/// </summary>
+public sealed partial class LynxButton : ComponentBase
+{
+    private bool running;
+
+    /// <summary>What the click does.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+
+    /// <summary>How much the button stands out.</summary>
+    [Parameter] public LynxButtonVariant Variant { get; set; }
+
+    /// <summary>Busy with something started elsewhere.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>CSS classes. <c>lynx-dense</c> makes it small.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>What the button says.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>HTML attributes: <c>disabled</c>, <c>title</c>, and <c>aria-label</c> when there is only an icon.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private string VariantClass => Variant switch
+    {
+        LynxButtonVariant.Primary => "lynx-button--primary",
+        LynxButtonVariant.Danger => "lynx-button--danger",
+        LynxButtonVariant.Quiet => "lynx-button--quiet",
+        _ => "",
+    };
+
+    private async Task ClickAsync(MouseEventArgs e)
+    {
+        if (Busy || running) return;
+        running = true;
+        try
+        {
+            await OnClick.InvokeAsync(e);
+        }
+        finally
+        {
+            running = false;
+        }
+    }
+}

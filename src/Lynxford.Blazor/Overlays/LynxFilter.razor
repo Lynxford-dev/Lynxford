@@ -1,0 +1,30 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@inject LynxTexts Texts
+
+<LynxDropdown Class="@($"{(Compact ? "lynx-funnel" : "")} {(Selected.Count > 0 ? "lynx-funnel--on" : "")} {Class}")" Arrow="!Compact" title="@(Compact ? Label : null)" aria-label="@(Compact ? $"{Texts.Filter}: {Label}" : null)" @attributes="Attributes">
+    <Trigger>
+        @if (Compact)
+        {
+            <LynxIcon Icon="@Icons.Funnel" />
+        }
+        else
+        {
+            <span>@Label</span>
+        }
+        @if (!Compact && Selected.Count > 0)
+        {
+            <b class="lynx-count">@(Selected.Count == 1 ? Options.FirstOrDefault(o => Has(o.Value))?.Text : Selected.Count)</b>
+        }
+    </Trigger>
+    <ChildContent>
+        @foreach (var option in Options)
+        {
+            <label class="lynx-item" title="@option.Hint">
+                <input type="checkbox" class="lynx-tick" data-lynx-item checked="@Has(option.Value)" @onchange="() => ToggleAsync(option.Value)" />
+                <span>@option.Text</span>
+            </label>
+        }
+        <button type="button" class="lynx-item lynx-item--clear" disabled="@(Selected.Count == 0)" @onclick="() => SelectedChanged.InvokeAsync([])">@Texts.Clear</button>
+    </ChildContent>
+</LynxDropdown>

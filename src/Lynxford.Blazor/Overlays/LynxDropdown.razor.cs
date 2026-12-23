@@ -1,0 +1,25 @@
+using Microsoft.AspNetCore.Components;
+
+namespace Lynxford.Blazor;
+
+/// <summary>A button that opens a small panel with anything in it: a period with two dates, a price from and to.</summary>
+public sealed partial class LynxDropdown : ComponentBase
+{
+    private readonly string id = $"lynx-{Guid.NewGuid():N}";
+    private bool open;
+
+    /// <summary>What stands in the button.</summary>
+    [Parameter, EditorRequired] public RenderFragment? Trigger { get; set; }
+
+    /// <summary>The small arrow after it. Off when the button is only an icon.</summary>
+    [Parameter] public bool Arrow { get; set; } = true;
+
+    /// <summary>What the panel holds.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>CSS classes of the button.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>HTML attributes of the button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+}

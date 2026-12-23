@@ -1,0 +1,132 @@
+@namespace Lynxford.Blazor
+@using System.Globalization
+@typeparam T
+@inject LynxTexts Texts
+
+<div class="lynx-scheduler @Class">
+    <div class="lynx-scheduler__bar">
+        <div class="lynx-scheduler__nav">
+            <button type="button" aria-label="@Texts.Earlier" @onclick="() => TurnAsync(-1)"><LynxIcon Icon="@Icons.Left" /></button>
+            <button type="button" @onclick="TodayAsync">@Texts.Today</button>
+            <button type="button" aria-label="@Texts.Later" @onclick="() => TurnAsync(1)"><LynxIcon Icon="@Icons.Right" /></button>
+        </div>
+        <div class="lynx-scheduler__title" aria-live="polite">@Title</div>
+        @if (view != LynxSchedulerView.Day)
+        {
+            <LynxCheckbox Class="lynx-dense" Switch Value="weekends" ValueChanged="ToggleWeekendsAsync" Label="@(HiddenCount() is > 0 and var hidden ? $"{Texts.Weekends} · {hidden}" : Texts.Weekends)" />
+        }
+        <LynxChoice T="LynxSchedulerView" Class="lynx-dense" Value="view" ValueChanged="LookAsync"
+                    Options="[new(LynxSchedulerView.Month, Texts.Month), new(LynxSchedulerView.Week, Texts.Week), new(LynxSchedulerView.Day, Texts.Day)]" />
+    </div>
+    @if (Operation is null)
+    {
+        @Sheet
+    }
+    else
+    {
+        <LynxLoad T="IReadOnlyList<T>" @ref="load" Operation="Operation(Range)" OnLoaded="found => shown = found" Class="lynx-scheduler__load">
+            <Waiting>@Sheet</Waiting>
+            <ChildContent>@Sheet</ChildContent>
+        </LynxLoad>
+    }
+</div>
+
+@code {
+    private RenderFragment Sheet => __builder =>
+    {
+        var tasks = shown.OrderBy(i => PlaceOf(i).Time).ToLookup(i => PlaceOf(i).Day);
+        <div class="lynx-scheduler__box" data-view="@view">
+            <table @key="@((view, Range.From, weekends))" data-turn="@turn">
+                @if (view == LynxSchedulerView.Month)
+                {
+                    <thead>
+                        <tr>
+                            @foreach (var day in Days().Take(weekends ? 7 : 5))
+                            {
+                                <th scope="col">@Format.AbbreviatedDayNames[(int)day.DayOfWeek]</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var week in Weeks())
+                        {
+                            <tr @key="week[0]">
+                                @foreach (var day in week)
+                                {
+                                    @Slot(day, null, [.. tasks[day]])
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                }
+                else
+                {
+                    <thead>
+                        <tr>
+                            <th class="lynx-scheduler__hour"></th>
+                            @foreach (var day in Days())
+                            {
+                                <th scope="col">
+                                    <button type="button" class="lynx-slot__date" aria-label="@day.ToString("D", CultureInfo.CurrentCulture)" aria-current="@(day == today ? "date" : null)" @onclick="() => OpenDayAsync(day)">
+                                        <span>@Format.AbbreviatedDayNames[(int)day.DayOfWeek]</span><b>@day.Day</b>
+                                    </button>
+                                </th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th class="lynx-scheduler__hour" scope="row">@Texts.AllDay</th>
+                            @foreach (var day in Days())
+                            {
+                                @Slot(day, null, [.. tasks[day].Where(i => PlaceOf(i).Time is null)])
+                            }
+                        </tr>
+                        @foreach (var hour in Hours(tasks))
+                        {
+                            <tr @key="hour">
+                                <th class="lynx-scheduler__hour" scope="row">@(new TimeOnly(hour, 0).ToString("t", CultureInfo.CurrentCulture))</th>
+                                @foreach (var day in Days())
+                                {
+                                    @Slot(day, new(hour, 0), [.. tasks[day].Where(i => PlaceOf(i).Time?.Hour == hour)])
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                }
+            </table>
+        </div>
+    };
+
+    // A place for one day, or for one hour of it: a click there makes a task, a task can be dropped there.
+    private RenderFragment Slot(DateOnly day, TimeOnly? hour, IReadOnlyList<T> tasks) => __builder =>
+    {
+        var month = view == LynxSchedulerView.Month;
+        var folded = month && tasks.Count > MaxItems && unfolded != day;
+        <td @key="day" class="lynx-slot" data-day="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-weekend="@LynxCalendar.Weekend(day)" data-other="@Outside(day)" data-today="@(day == today)"
+            data-click="@OnSlot.HasDelegate" data-lynx-drop="@OnMoved.HasDelegate" @onclick="() => OnSlot.InvokeAsync((day, hour))"
+            @ondragover:preventDefault="OnMoved.HasDelegate" @ondrop="() => DropAsync(day, hour)" @ondrop:preventDefault="OnMoved.HasDelegate">
+            @if (month)
+            {
+                <button type="button" class="lynx-slot__day" aria-label="@day.ToString("D", CultureInfo.CurrentCulture)" aria-current="@(day == today ? "date" : null)"
+                        @onclick="() => OpenDayAsync(day)" @onclick:stopPropagation="true">@day.Day</button>
+            }
+            @foreach (var item in folded ? tasks.Take(MaxItems) : tasks)
+            {
+                <div @key="item" class="lynx-event @ItemClass?.Invoke(item)" role="@(OnOpen.HasDelegate ? "button" : null)" tabindex="@(OnOpen.HasDelegate ? 0 : null)"
+                     draggable="@(Movable(item) ? "true" : "false")" data-lynx-card aria-busy="@(moving.ContainsKey(item) ? "true" : null)"
+                     @onclick="() => OnOpen.InvokeAsync(item)" @onclick:stopPropagation="true" @ondragstart="() => held = item" @ondragend="() => held = null">
+                    @if (PlaceOf(item).Time is { } time)
+                    {
+                        <time>@time.ToString("t", CultureInfo.CurrentCulture)</time>
+                    }
+                    @ChildContent?.Invoke(item)
+                </div>
+            }
+            @if (folded)
+            {
+                <button type="button" class="lynx-slot__more" @onclick="() => unfolded = day" @onclick:stopPropagation="true">@string.Format(CultureInfo.CurrentCulture, Texts.MoreItems, tasks.Count - MaxItems)</button>
+            }
+        </td>
+    };
+}

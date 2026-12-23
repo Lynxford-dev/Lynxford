@@ -1,0 +1,24 @@
+@namespace Lynxford.Blazor
+@typeparam T
+
+@if (failure is not null)
+{
+    <LoadFailure Text="@failure.Message" OnRetry="ReloadAsync" />
+}
+else
+{
+    <div class="lynx-load @Class" aria-busy="@(loading ? "true" : null)">
+        @if (loaded is { IsSuccess: true })
+        {
+            @ChildContent?.Invoke(loaded.Value)
+        }
+        else if (Waiting is not null)
+        {
+            @Waiting
+        }
+        else
+        {
+            <LynxLoader />
+        }
+    </div>
+}

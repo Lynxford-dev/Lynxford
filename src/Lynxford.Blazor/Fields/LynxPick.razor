@@ -1,0 +1,28 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@inherits LynxInput<T>
+
+<LynxFieldFrame Field="this">
+    <input type="text" autocomplete="off" @attributes="Control" @key="Drawn" role="combobox" data-lynx-live
+           aria-expanded="@(open ? "true" : "false")" aria-controls="@($"{Id}-popup")" aria-autocomplete="list"
+           @bind:get="Shown" @bind:set="TypeAsync" @onclick="OpenAsync" @onfocusout="LeaveAsync" />
+    <LynxPopup Open="open" OnClose="Close" Anchor="@Id" Kind="LynxPopupKind.List">
+        @for (var i = 0; i < found.Count; i++)
+        {
+            var option = found[i];
+            @* mousedown keeps the focus in the input: leaving it means the user has given up. *@
+            <div @key="option" class="lynx-item" role="option" id="@($"{Id}-{i}")" data-lynx-item aria-selected="@(Same(option.Value, Value) ? "true" : "false")"
+                 @onmousedown:preventDefault="true" @onclick="() => PickAsync(option)">
+                <span>@option.Text</span>
+                @if (option.Hint is not null)
+                {
+                    <small>@option.Hint</small>
+                }
+            </div>
+        }
+        @if (found.Count == 0)
+        {
+            <div class="lynx-popup__note">@Texts.NothingFound</div>
+        }
+    </LynxPopup>
+</LynxFieldFrame>

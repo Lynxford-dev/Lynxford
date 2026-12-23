@@ -1,0 +1,15 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+
+<LynxTabs @bind-Active="Active">
+    <LynxTab Title="Main" Name="main"><p id="main">main</p></LynxTab>
+    <LynxTab Title="Files" Name="files" Count="Files"><p id="files">files</p></LynxTab>
+    <LynxTab Title="Closed" Name="closed" Disabled><p id="closed">closed</p></LynxTab>
+</LynxTabs>
+<LynxPager @bind-Page="Page" PageSize="10" Total="25" />
+
+@code {
+    [Parameter] public string? Active { get; set; }
+    [Parameter] public int Files { get; set; } = 1;
+    public int Page { get; private set; }
+}

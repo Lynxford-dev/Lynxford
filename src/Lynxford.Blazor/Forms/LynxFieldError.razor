@@ -1,0 +1,5 @@
+@namespace Lynxford.Blazor
+@inherits LynxFormField
+
+@* tabindex: the form can move the focus here, so a screen reader reads the message. *@
+<div class="lynx-field-error" id="@Id" tabindex="-1">@Error</div>

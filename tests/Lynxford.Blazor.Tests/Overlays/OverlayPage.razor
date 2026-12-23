@@ -1,0 +1,16 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+
+<LynxMenu aria-label="Row">
+    <LynxMenuItem OnClick="() => Done.Add(1)">Copy</LynxMenuItem>
+    <LynxMenuItem OnClick="() => Done.Add(2)" Danger>Delete</LynxMenuItem>
+</LynxMenu>
+<LynxFilter @bind-Selected="Picked" Label="Size" Options="Sizes" />
+<LynxHost />
+
+@code {
+    private static readonly LynxOption<int>[] Sizes = [new(1, "Small"), new(2, "Large")];
+
+    public List<int> Done { get; } = [];
+    public IReadOnlyList<int> Picked { get; private set; } = [];
+}

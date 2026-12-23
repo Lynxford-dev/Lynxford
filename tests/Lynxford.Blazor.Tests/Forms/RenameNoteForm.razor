@@ -1,0 +1,12 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+
+<LynxForm @ref="Form" Operation="() => command with { }">
+    <LynxTextField @bind-Value="command.Title" Label="Title" />
+</LynxForm>
+
+@code {
+    private readonly RenameNote command = new();
+
+    public LynxForm Form { get; private set; } = default!;
+}

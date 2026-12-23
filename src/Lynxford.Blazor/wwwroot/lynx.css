@@ -1,0 +1,675 @@
+/* Lynxford.Blazor. Link it before the app's own stylesheet: every rule here is one class strong, so one class of the app's
+   changes anything, and a colour or a size is changed for all components by setting a variable on :root. */
+:root {
+    --lynx-accent: #1d5fa8;
+    --lynx-on-accent: #ffffff;
+    --lynx-danger: #b3261e;
+    --lynx-on-danger: #ffffff;
+    --lynx-warning: #8a5300;
+    --lynx-success: #1e6b3a;
+    --lynx-text: #1c2430;
+    --lynx-muted: #5b6573;
+    --lynx-paper: #f3f5f7;
+    --lynx-surface: #ffffff;
+    --lynx-hover: #eef2f6;
+    --lynx-line: #d9dee5;
+    --lynx-border: #87909c;
+    --lynx-radius: 8px;
+    --lynx-height: 2.5rem;
+    --lynx-shadow: 0 8px 28px rgb(20 30 45 / 18%);
+    --lynx-layer: 1000;
+    /* How long things move. 0s switches the movement off, and so does the user's own system setting. */
+    --lynx-speed: .18s;
+    transition: --lynx-accent .3s, --lynx-on-accent .3s, --lynx-danger .3s, --lynx-on-danger .3s, --lynx-warning .3s, --lynx-success .3s, --lynx-text .3s, --lynx-muted .3s, --lynx-paper .3s, --lynx-surface .3s, --lynx-hover .3s, --lynx-line .3s, --lynx-border .3s;
+}
+@media (prefers-reduced-motion: reduce) { :root { --lynx-speed: 0s; transition: none; } }
+
+/* While lynx-theme.js spreads a theme as a circle, the colours change at once inside it. */
+.lynx-reveal { transition: none; }
+.lynx-reveal::view-transition-old(root), .lynx-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Told that these are colours, the browser can pass smoothly from one theme to another. */
+@property --lynx-accent { syntax: "<color>"; inherits: true; initial-value: #1d5fa8; }
+@property --lynx-on-accent { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --lynx-danger { syntax: "<color>"; inherits: true; initial-value: #b3261e; }
+@property --lynx-on-danger { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --lynx-warning { syntax: "<color>"; inherits: true; initial-value: #8a5300; }
+@property --lynx-success { syntax: "<color>"; inherits: true; initial-value: #1e6b3a; }
+@property --lynx-text { syntax: "<color>"; inherits: true; initial-value: #1c2430; }
+@property --lynx-muted { syntax: "<color>"; inherits: true; initial-value: #5b6573; }
+@property --lynx-paper { syntax: "<color>"; inherits: true; initial-value: #f3f5f7; }
+@property --lynx-surface { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
+@property --lynx-hover { syntax: "<color>"; inherits: true; initial-value: #eef2f6; }
+@property --lynx-line { syntax: "<color>"; inherits: true; initial-value: #d9dee5; }
+@property --lynx-border { syntax: "<color>"; inherits: true; initial-value: #87909c; }
+
+/* ---- A field ---- */
+
+.lynx-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+
+.lynx-label { font-size: .875rem; font-weight: 500; line-height: 1.25rem; color: var(--lynx-text); }
+
+.lynx-help { min-height: 1.25rem; font-size: .8125rem; line-height: 1.25rem; color: var(--lynx-muted); }
+.lynx-field:where([data-invalid]) > :where(.lynx-help) { color: var(--lynx-danger); animation: lynx-drop var(--lynx-speed); }
+.lynx-field-error { font-size: .8125rem; line-height: 1.25rem; color: var(--lynx-danger); outline: none; }
+
+.lynx-control {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: var(--lynx-height);
+    margin: 0;
+    padding: .375rem .75rem;
+    font: inherit;
+    color: var(--lynx-text);
+    background-color: var(--lynx-surface);
+    border: 1px solid var(--lynx-border);
+    border-radius: var(--lynx-radius);
+}
+.lynx-control:where(:not(select)) { transition: border-color var(--lynx-speed), background-color var(--lynx-speed); }
+.lynx-control::placeholder { color: var(--lynx-muted); opacity: 1; }
+.lynx-control:where(:hover) { border-color: var(--lynx-text); }
+.lynx-control:where(:focus-visible) { border-color: var(--lynx-accent); outline: 2px solid var(--lynx-accent); outline-offset: -1px; }
+.lynx-control:where([aria-invalid]) { border-color: var(--lynx-danger); }
+.lynx-control:where(:disabled, [readonly]) { color: var(--lynx-muted); background-color: var(--lynx-hover); border-color: var(--lynx-line); }
+.lynx-control:where(textarea) { resize: vertical; }
+.lynx-control:where(select) {
+    appearance: none;
+    padding-right: 2.25rem;
+    text-overflow: ellipsis;
+    background-image: linear-gradient(45deg, transparent 50%, currentcolor 50%), linear-gradient(-45deg, transparent 50%, currentcolor 50%);
+    background-position: right 1.15rem center, right .85rem center;
+    background-size: .3rem .3rem;
+    background-repeat: no-repeat;
+}
+
+.lynx-control-row { display: flex; align-items: center; gap: .5rem; }
+
+/* For a table row, a toolbar: <LynxTextField Class="lynx-dense" … /> */
+.lynx-dense { --lynx-height: 2rem; font-size: .875rem; }
+
+/* ---- A tick and a switch ---- */
+
+.lynx-check { display: inline-flex; align-items: flex-start; gap: .625rem; width: fit-content; line-height: 1.5rem; color: var(--lynx-text); cursor: pointer; }
+.lynx-check:where(:has(:disabled)) { color: var(--lynx-muted); cursor: default; }
+
+.lynx-tick { flex: none; width: 1.125rem; height: 1.125rem; margin: .1875rem 0; accent-color: var(--lynx-accent); }
+
+.lynx-switch {
+    appearance: none;
+    flex: none;
+    width: 2.5rem;
+    height: 1.5rem;
+    margin: 0;
+    background: radial-gradient(circle closest-side, var(--lynx-surface) 88%, transparent) .1875rem center / 1.125rem 1.125rem no-repeat var(--lynx-border);
+    border-radius: 1rem;
+    cursor: inherit;
+    transition: background-position var(--lynx-speed), background-color var(--lynx-speed);
+}
+.lynx-switch:where(:checked) { background-color: var(--lynx-accent); background-position: 1.1875rem center; }
+.lynx-switch:where(:disabled) { opacity: .5; }
+
+:where(.lynx-tick, .lynx-switch):focus-visible { outline: 2px solid var(--lynx-accent); outline-offset: 2px; }
+
+/* ---- A date and a calendar ---- */
+
+.lynx-date { position: relative; }
+.lynx-date > :where(.lynx-control) { padding-right: 2.75rem; font-variant-numeric: tabular-nums; }
+.lynx-date__open {
+    position: absolute;
+    inset: 1px 1px 1px auto;
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    padding: 0;
+    color: var(--lynx-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--lynx-radius);
+    cursor: pointer;
+    transition: color var(--lynx-speed);
+}
+.lynx-date__open:where(:hover, [aria-expanded=true]) { color: var(--lynx-accent); }
+.lynx-date__open:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: -2px; }
+.lynx-date__open:where(:disabled) { opacity: .5; cursor: default; }
+
+.lynx-calendar { box-sizing: border-box; width: 18rem; padding: .5rem; overflow: hidden; color: var(--lynx-text); }
+.lynx-calendar__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .25rem; }
+.lynx-calendar__head > :where(.lynx-close) { margin: 0; }
+.lynx-calendar__title, .lynx-calendar__today { display: inline-flex; align-items: center; gap: .25rem; margin: 0; padding: .25rem .625rem; font: inherit; font-weight: 600; color: inherit; background: none; border: 0; border-radius: var(--lynx-radius); cursor: pointer; }
+.lynx-calendar__title:where(:hover), .lynx-calendar__today:where(:hover) { background: var(--lynx-hover); }
+.lynx-calendar__title:where(:focus-visible), .lynx-calendar__today:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: -2px; }
+.lynx-calendar__today { display: flex; margin: .25rem auto 0; color: var(--lynx-accent); }
+.lynx-calendar__week, .lynx-calendar__days { display: grid; grid-template-columns: repeat(7, 1fr); }
+.lynx-calendar__week { padding: .25rem 0; font-size: .75rem; color: var(--lynx-muted); text-align: center; }
+.lynx-calendar__months { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; }
+.lynx-calendar__months > :where(.lynx-day) { height: 3.5rem; }
+.lynx-calendar :where([data-turn="1"]) { animation: lynx-from-right var(--lynx-speed); }
+.lynx-calendar :where([data-turn="-1"]) { animation: lynx-from-left var(--lynx-speed); }
+.lynx-calendar :where([data-turn="0"]) { animation: lynx-zoom var(--lynx-speed); }
+.lynx-day {
+    height: 2.25rem;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--lynx-radius);
+    cursor: pointer;
+    transition: background-color var(--lynx-speed), color var(--lynx-speed);
+}
+.lynx-day:where([data-weekend]) { color: var(--lynx-danger); }
+.lynx-day:where([data-other]) { opacity: .45; }
+.lynx-day:where(:hover) { background: var(--lynx-hover); }
+.lynx-day:where([aria-current]) { font-weight: 700; border-color: var(--lynx-accent); }
+.lynx-day:where([aria-pressed]) { color: var(--lynx-on-accent); background: var(--lynx-accent); }
+.lynx-day:where([aria-disabled]) { color: var(--lynx-muted); text-decoration: line-through; background: none; opacity: .45; cursor: default; }
+.lynx-day:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: 1px; }
+
+/* ---- One of a few, some of a few ---- */
+
+.lynx-choice, .lynx-chips { display: flex; flex-wrap: wrap; min-width: 0; margin: 0; padding: 0; border: 0; }
+.lynx-choice { gap: .125rem; width: fit-content; max-width: 100%; padding: .1875rem; background: var(--lynx-hover); border-radius: var(--lynx-radius); }
+.lynx-chips { gap: .375rem; }
+
+.lynx-choice__option, .lynx-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    box-sizing: border-box;
+    min-height: calc(var(--lynx-height) - .375rem);
+    padding: .25rem .875rem;
+    color: var(--lynx-text);
+    border: 1px solid transparent;
+    border-radius: calc(var(--lynx-radius) - .125rem);
+    cursor: pointer;
+    transition: color var(--lynx-speed), background-color var(--lynx-speed), border-color var(--lynx-speed);
+}
+.lynx-chip { padding: .25rem .75rem; min-height: calc(var(--lynx-height) - .5rem); border-color: var(--lynx-border); border-radius: 2rem; }
+
+/* The real radio or checkbox lies over its option, unseen: the click, the keyboard and the screen reader are the browser's. */
+:where(.lynx-choice__option, .lynx-chip) > input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+
+.lynx-choice__option:where(:hover), .lynx-chip:where(:hover) { background: var(--lynx-line); }
+.lynx-choice__option:where(:has(:checked)) { color: var(--lynx-accent); background: var(--lynx-surface); border-color: var(--lynx-accent); }
+.lynx-chip:where(:has(:checked)) { color: var(--lynx-on-accent); background: var(--lynx-accent); border-color: var(--lynx-accent); }
+.lynx-choice__option:where(:has(:focus-visible)), .lynx-chip:where(:has(:focus-visible)) { outline: 2px solid var(--lynx-accent); outline-offset: 2px; }
+.lynx-choice:where(:disabled), .lynx-chips:where(:disabled) { opacity: .6; pointer-events: none; }
+
+.lynx-choice--cards { flex-direction: column; gap: .5rem; width: 100%; padding: 0; background: none; }
+.lynx-choice--cards > .lynx-choice__option { flex-direction: column; align-items: flex-start; gap: 0; padding: .625rem .875rem; background: var(--lynx-surface); border-color: var(--lynx-border); }
+.lynx-choice--cards small { color: var(--lynx-muted); }
+
+/* ---- A form ---- */
+
+/* No box of its own, so it can wrap a dialog whose body scrolls and whose footer does not. */
+.lynx-form { display: contents; }
+
+.lynx-form-errors { font-size: .875rem; line-height: 1.5rem; color: var(--lynx-danger); }
+.lynx-form-errors > p { display: flex; flex-wrap: wrap; gap: 0 .5rem; margin: 0; }
+
+.lynx-link { margin: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.lynx-link:where(:focus-visible) { outline: 2px solid currentcolor; outline-offset: 2px; }
+
+/* Two ways out of a conflict, each with what it does. */
+.lynx-ways { display: flex; flex-direction: column; gap: .625rem; }
+.lynx-ways__question { margin: .25rem 0; font-weight: 600; }
+.lynx-way { display: flex; flex-direction: column; gap: .125rem; margin: 0; padding: .75rem 1rem; font: inherit; color: var(--lynx-text); text-align: start; background: var(--lynx-surface); border: 1px solid var(--lynx-border); border-radius: var(--lynx-radius); cursor: pointer; transition: border-color var(--lynx-speed), background-color var(--lynx-speed); }
+.lynx-way:where(:hover) { background: var(--lynx-hover); border-color: var(--lynx-accent); }
+.lynx-way:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: 2px; }
+.lynx-way > :where(strong) { color: var(--lynx-accent); }
+.lynx-way > :where(span) { font-size: .875rem; color: var(--lynx-muted); }
+
+/* ---- Buttons ---- */
+
+.lynx-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    box-sizing: border-box;
+    min-height: var(--lynx-height);
+    margin: 0;
+    padding: .25rem 1rem;
+    font: inherit;
+    font-weight: 500;
+    color: var(--lynx-text);
+    white-space: nowrap;
+    background: var(--lynx-surface);
+    border: 1px solid var(--lynx-border);
+    border-radius: var(--lynx-radius);
+    cursor: pointer;
+    transition: background-color var(--lynx-speed), filter var(--lynx-speed), transform var(--lynx-speed);
+}
+.lynx-button:where(:active):not(:disabled, [aria-busy]) { transform: scale(.97); }
+.lynx-button:where(:hover) { background: var(--lynx-hover); }
+.lynx-button:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: 2px; }
+.lynx-button--primary { color: var(--lynx-on-accent); background: var(--lynx-accent); border-color: transparent; }
+.lynx-button--danger { color: var(--lynx-on-danger); background: var(--lynx-danger); border-color: transparent; }
+:where(.lynx-button--primary, .lynx-button--danger):hover { filter: brightness(1.12); }
+.lynx-button--primary:where(:hover) { background: var(--lynx-accent); }
+.lynx-button--danger:where(:hover) { background: var(--lynx-danger); }
+.lynx-button--quiet { padding: .25rem .5rem; min-width: var(--lynx-height); background: none; border-color: transparent; }
+.lynx-button:where(:disabled) { opacity: .5; cursor: default; }
+.lynx-button:where([aria-busy]) { position: relative; cursor: progress; }
+/* The spinner stands in the place of the text, so the button keeps its width. Both a moment later: most work is done before. */
+.lynx-button:where([aria-busy]) { animation: lynx-hide-text .1s .25s forwards; }
+.lynx-button:where([aria-busy]) > :where(.lynx-icon, span) { animation: lynx-hide .1s .25s forwards; }
+.lynx-button:where([aria-busy])::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - .5625rem);
+    left: calc(50% - .5625rem);
+    box-sizing: border-box;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 2px solid currentcolor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    opacity: 0;
+    animation: lynx-turn .8s linear infinite, lynx-appear .1s .25s forwards;
+}
+/* Not "color": the spinner takes its own from there. */
+@keyframes lynx-hide-text { to { -webkit-text-fill-color: transparent; } }
+@keyframes lynx-hide { to { opacity: 0; } }
+@keyframes lynx-turn { to { transform: rotate(1turn); } }
+@keyframes lynx-appear { to { opacity: 1; } }
+
+.lynx-icon { flex: none; width: 1.25em; height: 1.25em; fill: currentcolor; }
+
+/* ---- Files ---- */
+
+.lynx-files {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .625rem;
+    min-height: 5rem;
+    padding: .75rem 1rem;
+    color: var(--lynx-muted);
+    text-align: center;
+    background: var(--lynx-surface);
+    border: 1px dashed var(--lynx-border);
+    border-radius: var(--lynx-radius);
+}
+/* The real input lies over it, unseen: the click, the drop and the keyboard are the browser's. */
+.lynx-files__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.lynx-files:where(:hover, [data-over]) { color: var(--lynx-accent); border-color: var(--lynx-accent); }
+.lynx-files:where([data-over]) { background: var(--lynx-hover); }
+.lynx-files:where(:has(:focus-visible)) { outline: 2px solid var(--lynx-accent); outline-offset: 2px; }
+.lynx-files:where([aria-busy]), .lynx-files:where(:has(:disabled)) { opacity: .6; pointer-events: none; }
+.lynx-dense :where(.lynx-files) { min-height: 0; padding: .375rem .75rem; }
+
+/* ---- Loading ---- */
+
+.lynx-failure { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; box-sizing: border-box; min-height: 11rem; padding: 1.5rem; color: var(--lynx-muted); text-align: center; white-space: normal; animation: lynx-fade-in var(--lynx-speed); }
+.lynx-failure > :where(.lynx-icon) { width: 2.5rem; height: 2.5rem; opacity: .6; }
+.lynx-failure > :where(p) { max-width: 28rem; margin: 0; }
+
+.lynx-load { position: relative; }
+.lynx-load:where(:not([aria-busy])) > * { animation: lynx-fade-in var(--lynx-speed); }
+.lynx-load:where([aria-busy]) { min-height: 4rem; }
+/* The old content stays, but it is not to be used any more. Both a moment later, so that a quick answer does not blink. */
+.lynx-load:where([aria-busy]) > :where(:not(.lynx-loader)) { pointer-events: none; animation: lynx-fade .2s .3s forwards; }
+.lynx-load:where([aria-busy]:not(:has(> .lynx-loader)))::after {
+    content: "";
+    position: absolute;
+    top: 1.25rem;
+    left: calc(50% - .75rem);
+    box-sizing: border-box;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: .1875rem solid var(--lynx-accent);
+    border-right-color: transparent;
+    border-radius: 50%;
+    opacity: 0;
+    animation: lynx-turn .8s linear infinite, lynx-appear .1s .3s forwards;
+}
+@keyframes lynx-fade { to { opacity: .45; } }
+
+/* Comes a moment later: a quick answer shows no loader at all. */
+.lynx-loader { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; min-height: 9rem; font-size: .875rem; color: var(--lynx-muted); animation: lynx-fade-in .3s .3s both; }
+.lynx-loader > :where(img) { width: var(--lynx-loader, 3.5rem); height: var(--lynx-loader, 3.5rem); }
+.lynx-loader__ring { box-sizing: border-box; width: 1.75rem; height: 1.75rem; border: .1875rem solid var(--lynx-accent); border-right-color: transparent; border-radius: 50%; animation: lynx-turn .8s linear infinite; }
+.lynx-loaders { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; }
+.lynx-loaders > figure { margin: 0; padding: 0 1rem 1rem; text-align: center; color: var(--lynx-text); background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
+.lynx-loader--line { flex-direction: row; justify-content: flex-start; gap: .5rem; min-height: 2rem; }
+.lynx-loader--line > :where(img, .lynx-loader__ring) { width: 1.125rem; height: 1.125rem; border-width: .125rem; }
+
+/* ---- Tabs and pages ---- */
+
+.lynx-tabs { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--lynx-line); }
+.lynx-tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: .5rem;
+    padding: .625rem .875rem;
+    font: inherit;
+    color: var(--lynx-muted);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: color var(--lynx-speed), border-color var(--lynx-speed);
+}
+.lynx-tab:where(:hover) { color: var(--lynx-text); }
+.lynx-tab:where([aria-selected=true]) { color: var(--lynx-accent); border-bottom-color: var(--lynx-accent); }
+.lynx-tab:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: -2px; }
+.lynx-tab:where(:disabled) { opacity: .5; cursor: default; }
+.lynx-tab-panel { padding-top: 1rem; animation: lynx-fade-in var(--lynx-speed); }
+
+.lynx-pager { display: flex; align-items: center; justify-content: flex-end; gap: .25rem; font-size: .875rem; color: var(--lynx-muted); }
+.lynx-pager > :where(span) { margin-right: .5rem; font-variant-numeric: tabular-nums; }
+
+/* ---- Table ---- */
+
+.lynx-list { display: flex; flex-direction: column; min-width: 0; }
+/* As high as the page lets it: the parent has a height, or is a flex column that has one. */
+.lynx-fill { flex: 1 1 0; height: 100%; min-height: 0; }
+.lynx-fill > :where(.lynx-table) { max-height: none; }
+.lynx-list > :where(.lynx-table) { min-height: 0; }
+.lynx-mark { padding: 0 .0625rem; color: inherit; background: none; border-radius: .1875rem; box-shadow: inset 0 0 0 100vmax var(--lynx-mark, rgb(255 196 0 / 42%)); }
+.lynx-funnel { min-width: 0; min-height: 0; width: 1.75rem; height: 1.75rem; padding: 0; color: var(--lynx-muted); background: none; border-color: transparent; }
+.lynx-funnel > :where(.lynx-icon) { width: 1.0625rem; height: 1.0625rem; }
+.lynx-funnel.lynx-funnel--on { position: relative; color: var(--lynx-accent); background: var(--lynx-hover); }
+.lynx-funnel--on:where(.lynx-funnel)::after { content: ""; position: absolute; top: .125rem; right: .125rem; width: .4375rem; height: .4375rem; background: var(--lynx-accent); border-radius: 50%; }
+
+.lynx-table { --lynx-head: 2.8125rem; max-height: var(--lynx-table-height, 70vh); overflow: auto; background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
+/* Not "collapse": a border would scroll away from under the header that stays. */
+.lynx-table > table { width: 100%; border-spacing: 0; color: var(--lynx-text); }
+.lynx-table :where(th, td) { box-sizing: border-box; height: 2.8125rem; padding: .25rem .75rem; text-align: start; white-space: nowrap; background: var(--lynx-surface); border-bottom: 1px solid var(--lynx-line); }
+.lynx-table :where(th) { position: sticky; top: 0; z-index: 2; font-size: .8125rem; font-weight: 600; color: var(--lynx-muted); }
+.lynx-table :where(tbody tr:last-child > td) { border-bottom: 0; }
+.lynx-table:where(:not([data-virtual])) :where(tbody > tr) { animation: lynx-fade-in var(--lynx-speed); }
+.lynx-table :where(tr[data-lynx-row]) { cursor: pointer; outline: none; }
+.lynx-table :where(tr[data-lynx-row]:hover, tr[aria-selected]) > :where(td) { background: var(--lynx-hover); }
+.lynx-table :where(tr[data-lynx-row]:focus-visible) > :where(td) { box-shadow: inset 0 2px var(--lynx-accent), inset 0 -2px var(--lynx-accent); }
+.lynx-dense > .lynx-table { --lynx-head: 2.25rem; }
+.lynx-dense > .lynx-table :where(th, td) { height: 2.25rem; padding: .125rem .5rem; font-size: .875rem; }
+.lynx-table :where(.lynx-end) { text-align: end; font-variant-numeric: tabular-nums; }
+.lynx-table__head { display: inline-flex; align-items: center; gap: .25rem; }
+.lynx-table :where(.lynx-table__tick) { width: 2.75rem; padding-right: 0; }
+.lynx-table :where(.lynx-table__actions) { width: 1px; padding-block: 0; }
+.lynx-table__actions > span { display: flex; align-items: center; justify-content: flex-end; }
+.lynx-table :where(.lynx-table__none) { height: 6rem; text-align: center; color: var(--lynx-muted); }
+.lynx-table__wait span { display: block; width: 80%; min-width: 1.125rem; height: .875rem; background: linear-gradient(90deg, var(--lynx-line) 25%, var(--lynx-hover) 50%, var(--lynx-line) 75%) 0 / 50rem 100%; border-radius: .25rem; animation: lynx-shimmer 1.4s linear infinite; }
+.lynx-table__wait :where(.lynx-end) > span { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .lynx-table__wait span { animation: none; } }
+.lynx-table__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; padding: .5rem .75rem; font-size: .875rem; color: var(--lynx-muted); }
+.lynx-table:where([aria-busy]) :where(tbody > tr:not(.lynx-table__wait)) { opacity: 0.6; transition: opacity .1s .3s; }
+
+.lynx-table--pin :where(tr > :first-child) { position: sticky; left: 0; z-index: 1; }
+.lynx-table--pin :where(thead tr > :first-child) { z-index: 3; }
+.lynx-table--pin.lynx-table--select :where(tr > :nth-child(2)) { position: sticky; left: 2.75rem; z-index: 1; }
+.lynx-table--pin.lynx-table--select :where(thead tr > :nth-child(2)) { z-index: 3; }
+
+.lynx-sort { display: inline-flex; align-items: center; gap: .125rem; margin: 0; padding: .25rem 0; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+/* The arrow on the left, so that the title stands over the numbers. */
+:where(.lynx-end) .lynx-sort { flex-direction: row-reverse; }
+.lynx-sort:where(:hover), :where([aria-sort]) .lynx-sort { color: var(--lynx-text); }
+.lynx-sort:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: 2px; }
+.lynx-sort > :where(.lynx-icon) { width: 1rem; height: 1rem; opacity: .45; transition: opacity var(--lynx-speed); }
+.lynx-sort:where(:hover, :focus-visible) > :where(.lynx-icon) { opacity: .8; }
+:where([aria-sort]) .lynx-sort > .lynx-icon { color: var(--lynx-accent); opacity: 1; }
+
+/* ---- Board ---- */
+
+.lynx-board { display: grid; grid-auto-columns: minmax(14rem, 1fr); grid-auto-flow: column; gap: .75rem; overflow-x: auto; }
+.lynx-board__column { display: flex; flex-direction: column; gap: .5rem; min-height: 8rem; padding: .625rem; background: var(--lynx-hover); border: 1px dashed transparent; border-radius: var(--lynx-radius); transition: border-color var(--lynx-speed); }
+.lynx-board__column:where([data-takes]) { border-color: var(--lynx-accent); }
+.lynx-board__head { display: flex; align-items: center; justify-content: space-between; font-size: .875rem; font-weight: 600; color: var(--lynx-text); }
+.lynx-board__count { font-weight: 400; color: var(--lynx-muted); }
+.lynx-board:where(.lynx-fill) { grid-template-rows: minmax(0, 1fr); }
+.lynx-board:where(.lynx-fill) > * { min-height: 0; overflow-y: auto; }
+.lynx-board__card { padding: .625rem .75rem; color: var(--lynx-text); background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
+.lynx-board__card { animation: lynx-zoom var(--lynx-speed); transition: box-shadow var(--lynx-speed); }
+.lynx-board__card:where([draggable=true]:hover) { box-shadow: 0 2px 10px rgb(20 30 45 / 14%); }
+.lynx-board__card:where([draggable=true]) { cursor: grab; }
+.lynx-board__card:where([aria-busy]) { opacity: .6; }
+
+/* ---- Scheduler ---- */
+
+.lynx-scheduler { display: flex; flex-direction: column; min-width: 0; color: var(--lynx-text); }
+.lynx-scheduler__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-bottom: 1rem; }
+.lynx-scheduler__bar > :where(.lynx-field) { flex: none; }
+.lynx-scheduler__title { margin: 0 auto 0 0; font-size: 1.375rem; font-weight: 600; line-height: 2rem; letter-spacing: -.01em; }
+.lynx-scheduler__nav { display: inline-flex; overflow: hidden; background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
+.lynx-scheduler__nav > :where(button) { display: grid; place-items: center; min-width: 2.125rem; height: 2.125rem; margin: 0; padding: 0 .5rem; font: inherit; font-size: .875rem; color: var(--lynx-text); background: none; border: 0; cursor: pointer; transition: color var(--lynx-speed), background-color var(--lynx-speed); }
+.lynx-scheduler__nav > :where(button + button) { border-left: 1px solid var(--lynx-line); }
+.lynx-scheduler__nav > :where(button:hover) { color: var(--lynx-accent); background: var(--lynx-hover); }
+.lynx-scheduler__nav > :where(button:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: -2px; border-radius: var(--lynx-radius); }
+
+.lynx-scheduler__box { --lynx-head: 2.25rem; min-height: 0; overflow: auto; background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: calc(var(--lynx-radius) * 1.5); }
+.lynx-scheduler__box:where([data-view=Week], [data-view=Day]) { --lynx-head: 4rem; }
+.lynx-scheduler:where(.lynx-fill) > .lynx-scheduler__load { flex: 1; min-height: 0; }
+.lynx-scheduler:where(.lynx-fill) > .lynx-scheduler__box, .lynx-scheduler:where(.lynx-fill) > .lynx-scheduler__load > .lynx-scheduler__box { box-sizing: border-box; flex: 1; height: 100%; }
+/* Days of one width, whatever is in them; on a phone the box scrolls sideways. */
+.lynx-scheduler__box > table { width: 100%; min-width: 44rem; height: 100%; table-layout: fixed; border-spacing: 0; }
+.lynx-scheduler__box:where([data-view=Day]) > table { min-width: 0; }
+.lynx-scheduler__box > :where(table[data-turn="1"]) { animation: lynx-from-right var(--lynx-speed); }
+.lynx-scheduler__box > :where(table[data-turn="-1"]) { animation: lynx-from-left var(--lynx-speed); }
+.lynx-scheduler__box > :where(table[data-turn="0"]) { animation: lynx-fade-in var(--lynx-speed); }
+.lynx-scheduler__box :where(thead th) { position: sticky; top: 0; z-index: 2; box-sizing: border-box; height: var(--lynx-head); padding: 0 .625rem; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-align: start; text-transform: uppercase; color: var(--lynx-muted); background: var(--lynx-surface); border-bottom: 1px solid var(--lynx-line); }
+.lynx-scheduler__hour { width: 4.5rem; padding: .375rem .75rem; font-size: .75rem; font-weight: 400; font-variant-numeric: tabular-nums; text-align: end; vertical-align: top; color: var(--lynx-muted); }
+
+.lynx-slot { position: relative; height: 2.75rem; padding: .25rem; vertical-align: top; border-top: 1px solid var(--lynx-line); border-left: 1px solid var(--lynx-line); transition: background-color var(--lynx-speed); }
+:where([data-view=Month]) .lynx-slot { height: 6rem; padding: .375rem; }
+:where([data-view=Month]) .lynx-slot:where(:first-child) { border-left: 0; }
+:where(tbody tr:first-child) > .lynx-slot { border-top: 0; }
+.lynx-slot:where([data-weekend]) { background: var(--lynx-paper); }
+.lynx-slot:where([data-other]) > * { opacity: .5; }
+.lynx-slot:where([data-click]) { cursor: pointer; }
+.lynx-slot:where([data-click]:hover) { background: var(--lynx-hover); }
+/* Today: a wash of the accent over the whole day. */
+.lynx-slot:where([data-today])::before { content: ""; position: absolute; inset: 0; background: var(--lynx-accent); opacity: .07; pointer-events: none; }
+/* An empty place says what a click does. */
+.lynx-slot:where([data-click])::after { content: "+"; position: absolute; top: .125rem; right: .5rem; font-size: 1.125rem; line-height: 1.625rem; color: var(--lynx-accent); opacity: 0; transition: opacity var(--lynx-speed); pointer-events: none; }
+.lynx-slot:where([data-click]:hover:not(:has(.lynx-event:hover)))::after { opacity: 1; }
+.lynx-slot:where([data-over]) { background: var(--lynx-hover); box-shadow: inset 0 0 0 2px var(--lynx-accent); }
+
+.lynx-slot__day, .lynx-slot__more { position: relative; margin: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; border-radius: 1rem; cursor: pointer; }
+.lynx-slot__day { min-width: 1.625rem; height: 1.625rem; font-size: .875rem; font-variant-numeric: tabular-nums; transition: color var(--lynx-speed), background-color var(--lynx-speed); }
+.lynx-slot__day:where(:hover) { background: var(--lynx-line); }
+.lynx-slot__day:where([aria-current]) { font-weight: 600; color: var(--lynx-on-accent); background: var(--lynx-accent); }
+.lynx-slot__more { display: block; padding: .125rem .5rem; font-size: .75rem; font-weight: 600; color: var(--lynx-muted); }
+.lynx-slot__more:where(:hover) { color: var(--lynx-accent); }
+/* Over a week the day is a small word and a large number. */
+.lynx-slot__date { display: inline-flex; flex-direction: column; gap: .125rem; margin: 0; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; border-radius: .5rem; cursor: pointer; }
+.lynx-slot__date > :where(b) { display: grid; place-items: center; min-width: 1.875rem; height: 1.875rem; margin-left: -.25rem; font-size: 1.25rem; font-weight: 500; letter-spacing: 0; color: var(--lynx-text); border-radius: 1rem; transition: background-color var(--lynx-speed); }
+.lynx-slot__date:where(:hover) > b { background: var(--lynx-line); }
+.lynx-slot__date:where([aria-current]) { color: var(--lynx-accent); }
+.lynx-slot__date:where([aria-current]) > b { color: var(--lynx-on-accent); background: var(--lynx-accent); }
+:where(.lynx-slot__day, .lynx-slot__date, .lynx-slot__more):focus-visible { outline: 2px solid var(--lynx-accent); outline-offset: 1px; }
+
+.lynx-event { position: relative; z-index: 0; box-sizing: border-box; max-width: 100%; margin: .1875rem 0; padding: .1875rem .5rem .1875rem .75rem; overflow: hidden; font-size: .8125rem; line-height: 1.125rem; text-overflow: ellipsis; white-space: nowrap; border-radius: .375rem; animation: lynx-zoom var(--lynx-speed); }
+/* The tone, thinned: under the text, and as a stripe before it. */
+.lynx-event::before, .lynx-event::after { content: ""; position: absolute; background: var(--lynx-tone, var(--lynx-accent)); }
+.lynx-event::before { inset: 0; z-index: -1; opacity: .13; transition: opacity var(--lynx-speed); }
+.lynx-event::after { inset: .25rem auto .25rem .25rem; width: .1875rem; border-radius: .125rem; }
+.lynx-event > :where(time) { margin-right: .25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lynx-event:where([role=button]) { cursor: pointer; }
+.lynx-event:where([role=button], [draggable=true]):where(:hover)::before { opacity: .24; }
+.lynx-event:where(:focus-visible) { outline: 2px solid var(--lynx-accent); }
+.lynx-event:where([aria-busy]) { opacity: .6; }
+
+/* ---- Scroll bars ---- */
+
+/* Beside a table the bar starts under the header, which does not scroll; the line under the header goes on over it. */
+:where(.lynx-table, .lynx-scheduler__box, .lynx-popup, .lynx-dialog__body, .lynx-board, .lynx-board__column)::-webkit-scrollbar { width: .75rem; height: .75rem; }
+:where(.lynx-table, .lynx-scheduler__box)::-webkit-scrollbar-track:vertical { margin-top: calc(var(--lynx-head) - 1px); border-top: 1px solid var(--lynx-line); }
+:where(.lynx-table, .lynx-scheduler__box, .lynx-popup, .lynx-dialog__body, .lynx-board, .lynx-board__column)::-webkit-scrollbar-thumb { min-height: 2.5rem; background: var(--lynx-border) content-box; border: .25rem solid transparent; border-radius: 1rem; }
+:where(.lynx-table, .lynx-scheduler__box, .lynx-popup, .lynx-dialog__body, .lynx-board, .lynx-board__column)::-webkit-scrollbar-thumb:hover { background-color: var(--lynx-muted); border-width: .1875rem; }
+/* Firefox knows only this. */
+@supports not selector(::-webkit-scrollbar) {
+    :where(.lynx-table, .lynx-scheduler__box, .lynx-popup, .lynx-dialog__body, .lynx-board, .lynx-board__column) { scrollbar-width: thin; scrollbar-color: var(--lynx-border) transparent; }
+}
+
+/* ---- Messages ---- */
+
+.lynx-tone--info { --lynx-tone: var(--lynx-accent); }
+.lynx-tone--success { --lynx-tone: var(--lynx-success); }
+.lynx-tone--warning { --lynx-tone: var(--lynx-warning); }
+.lynx-tone--danger { --lynx-tone: var(--lynx-danger); }
+
+.lynx-alert {
+    padding: .625rem .875rem;
+    color: var(--lynx-text);
+    background: var(--lynx-surface);
+    border: 1px solid var(--lynx-line);
+    border-left: .25rem solid var(--lynx-tone);
+    border-radius: var(--lynx-radius);
+}
+
+/* ---- Over the page: dialogs, popups, toasts ---- */
+
+/* The page under a dialog does not scroll. */
+.lynx-still { overflow: hidden; scrollbar-gutter: stable; }
+
+.lynx-dialog-layer {
+    position: fixed;
+    inset: 0;
+    z-index: var(--lynx-layer);
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    overflow: auto;
+    background: rgb(15 22 32 / 45%);
+    animation: lynx-fade-in var(--lynx-speed);
+}
+.lynx-dialog {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(var(--lynx-dialog-width, 34rem), 100%);
+    max-height: calc(100vh - 2rem);
+    color: var(--lynx-text);
+    background: var(--lynx-surface);
+    border-radius: calc(var(--lynx-radius) * 1.5);
+    box-shadow: var(--lynx-shadow);
+    outline: none;
+    animation: lynx-rise calc(var(--lynx-speed) * 1.3) cubic-bezier(.2, .9, .3, 1.1);
+}
+.lynx-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem .75rem; }
+.lynx-dialog__title { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.75rem; }
+.lynx-dialog__subtitle { margin: .125rem 0 0; font-size: .9375rem; line-height: 1.375rem; color: var(--lynx-muted); }
+.lynx-dialog__body { display: flex; flex-direction: column; gap: .5rem; min-height: 0; padding: .25rem 1.5rem 1rem; overflow: auto; }
+.lynx-dialog__text { margin: 0; }
+/* No single word on the last line. */
+:where(.lynx-dialog__title, .lynx-dialog__subtitle, .lynx-dialog__text, .lynx-failure p) { text-wrap: balance; }
+.lynx-dialog__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; padding: 1rem 1.5rem 1.25rem; border-top: 1px solid var(--lynx-line); }
+/* The way out stands on the left, away from the button that does something. */
+.lynx-dialog__foot > :where(button:first-of-type:not(.lynx-button--primary, .lynx-button--danger)) { order: -1; margin-right: auto; }
+.lynx-dialog__foot > :where(.lynx-form-errors) { flex: 1 1 12rem; }
+.lynx-dialog__foot > :where(.lynx-form-errors:empty) { flex-basis: 0; }
+@media (max-width: 40rem) { .lynx-dialog__foot > :where(.lynx-form-errors:not(:empty)) { order: -2; flex-basis: 100%; } }
+
+.lynx-close {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin: 0 -.375rem 0 0;
+    padding: 0;
+    color: var(--lynx-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--lynx-radius);
+    cursor: pointer;
+}
+.lynx-close:where(:hover) { color: var(--lynx-text); background: var(--lynx-hover); }
+.lynx-close:where(:focus-visible) { outline: 2px solid var(--lynx-accent); }
+
+/* Unseen until the script has measured it and found its place. */
+.lynx-popup {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: calc(var(--lynx-layer) + 1);
+    visibility: hidden;
+    box-sizing: border-box;
+    max-width: calc(100vw - 1rem);
+    padding: .25rem;
+    overflow: auto;
+    color: var(--lynx-text);
+    background: var(--lynx-surface);
+    border: 1px solid var(--lynx-line);
+    border-radius: var(--lynx-radius);
+    box-shadow: var(--lynx-shadow);
+    outline: none;
+}
+/* data-open: set by the script once it has its place, or the movement would run unseen. */
+.lynx-popup:where([data-open]) { animation: lynx-unfold var(--lynx-speed); }
+.lynx-popup:where([data-open=up]) { animation-name: lynx-unfold-up; }
+.lynx-popup--calendar { max-height: none; padding: 0; }
+.lynx-popup--panel { display: flex; flex-direction: column; min-width: 12rem; padding: .5rem; }
+.lynx-popup hr { margin: .25rem 0; border: 0; border-top: 1px solid var(--lynx-line); }
+.lynx-popup__note { padding: .5rem .75rem; color: var(--lynx-muted); }
+
+.lynx-item {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: .4375rem .75rem;
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    text-decoration: none;
+    background: none;
+    border: 0;
+    border-radius: calc(var(--lynx-radius) - .125rem);
+    cursor: pointer;
+}
+.lynx-item:where(:hover, :focus-visible, [data-marked]) { background: var(--lynx-hover); outline: none; }
+.lynx-item:where([data-marked], :focus-visible) { box-shadow: inset 2px 0 var(--lynx-accent); }
+.lynx-item:where([aria-selected=true]) { font-weight: 600; }
+.lynx-item:where(:disabled) { opacity: .5; cursor: default; }
+.lynx-item--danger { color: var(--lynx-danger); }
+.lynx-item--clear { justify-content: center; margin-top: .25rem; color: var(--lynx-accent); }
+.lynx-item small { margin-left: auto; padding-left: 1rem; color: var(--lynx-muted); }
+
+.lynx-count { padding: 0 .4375rem; font-size: .8125em; color: var(--lynx-on-accent); background: var(--lynx-accent); border-radius: 1rem; }
+
+.lynx-toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: calc(var(--lynx-layer) + 2); display: flex; flex-direction: column; gap: .5rem; width: min(24rem, calc(100vw - 2rem)); pointer-events: none; }
+.lynx-toast {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem .875rem;
+    line-height: 2rem;
+    color: var(--lynx-text);
+    background: var(--lynx-surface);
+    border: 1px solid var(--lynx-line);
+    border-left: .25rem solid var(--lynx-tone);
+    border-radius: var(--lynx-radius);
+    box-shadow: var(--lynx-shadow);
+    pointer-events: auto;
+    animation: lynx-from-right calc(var(--lynx-speed) * 1.3);
+}
+.lynx-toast > :where(span) { padding: .25rem 0; line-height: 1.5rem; }
+
+/* On a phone the bottom is where a dialog has its buttons. */
+@media (max-width: 40rem) { .lynx-toasts { top: 1rem; bottom: auto; } }
+
+/* What Blazor has taken off the page is put back by the script for this last moment, out of reach. */
+.lynx-leaving { pointer-events: none; animation: lynx-fade-in var(--lynx-speed) reverse forwards; }
+.lynx-leaving > :where(.lynx-dialog) { animation: lynx-rise var(--lynx-speed) reverse forwards; }
+
+@keyframes lynx-shimmer { from { background-position: -25rem 0; } to { background-position: 25rem 0; } }
+@keyframes lynx-fade-in { from { opacity: 0; } }
+@keyframes lynx-rise { from { opacity: 0; transform: translateY(1rem) scale(.97); } }
+@keyframes lynx-drop { from { opacity: 0; transform: translateY(-.25rem); } }
+@keyframes lynx-unfold { from { opacity: 0; transform: translateY(-.375rem); } }
+@keyframes lynx-unfold-up { from { opacity: 0; transform: translateY(.375rem); } }
+@keyframes lynx-from-right { from { opacity: 0; transform: translateX(1.5rem); } }
+@keyframes lynx-from-left { from { opacity: 0; transform: translateX(-1.5rem); } }
+@keyframes lynx-zoom { from { opacity: 0; transform: scale(.96); } }

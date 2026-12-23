@@ -1,0 +1,15 @@
+@namespace Lynxford.Blazor
+@typeparam TEnum where TEnum : struct, Enum
+@inherits LynxInput<TEnum>
+
+<LynxFieldFrame Field="this" Group="true">
+    <fieldset @attributes="Attributes" id="@Id" class="lynx-chips" aria-label="@Label" aria-describedby="@HelpId" @key="Drawn">
+        @foreach (var option in Options)
+        {
+            <label class="lynx-chip" title="@option.Hint">
+                <input type="checkbox" checked="@Value.HasFlag(option.Value)" @onchange="() => ToggleAsync(option.Value)" />
+                <span>@option.Text</span>
+            </label>
+        }
+    </fieldset>
+</LynxFieldFrame>

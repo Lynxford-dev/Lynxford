@@ -123,7 +123,7 @@ internal sealed class ClientsInstaller : IServiceInstaller
 A component injects `ISender` and nothing else from the application:
 
 ```csharp
-var result = await Sender.Send(form.ToCreateRequest(CompanyId));
+var result = await Sender.Send(new DeleteClient(client.Id));
 ```
 
 ## A write operation
@@ -131,10 +131,15 @@ var result = await Sender.Send(form.ToCreateRequest(CompanyId));
 One file, top to bottom in the order the pipeline runs it.
 
 ```csharp
-public sealed record CreateClientRequest(Guid CompanyId, string Name, string Code, …)
-    : IOperation<Result<Guid>>, ICompanyScoped
+public sealed record CreateClientRequest : IOperation<Result<Guid>>, ICompanyScoped
 {
     public static string Permission => Permissions.Clients.Create;
+
+    public required Guid CompanyId { get; init; }      // the page supplies it
+    public string? Name { get; set; }                  // the user fills it in: the form binds to it
+    public TaxSystem TaxSystem { get; set; } = TaxSystem.Simplified;
+    public TaxGroup TaxGroup { get; set; } = TaxGroup.Group3;
+    …
 
     // 1. The request on its own: every broken field at once, no queries.
     internal sealed class Validator : AbstractValidator<CreateClientRequest>
@@ -169,9 +174,19 @@ public sealed record CreateClientRequest(Guid CompanyId, string Name, string Cod
     }
 
     // Assignments only: no queries, no rules.
-    internal Client ToClient() => new() { CompanyId = CompanyId, Name = Name.Trim(), … };
+    internal Client ToClient() => new()
+    {
+        CompanyId = CompanyId,
+        Name = Name!.Trim(),
+        TaxGroup = TaxSystem == TaxSystem.Simplified ? TaxGroup : TaxGroup.None,   // the page may still hold a hidden choice
+        …
+    };
 }
 ```
+
+An operation a form fills has properties with `set` and defaults, so nobody passes a row of `false, false, null`. One no form
+fills stays short: `public sealed record DeleteClient(Guid ClientId) : IOperation<Result>`
+([0025](decisions/0025-a-form-sends-an-operation.md)).
 
 `internal`: the UI sees the request's fields, never the entity, and cannot call the handler past the pipeline.
 
@@ -186,11 +201,11 @@ one chain silently switches off the first check:
 
 ```csharp
 // Wrong: NotNull() runs only when both conditions hold, that is never.
-RuleFor(p => p.TaxGroup).NotNull().When(p => p.Simplified).Null().When(p => !p.Simplified);
+RuleFor(p => p.VatNumber).NotNull().When(p => p.PaysVat).Null().When(p => !p.PaysVat);
 
 // Right: one RuleFor per condition, and a test for each side of the pair.
-RuleFor(p => p.TaxGroup).NotNull().When(p => p.Simplified);
-RuleFor(p => p.TaxGroup).Null().When(p => !p.Simplified);
+RuleFor(p => p.VatNumber).NotNull().When(p => p.PaysVat);
+RuleFor(p => p.VatNumber).Null().When(p => !p.PaysVat);
 ```
 
 The form validates as the user types with the same request-only validator; the data rules run only in the pipeline:
@@ -256,6 +271,51 @@ internal sealed class ResyncObligations(IObligationSync sync, IObligationSyncQue
 An `AfterSave` handler runs once the data is committed — inside `ExecuteInTransactionAsync`, when the transaction
 commits — and a failing one is logged while the save stands. A `BeforeSave` handler adds its changes to `db`; they are
 saved with the rest, and if it fails nothing is saved.
+
+## A form
+
+Packages: `Lynxford.Blazor`; `builder.Services.AddLynxfordBlazor(t => t.CheckFields = "Перевірте:")` once at startup, with the
+app's own texts. The rules are the operation's validator, nothing is written twice ([0025](decisions/0025-a-form-sends-an-operation.md)).
+
+```razor
+<LynxForm Operation="Build" OnSaved="Close" Reload="ReloadAsync" Reset="FillFromRecord">
+    <LynxTextField @bind-Value="command.Title" Label="Title" Required maxlength="200" />
+    <LynxTextField @bind-Value="command.Text" Label="Text" Lines="5" />
+
+    <ReaderPicker Selected="command.ReaderIds" />
+    <LynxFieldError For="() => command.ReaderIds" Label="Readers" />
+
+    <LynxFormErrors />
+    <LynxSubmit>Save</LynxSubmit>
+</LynxForm>
+
+@code {
+    private UpdateNote command = default!;   // filled in OnInitialized: UpdateNote.From(note)
+
+    // A copy, so typing during the save changes nothing; the version is the record's, which a conflict reloads.
+    private IMessage Build() => command with { RowVersion = note.RowVersion };
+
+    // After a conflict (needs <LynxHost /> in the layout, it asks in a dialog): the fresh record and its row version. What the user typed stays in `command`…
+    private async Task ReloadAsync() => note = (await Sender.Send(new GetNote(note.Id))).Value ?? note;
+
+    // …unless they choose the saved version.
+    private void FillFromRecord() => command = UpdateNote.From(note);
+}
+```
+
+- `Build` runs on every check: it only builds, and must not throw while a field is still empty.
+- The fields bind to the operation itself. A form class of the page's own is for a screen that differs from it: a dialog that
+  sends one of several operations, a number typed as text.
+- A field bound to the operation finds its errors by itself, a list item too (`command.Contacts[i].Email`). Any other field
+  names the property: `For="(UpdateNote o) => o.Title"`. Without either it throws when first shown.
+- A data rule names the field by its whole path: `Failure.Validation(text, "Input.Title")`.
+- A `LynxTab` inside the form opens by itself when the wrong field is in it. For the app's own tab or folded block there is `LynxFormSection`:
+  `<LynxFormSection Visible="tab == 2" OnReveal="() => tab = 2">`.
+- `LynxSubmit` is optional. Any button can call `form.SaveAsync()` (through `@ref`) and go on with the result; `OnSaved` is
+  only for `LynxSubmit` and Enter:
+  `if (await form.SaveAsync() is Result<Guid> { IsSuccess: true } saved) await Sender.Send(new PublishNote(saved.Value));`
+- An app's own field inherits `LynxInput<T>` and wraps its input in `LynxFieldFrame`.
+- Every other component, and how to restyle them: [blazor.md](blazor.md).
 
 ## A read operation
 

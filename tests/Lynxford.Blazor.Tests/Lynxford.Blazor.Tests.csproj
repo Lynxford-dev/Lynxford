@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <ItemGroup>
+    <PackageReference Include="bunit" />
+    <PackageReference Include="Mediator.SourceGenerator" PrivateAssets="all" />
+    <!-- Only to lift the version bunit brings, which has a known vulnerability. -->
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Lynxford.Blazor\Lynxford.Blazor.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../src/Lynxford.Blazor/wwwroot/lynx.css" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

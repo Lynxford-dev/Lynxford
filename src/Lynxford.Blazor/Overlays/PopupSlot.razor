@@ -1,0 +1,6 @@
+@namespace Lynxford.Blazor
+
+<div class="lynx-popup @Popup.Class" @ref="element" id="@($"{Popup.Anchor}-popup")" tabindex="-1"
+     role="@(Popup.Kind switch { LynxPopupKind.Menu => "menu", LynxPopupKind.List => "listbox", _ => "group" })">
+    @Popup.ChildContent
+</div>

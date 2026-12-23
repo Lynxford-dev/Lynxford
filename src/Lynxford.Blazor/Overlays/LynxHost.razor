@@ -1,0 +1,26 @@
+@namespace Lynxford.Blazor
+@implements IDisposable
+@inject LynxDialogs Dialogs
+@inject LynxToasts Toasts
+@inject PopupLayer Popups
+@inject LynxTexts Texts
+@inject NavigationManager Navigation
+
+@* The order is the order on screen: a popup lies over the dialog it was opened from, a toast over everything. *@
+@foreach (var dialog in Dialogs.Open)
+{
+    <DialogSlot @key="dialog" Dialog="dialog" />
+}
+@foreach (var popup in Popups.Open)
+{
+    <PopupSlot @key="popup" Popup="popup" />
+}
+<div class="lynx-toasts" aria-live="polite">
+    @foreach (var toast in Toasts.Shown)
+    {
+        <div @key="toast" class="lynx-toast @toast.Tone.CssClass()">
+            <span>@toast.Text</span>
+            <button type="button" class="lynx-close" aria-label="@Texts.Close" @onclick="() => Toasts.Close(toast)"><LynxIcon Icon="@Icons.Close" /></button>
+        </div>
+    }
+</div>
