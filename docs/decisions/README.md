@@ -34,7 +34,7 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0024](0024-every-operation-has-its-own-scope.md) | Every operation runs in its own DI scope, not the circuit's | Accepted |
 | [0025](0025-a-form-sends-an-operation.md) | A form sends an operation and shows its errors under the fields | Accepted |
 | [0026](0026-one-plain-stylesheet.md) | Components are styled by one plain stylesheet, one class per rule | Accepted |
-| [0027](0027-fields-are-native-inputs.md) | A field is the browser's own input in one common frame | Accepted |
+| [0027](0027-fields-are-native-inputs.md) | A field is the browser's own input in one common frame | Accepted; `disabled` changed by 0055 |
 | [0028](0028-overlays-in-one-host.md) | Dialogs, popups and toasts are drawn in one host | Accepted |
 | [0029](0029-a-page-loads-in-parts.md) | A page loads in parts, and an exception stops at the page's edge | Accepted |
 | [0030](0030-own-table-in-markup.md) | A table asks an operation for its rows | Accepted |
@@ -51,3 +51,4 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0052](0052-an-operation-has-one-context.md) | An operation has one context, shared by its steps | Accepted |
 | [0053](0053-deleting-a-user-is-one-save.md) | Deleting a user is one save | Accepted |
 | [0054](0054-settings-are-found-and-checked-at-startup.md) | Settings are found by themselves and checked at startup | Accepted |
+| [0055](0055-disabled-is-a-parameter.md) | What a component reads is a parameter, not an HTML attribute | Accepted |

@@ -11,6 +11,7 @@ public sealed partial class LynxTabs : ComponentBase
 {
     private readonly List<LynxTab> tabs = [];
     private string? chosen;
+    private string? given;
 
     /// <summary>The name of the open tab: <c>@bind-Active</c>. Not needed when the page does not care.</summary>
     [Parameter] public string? Active { get; set; }
@@ -58,6 +59,9 @@ public sealed partial class LynxTabs : ComponentBase
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
+        // Only what the page has changed: the rest is where the user left it, bound or not.
+        if (Active == given) return;
+        given = Active;
         if (Active is null || Active == chosen) return;
         chosen = Active;
         Changed?.Invoke();

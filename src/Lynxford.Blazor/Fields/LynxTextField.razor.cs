@@ -6,7 +6,7 @@ namespace Lynxford.Blazor;
 /// One line of text, or several. The value reaches the page when the user leaves the field, not on every key. What HTML
 /// already does is an attribute: <c>maxlength</c>, <c>type="password"</c>, <c>type="search"</c>, <c>list="groups"</c>.
 /// </summary>
-public sealed partial class LynxTextField : LynxInput<string>
+public sealed partial class LynxTextField : LynxTextInput<string>
 {
     /// <summary>More than one makes it a text area this many lines tall.</summary>
     [Parameter] public int Lines { get; set; } = 1;

@@ -20,6 +20,17 @@ public sealed class TabsTests : BunitContext
         Assert.Equal("files", page.Instance.Active);
     }
 
+    [Fact]
+    public async Task A_page_that_only_names_the_first_tab_does_not_bring_the_user_back_to_it()
+    {
+        var page = Render<PlainTabsPage>();
+        await page.FindAll("[role=tab]")[0].ClickAsync(new());
+
+        page.Render(p => p.Add(x => x.Text, "changed"));
+
+        Assert.NotNull(page.Find("#main"));
+    }
+
     [Theory]
     [InlineData("files", "#files")]
     [InlineData("closed", "#main")]

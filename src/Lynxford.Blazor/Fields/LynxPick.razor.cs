@@ -7,7 +7,7 @@ namespace Lynxford.Blazor;
 /// <see cref="Options"/>, or <see cref="Search"/> when they are looked up on the way.
 /// </summary>
 /// <typeparam name="T">The value's type.</typeparam>
-public sealed partial class LynxPick<T> : LynxInput<T>
+public sealed partial class LynxPick<T> : LynxTextInput<T>
 {
     // What the user is typing; null while they are not, and the field shows the value.
     private string? typed;
@@ -52,19 +52,23 @@ public sealed partial class LynxPick<T> : LynxInput<T>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing) searching?.Dispose();
+        if (!disposing) return;
+        searching?.Cancel();
+        searching?.Dispose();
     }
 
     private string? TextOf(T? value)
     {
         if (value is null) return null;
         if (picked is not null && Same(picked.Value, value)) return picked.Text;
-        return Options?.FirstOrDefault(o => Same(o.Value, value))?.Text ?? Text ?? value.ToString();
+        if (Options?.FirstOrDefault(o => Same(o.Value, value)) is { } option) return option.Text;
+        // A Guid or a number that nobody has given yet: zeros would look like a choice.
+        return Same(value, default) ? null : Text ?? value.ToString();
     }
 
     private async Task OpenAsync()
     {
-        if (!open) await FindAsync("");
+        if (!open && !Locked) await FindAsync("");
     }
 
     private async Task TypeAsync(string? text)
@@ -77,21 +81,26 @@ public sealed partial class LynxPick<T> : LynxInput<T>
     private async Task FindAsync(string text)
     {
         // An answer to earlier letters may come after the answer to later ones.
-        if (searching is not null) await searching.CancelAsync();
-        searching?.Dispose();
-        var mine = searching = new CancellationTokenSource();
+        var before = searching;
+        using var mine = searching = new CancellationTokenSource();
+        var ct = mine.Token;
+        if (before is not null) await before.CancelAsync();
         try
         {
             var options = Options is not null ? Result.Ok(Among(Options, text))
-                : await Sender.AskAsync(() => Search!(text, mine.Token), $"{nameof(LynxPick<>)} \"{Label}\"", mine.Token);
+                : await Sender.AskAsync(() => Search!(text, ct), $"{nameof(LynxPick<>)} \"{Label}\"", ct);
             if (mine != searching) return;
             found = options.IsSuccess ? options.Value : [];
             broken = options.Failure?.Message;
             open = true;
         }
-        catch (OperationCanceledException) when (mine.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // Another search has taken over.
+        }
+        finally
+        {
+            if (mine == searching) searching = null;
         }
     }
 
@@ -129,11 +138,12 @@ public sealed partial class LynxPick<T> : LynxInput<T>
         if (text == TextOf(Value)) Unreadable = null;
         else
         {
-            var option = (Options ?? found).FirstOrDefault(o => o.Text.Equals(text, StringComparison.OrdinalIgnoreCase));
-            if (text.Length > 0 && option is null && Other is null) return false;
-            picked = option;
+            var named = (Options ?? found).Where(o => o.Text.Equals(text, StringComparison.OrdinalIgnoreCase)).ToList();
+            // Two people of one name: only the list, with its hints, can tell them apart.
+            if (text.Length > 0 && (named.Count > 1 || named.Count == 0 && Other is null)) return false;
+            picked = text.Length == 0 ? null : named.Count == 1 ? named[0] : new(Other!(text), text);
             typed = null;
-            await SetOrRedrawAsync(text.Length == 0 ? default : option is not null ? option.Value : Other!(text));
+            await SetOrRedrawAsync(picked is null ? default : picked.Value);
         }
         typed = null;
         return true;

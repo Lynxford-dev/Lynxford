@@ -3,8 +3,8 @@
 @inherits LynxInput<T>
 
 <LynxFieldFrame Field="this" Group="true">
-    <fieldset @attributes="Attributes" id="@Id" class="lynx-choice @(Cards ? "lynx-choice--cards" : "")" role="radiogroup"
-              aria-label="@Label" aria-describedby="@HelpId" @key="Drawn">
+    <fieldset aria-label="@Label" @attributes="Attributes" disabled="@Disabled" id="@Id" class="lynx-choice @(Cards ? "lynx-choice--cards" : "")" role="radiogroup"
+              aria-describedby="@HelpId" @key="Drawn">
         @foreach (var option in Options)
         {
             <label class="lynx-choice__option" title="@(Cards ? null : option.Hint)">

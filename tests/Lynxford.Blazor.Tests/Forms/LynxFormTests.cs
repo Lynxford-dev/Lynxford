@@ -44,6 +44,18 @@ public sealed class LynxFormTests : BunitContext
     }
 
     [Fact]
+    public async Task A_field_two_closed_parts_deep_is_brought_to_sight()
+    {
+        var page = Render<NestedSectionsForm>();
+        FirstFieldIs(page.FindComponent<LynxTextField>().Instance.Id);
+
+        await page.Find("form").SubmitAsync();
+
+        await page.WaitForAssertionAsync(() => Assert.True(page.Instance is { Outer: true, Inner: true }));
+        js.VerifyInvoke("show");
+    }
+
+    [Fact]
     public async Task An_error_appears_under_its_own_field_and_nothing_is_sent()
     {
         var page = Render<NoteForm>();

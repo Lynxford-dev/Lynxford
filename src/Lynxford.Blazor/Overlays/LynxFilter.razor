@@ -2,7 +2,7 @@
 @typeparam T
 @inject LynxTexts Texts
 
-<LynxDropdown Class="@($"{(Compact ? "lynx-funnel" : "")} {(Selected.Count > 0 ? "lynx-funnel--on" : "")} {Class}")" Arrow="!Compact" title="@(Compact ? Label : null)" aria-label="@(Compact ? $"{Texts.Filter}: {Label}" : null)" @attributes="Attributes">
+<LynxDropdown Class="@($"{(Compact ? "lynx-funnel" : "")} {(Selected.Count > 0 ? "lynx-funnel--on" : "")} {Class}")" Arrow="!Compact" title="@(Compact ? Label : null)" aria-label="@(Compact ? $"{Texts.Filter}: {Label}" : null)" Disabled="@Disabled" @attributes="Attributes">
     <Trigger>
         @if (Compact)
         {

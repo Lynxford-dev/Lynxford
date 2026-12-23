@@ -5,11 +5,11 @@ namespace Lynxford.Blazor;
 
 /// <summary>
 /// A number: <c>int</c>, <c>decimal</c> and the like, or nullable for a field that may stay empty. Both <c>1,5</c> and
-/// <c>1.5</c> are one and a half, spaces between thousands are allowed. The limits are the validator's rules: a number out
+/// <c>1.5</c> are one and a half, spaces between thousands are allowed; <c>1,234</c> is refused where it means a thousand. The limits are the validator's rules: a number out
 /// of range is shown as typed, with an error, never changed behind the user's back.
 /// </summary>
 /// <typeparam name="T">The number's type.</typeparam>
-public sealed partial class LynxNumberField<T> : LynxInput<T>
+public sealed partial class LynxNumberField<T> : LynxTextInput<T>
 {
     private string? typed;
 
@@ -23,6 +23,7 @@ public sealed partial class LynxNumberField<T> : LynxInput<T>
     private Task ReadAsync(string? text)
     {
         typed = text;
+        if (NumberText.IsUnclear(text, Texts.Culture)) return RejectAsync(Texts.UnclearNumber);
         return NumberText.TryRead<T>(text, out var value) ? SetAsync(value) : RejectAsync(Texts.NotANumber);
     }
 

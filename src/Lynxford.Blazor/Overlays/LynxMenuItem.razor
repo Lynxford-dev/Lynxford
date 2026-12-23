@@ -1,11 +1,12 @@
 @namespace Lynxford.Blazor
 
-@if (Href is not null)
+@* A link cannot be disabled, a button can. *@
+@if (Href is not null && !Disabled)
 {
     <a href="@Href" @attributes="Attributes" class="lynx-item @Class" role="menuitem" data-lynx-item @onclick="Menu.Close">@ChildContent</a>
 }
 else
 {
-    <button type="button" @attributes="Attributes" class="lynx-item @(Danger ? "lynx-item--danger" : "") @Class" role="menuitem"
+    <button type="button" @attributes="Attributes" disabled="@Disabled" class="lynx-item @(Danger ? "lynx-item--danger" : "") @Class" role="menuitem"
             data-lynx-item @onclick="ClickAsync" @onclick:stopPropagation="true">@ChildContent</button>
 }

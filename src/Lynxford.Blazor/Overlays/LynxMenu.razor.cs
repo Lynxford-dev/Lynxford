@@ -17,6 +17,9 @@ public sealed partial class LynxMenu : ComponentBase
     /// <summary>The items.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>It is shown, but cannot be pressed.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
     /// <summary>CSS classes of the button.</summary>
     [Parameter] public string? Class { get; set; }
 

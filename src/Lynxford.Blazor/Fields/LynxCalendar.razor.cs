@@ -58,7 +58,7 @@ public sealed partial class LynxCalendar : ComponentBase
     /// <inheritdoc />
     protected override void OnInitialized()
     {
-        today = DateOnly.FromDateTime(Time.GetLocalNow().DateTime);
+        today = Texts.DayNow(Time);
         month = FirstOf(today);
     }
 

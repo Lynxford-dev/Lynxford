@@ -86,6 +86,61 @@ public sealed class LynxPickTests : BunitContext
     }
 
     [Fact]
+    public async Task After_a_text_off_the_list_the_old_name_does_not_come_back()
+    {
+        IRenderedComponent<LynxPick<string>> field = default!;
+        field = Render<LynxPick<string>>(p => p
+            .Add(x => x.Value, "2650").Add(x => x.Text, "2650 · Central")
+            .Add(x => x.ValueChanged, v => field.Render(again => again.Add(x => x.Value, v)))
+            .Add(x => x.Search, (_, _) => Task.FromResult<IReadOnlyList<LynxOption<string>>>([]))
+            .Add(x => x.Other, text => text));
+        Assert.Equal("2650 · Central", field.Find("input").GetAttribute("value"));
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "9999" });
+        await field.Find("input").FocusOutAsync(new());
+
+        Assert.Equal("9999", field.Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task A_name_that_two_have_is_chosen_only_from_the_list()
+    {
+        var given = new List<int?>();
+        var field = Render<LynxPick<int?>>(p => p.Add(x => x.ValueChanged, given.Add)
+            .Add(x => x.Options, [new(1, "Olena Bondar", "Kyiv"), new(2, "Olena Bondar", "Lviv"), new(3, "Ivan Koval")]));
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "olena bondar" });
+        await field.InvokeAsync(field.Instance.FinishAsync);
+        field.Render();
+        Assert.Empty(given);
+        Assert.Equal("Choose one from the list.", field.Find(".lynx-help").TextContent);
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "ivan koval" });
+        await field.InvokeAsync(field.Instance.FinishAsync);
+        Assert.Equal([3], given);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task A_locked_field_does_not_open_its_list(bool disabled, bool readOnly)
+    {
+        var field = Render<LynxPick<int?>>(p => p.Add(x => x.Options, Cities).Add(x => x.Disabled, disabled).Add(x => x.ReadOnly, readOnly));
+
+        await field.Find("input").ClickAsync(new());
+
+        Assert.Empty(Host.FindAll("[role=option]"));
+    }
+
+    [Fact]
+    public void A_value_nobody_has_given_yet_is_an_empty_field()
+    {
+        Assert.Null(Render<LynxPick<Guid>>(p => p.Add(x => x.Options, [new(Guid.NewGuid(), "Ann")])).Find("input").GetAttribute("value"));
+        // Unless it is one of the options.
+        Assert.Equal("None", Render<LynxPick<int>>(p => p.Add(x => x.Options, [new(0, "None")])).Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
     public async Task A_late_answer_to_an_earlier_search_is_dropped()
     {
         using var a = new SemaphoreSlim(0);

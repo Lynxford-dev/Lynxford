@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -11,6 +12,8 @@ namespace Lynxford.Blazor;
 public sealed partial class LynxFiles : LynxField
 {
     private bool busy;
+    // The form has stopped once because of the file that was not taken.
+    private bool told;
     private TaskCompletionSource? reading;
 
     [Inject] private LynxTexts Texts { get; set; } = default!;
@@ -46,6 +49,7 @@ public sealed partial class LynxFiles : LynxField
 
     private async Task PickAsync(InputFileChangeEventArgs e)
     {
+        told = false;
         Unreadable = Refusal(e);
         if (Unreadable is not null) return;
         busy = true;
@@ -62,8 +66,17 @@ public sealed partial class LynxFiles : LynxField
         }
     }
 
-    /// <summary>The operation carries the file, and the page is still reading it.</summary>
-    internal override Task FinishAsync() => reading?.Task ?? Task.CompletedTask;
+    /// <summary>
+    /// The operation carries the file, and the page is still reading it. A file that was not taken stops the form once, so that the
+    /// user sees it; the next save goes without it, or there would be no way to save at all.
+    /// </summary>
+    [SuppressMessage("Usage", "VSTHRD003", Justification = "The task ends when the page has read the file; nothing is blocked meanwhile.")]
+    internal override async Task FinishAsync()
+    {
+        if (reading is not null) await reading.Task;
+        if (told) Unreadable = null;
+        told = Unreadable is not null;
+    }
 
     private string? Refusal(InputFileChangeEventArgs e)
     {

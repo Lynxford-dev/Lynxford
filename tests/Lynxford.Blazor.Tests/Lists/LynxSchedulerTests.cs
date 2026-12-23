@@ -183,6 +183,20 @@ public sealed class LynxSchedulerTests : BunitContext
             server.Asked);
     }
 
+    [Fact]
+    public async Task The_page_hears_of_every_day_the_scheduler_goes_to()
+    {
+        DateOnly? date = null;
+        var today = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime);
+        var first = new DateOnly(today.Year, today.Month, 1);
+        var page = Show([], p => p.Add(x => x.DateChanged, d => date = d), first);
+
+        // The week of today, unless today is where the page already stands.
+        await page.FindAll(".lynx-choice input")[1].ChangeAsync(new() { Value = "on" });
+
+        Assert.Equal(today, date ?? first);
+    }
+
     private static string Title(IRenderedComponent<LynxScheduler<Shift>> page) => page.Find(".lynx-scheduler__title").TextContent;
 
     private IRenderedComponent<LynxScheduler<Shift>> Show(Shift[] shifts, Action<ComponentParameterCollectionBuilder<LynxScheduler<Shift>>>? more = null, DateOnly? date = null) =>

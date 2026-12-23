@@ -1,0 +1,16 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+
+<LynxForm Operation="@(() => new SaveNote(new NoteInput(title, "text", ["Ann"]), "ann@example.com", 1))">
+    <LynxFormSection Visible="Outer" OnReveal="() => Outer = true">
+        <LynxFormSection Visible="Inner" OnReveal="() => Inner = true">
+            <LynxTextField @bind-Value="title" For="(SaveNote o) => o.Input.Title" Label="Title" />
+        </LynxFormSection>
+    </LynxFormSection>
+</LynxForm>
+
+@code {
+    private string? title;
+    public bool Outer { get; private set; }
+    public bool Inner { get; private set; }
+}

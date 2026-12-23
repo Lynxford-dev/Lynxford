@@ -10,7 +10,7 @@
         <End><LynxButton OnClick="() => { password = Guid.NewGuid().ToString()[..8]; }">Generate</LynxButton></End>
     </LynxTextField>
     <LynxTextField @bind-Value="notes" Label="Notes" Lines="3" />
-    <LynxTextField Value="Not yours to change" Label="Disabled" disabled />
+    <LynxTextField Value="Not yours to change" Label="Disabled" Disabled />
     <output>name = @name; password = @password; notes = @notes</output>
 </Sample>
 
@@ -56,7 +56,7 @@
 <Sample Title="Yes or no">
     <LynxCheckbox @bind-Value="urgent" Label="Urgent" Hint="Goes to the top of the list" />
     <LynxCheckbox @bind-Value="notify" Label="Notify the customer" Switch />
-    <LynxCheckbox Value="true" Label="Disabled" disabled />
+    <LynxCheckbox Value="true" Label="Disabled" Disabled />
     <output id="check-out">urgent = @urgent; notify = @notify</output>
 </Sample>
 

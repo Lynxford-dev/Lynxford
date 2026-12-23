@@ -8,6 +8,11 @@ namespace Lynxford.Blazor;
 /// </summary>
 public sealed partial class LynxFormSection : ComponentBase
 {
+    [CascadingParameter] private LynxFormSection? Around { get; set; }
+
+    /// <summary>The outermost closed part around a field, this one included: it has to be opened first.</summary>
+    internal LynxFormSection? Closed => Around?.Closed ?? (Visible ? null : this);
+
     /// <summary>Whether the part is open.</summary>
     [Parameter, EditorRequired] public bool Visible { get; set; }
 

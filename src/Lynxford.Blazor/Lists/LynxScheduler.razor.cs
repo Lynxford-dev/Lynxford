@@ -129,7 +129,7 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
     public Task ReloadAsync() => load?.ReloadAsync() ?? Task.CompletedTask;
 
     /// <inheritdoc />
-    protected override void OnInitialized() => date = today = DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+    protected override void OnInitialized() => date = today = Texts.DayNow(Clock);
 
     /// <inheritdoc />
     protected override void OnParametersSet()
@@ -201,19 +201,21 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
         return GoAsync(today);
     }
 
-    private async Task OpenDayAsync(DateOnly day)
-    {
-        await LookAsync(LynxSchedulerView.Day);
-        await GoAsync(day);
-    }
+    private Task OpenDayAsync(DateOnly day) => ShowAsync(LynxSchedulerView.Day, day);
 
-    private Task LookAsync(LynxSchedulerView to)
+    // From this month to its current week, not to its first one.
+    private Task LookAsync(LynxSchedulerView to) =>
+        ShowAsync(to, view == LynxSchedulerView.Month && !Outside(today) && today.Year == date.Year ? today : date);
+
+    private async Task ShowAsync(LynxSchedulerView to, DateOnly day)
     {
-        // From this month to its current week, not to its first one.
-        if (view == LynxSchedulerView.Month && !Outside(today) && today.Year == date.Year) date = today;
         turn = 0;
         view = to;
-        return ViewChanged.InvokeAsync(to);
+        var moved = day != date;
+        // Before the page hears of the view: what it draws then is already the right days.
+        date = day;
+        await ViewChanged.InvokeAsync(to);
+        if (moved) await GoAsync(day);
     }
 
     private Task ToggleWeekendsAsync(bool shown)

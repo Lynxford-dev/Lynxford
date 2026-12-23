@@ -38,6 +38,19 @@ public sealed class LynxFilesTests : BunitContext
         Assert.Equal("big.pdf is larger than 1 MB.", field.Find(".lynx-help").TextContent);
     }
 
+    [Fact]
+    public async Task A_file_that_was_not_taken_stops_the_form_once()
+    {
+        var field = Files();
+        field.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromText("text", "run.exe"));
+
+        await field.InvokeAsync(field.Instance.FinishAsync);
+        Assert.NotNull(field.Instance.Unreadable);
+
+        await field.InvokeAsync(field.Instance.FinishAsync);
+        Assert.Null(field.Instance.Unreadable);
+    }
+
     private IRenderedComponent<LynxFiles> Files() => Render<LynxFiles>(p => p
         .Add(x => x.Accept, ".pdf, image/*")
         .Add(x => x.MaxMegabytes, 1)

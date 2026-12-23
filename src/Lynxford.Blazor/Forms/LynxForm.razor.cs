@@ -19,6 +19,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     private bool goToFirstError;
     private LynxFormField? goTo;
     private LynxFormSection? revealed;
+    private int check;
     private IJSObjectReference? module;
 
     [CascadingParameter] private LynxDialogHandle? Dialog { get; set; }
@@ -101,8 +102,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         {
             foreach (var field in fields.ToArray()) await field.FinishAsync();
             var operation = Operation();
-            await CheckAsync(operation);
-            if (requestErrors.Count == 0 && !fields.Exists(f => f.Unreadable is not null))
+            if ((await CheckAsync(operation)).Count == 0 && !fields.Exists(f => f.Unreadable is not null))
             {
                 var result = await Sender.SendAsync(operation);
                 if (result.IsSuccess)
@@ -179,7 +179,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
             goTo = fields.Find(f => f.Id == id);
         }
         if (goTo is not { } field) return;
-        if (field.Section is { Visible: false } section && revealed != section)
+        if (field.Section?.Closed is { } section && revealed != section)
         {
             // Asked once: opening renders the form again, and that render comes back here with the field in sight.
             revealed = section;
@@ -237,8 +237,14 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     private static IReadOnlyList<FieldError> Told(Failure failure) =>
         failure.Errors.Count > 0 ? failure.Errors : [new FieldError("", failure.Message)];
 
-    private async Task CheckAsync(IMessage operation) =>
-        requestErrors = await Sender.CheckAsync(operation) is not { } wrong ? [] : Told(wrong);
+    private async Task<IReadOnlyList<FieldError>> CheckAsync(IMessage operation)
+    {
+        var mine = ++check;
+        var found = await Sender.CheckAsync(operation) is not { } wrong ? [] : Told(wrong);
+        // A check of what was typed earlier may end after the check of what is typed now.
+        if (mine == check) requestErrors = found;
+        return found;
+    }
 
     private void SetSaving(bool saving)
     {

@@ -21,6 +21,9 @@ public sealed partial class LynxFilter<T> : ComponentBase
     /// <summary>Set by <c>@bind-Selected</c>.</summary>
     [Parameter] public EventCallback<IReadOnlyList<T>> SelectedChanged { get; set; }
 
+    /// <summary>It is shown, but cannot be pressed.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
     /// <summary>CSS classes of the button.</summary>
     [Parameter] public string? Class { get; set; }
 

@@ -17,6 +17,23 @@ public sealed class LynxCalendarTests : BunitContext
     }
 
     [Fact]
+    public void Today_is_the_day_where_the_users_are()
+    {
+        var zone = TimeZoneInfo.CreateCustomTimeZone("Far", TimeSpan.FromHours(14), "Far", "Far");
+        var other = TimeZoneInfo.CreateCustomTimeZone("Back", TimeSpan.FromHours(-12), "Back", "Back");
+        var texts = Services.GetRequiredService<LynxTexts>();
+
+        texts.TimeZone = zone;
+        var far = Today();
+        texts.TimeZone = other;
+
+        // 26 hours apart: never the same day.
+        Assert.NotEqual(far, Today());
+
+        string? Today() => Render<LynxCalendar>().Find("[aria-current=date]").GetAttribute("data-day");
+    }
+
+    [Fact]
     public async Task A_click_picks_the_day()
     {
         DateOnly? picked = null;

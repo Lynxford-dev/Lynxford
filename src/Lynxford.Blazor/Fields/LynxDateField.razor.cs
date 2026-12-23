@@ -8,7 +8,7 @@ namespace Lynxford.Blazor;
 /// Nullable for a field that may stay empty. The dots between day, month and year put themselves.
 /// </summary>
 /// <typeparam name="T">The value's type.</typeparam>
-public sealed partial class LynxDateField<T> : LynxInput<T>
+public sealed partial class LynxDateField<T> : LynxTextInput<T>
 {
     private static readonly Type Kind = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
     private static readonly bool IsTime = Kind == typeof(TimeOnly);
@@ -28,8 +28,6 @@ public sealed partial class LynxDateField<T> : LynxInput<T>
 
     private string? Text => Unreadable is null ? Day is { } day ? DateText.Show(day, Texts.Culture) : null : typed;
 
-    private bool Locked => Attributes is not null && (Is("disabled") || Is("readonly"));
-
     // The letters for day, month and year in the user's language, in the order of the date.
     private string Placeholder => string.Concat(DateText.Pattern(Texts.Culture).Select(c => c switch
     {
@@ -45,8 +43,6 @@ public sealed partial class LynxDateField<T> : LynxInput<T>
         DateTime moment => DateOnly.FromDateTime(moment),
         _ => null,
     };
-
-    private bool Is(string attribute) => Attributes!.TryGetValue(attribute, out var value) && value is not (false or null);
 
     private Task ReadAsync(string? text)
     {

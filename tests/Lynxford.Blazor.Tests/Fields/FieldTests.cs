@@ -216,6 +216,39 @@ public sealed class FieldTests : BunitContext
         Assert.Equal((VisitKind.Repeated, 0), (choice.Value, choice.Drawn));
     }
 
+    [Fact]
+    public async Task A_number_that_may_be_a_thousand_is_asked_about_and_not_guessed()
+    {
+        Services.GetRequiredService<LynxTexts>().Culture = CultureInfo.GetCultureInfo("en-US");
+        decimal? given = null;
+        var field = Render<LynxNumberField<decimal?>>(p => p.Add(x => x.ValueChanged, v => given = v));
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "1,234" });
+
+        Assert.Null(given);
+        Assert.Equal("Write thousands without a comma or a dot.", field.Find(".lynx-help").TextContent);
+    }
+
+    [Fact]
+    public void A_group_of_inputs_may_be_named_by_the_page()
+    {
+        var field = Render<LynxChoice<int>>(p => p.Add(x => x.Options, [new(1, "One")]).AddUnmatched("aria-label", "Size"));
+
+        Assert.Equal("Size", field.Find("fieldset").GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void A_locked_field_says_so_to_the_browser()
+    {
+        var date = Render<LynxDateField<DateOnly?>>(p => p.Add(x => x.ReadOnly, true));
+        Assert.True(date.Find("input").HasAttribute("readonly"));
+        Assert.True(date.Find(".lynx-date__open").HasAttribute("disabled"));
+
+        Assert.True(Render<LynxTextField>(p => p.Add(x => x.Disabled, true)).Find("input").HasAttribute("disabled"));
+        Assert.True(Render<LynxChoice<int>>(p => p.Add(x => x.Options, []).Add(x => x.Disabled, true)).Find("fieldset").HasAttribute("disabled"));
+        Assert.False(Render<LynxTextField>().Find("input").HasAttribute("disabled"));
+    }
+
     private static decimal? Read(string? text) => NumberText.TryRead<decimal?>(text, out var number) ? number : null;
 
     private static Task TypeAsync(IRenderedComponent<BookVisitForm> page, string label, string text) =>

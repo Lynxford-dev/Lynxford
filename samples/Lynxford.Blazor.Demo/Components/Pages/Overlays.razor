@@ -45,7 +45,7 @@
                 <LynxMenu aria-label="@($"Order {order.Id}")">
                     <LynxMenuItem OnClick="@(() => said = $"Opened {order.Id}")">Open</LynxMenuItem>
                     <LynxMenuItem Href="form">Go to the form page</LynxMenuItem>
-                    <LynxMenuItem disabled>Not allowed</LynxMenuItem>
+                    <LynxMenuItem Disabled>Not allowed</LynxMenuItem>
                     <hr />
                     <LynxMenuItem Danger OnClick="DeleteAsync">Delete</LynxMenuItem>
                 </LynxMenu>
@@ -62,10 +62,12 @@
             <ChildContent>
                 <LynxNumberField @bind-Value="from" Label="From" />
                 <LynxNumberField @bind-Value="to" Label="To" />
+                <LynxDateField @bind-Value="day" Label="Ready by" />
+                <LynxPick @bind-Value="order7" Label="Order" Options="many" />
             </ChildContent>
         </LynxDropdown>
     </div>
-    <output id="filter-out">statuses = [@string.Join(", ", statuses)]; price = @from–@to</output>
+    <output id="filter-out">statuses = [@string.Join(", ", statuses)]; price = @from–@to; day = @day?.ToString("O")</output>
 </Sample>
 
 <Sample Title="Pick by typing" Text="From a list in memory, or looked up on the server.">
@@ -78,6 +80,7 @@
     private IReadOnlyList<LynxOption<int?>> many = [];
     private IReadOnlyList<OrderStatus> statuses = [];
     private decimal? from, to;
+    private DateOnly? day;
     private int? order7;
     private string? said;
 

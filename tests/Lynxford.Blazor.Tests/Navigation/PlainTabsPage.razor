@@ -1,0 +1,12 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+
+@* Active only says where to begin: the page does not follow the user. *@
+<LynxTabs Active="files">
+    <LynxTab Title="Main" Name="main"><p id="main">main</p></LynxTab>
+    <LynxTab Title="Files" Name="files"><p id="files">@Text</p></LynxTab>
+</LynxTabs>
+
+@code {
+    [Parameter] public string Text { get; set; } = "files";
+}

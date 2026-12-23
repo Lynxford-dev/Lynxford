@@ -58,7 +58,7 @@ A user's colour is checked with `LynxTheme.IsColor` in the validator of the oper
 | `LynxCheckbox` | `bool` | a tick, or `Switch` |
 | `LynxFiles` | hands files to `OnFiles` | drop or choose; `Accept`, `MaxMegabytes`, `MaxCount` |
 
-- Common to all: `Label`, `Hint`, `Required` (only marks the label), `Class`. HTML attributes go to the input.
+- Common to all: `Label`, `Hint`, `Required` (only marks the label), `Disabled`, `Class`; `ReadOnly` where one types. HTML attributes go to the input.
 - Lists take `LynxOption<T>`: `new(OrderStatus.Ready, "Ready", "The customer can come")`.
 - Without a form a field is just an input with a label. Inside a form it must belong to the operation, or say `PageOnly`.
 - An app's own field:
@@ -118,7 +118,7 @@ A dialog is a component whose markup is a `LynxDialog`. A form goes around it, s
 - In `Actions` the way out comes first: a first button that is not `Primary` or `Danger` stands on the left, the rest on the right.
 - A dialog that saves and stays open sets `Dialog.Saved = true`: the opener gets true however it is closed later.
 - It does not close while its form is saving. Going to another page closes it. One that throws is closed, logged, and says so.
-- `LynxMenu` with `LynxMenuItem`s (`Danger`, `Href`, `disabled`, `<hr />` between them); without a `Trigger` it is three dots.
+- `LynxMenu` with `LynxMenuItem`s (`Danger`, `Href`, `Disabled`, `<hr />` between them); without a `Trigger` it is three dots.
 - `LynxFilter` ticks the values to filter a list by; `LynxDropdown` is a button with a panel that holds anything.
 - `LynxPopup` is what they are built on, for the app's own. Values cascaded by the page do not reach its content.
 

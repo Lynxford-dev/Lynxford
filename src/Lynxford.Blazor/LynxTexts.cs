@@ -11,6 +11,12 @@ public sealed class LynxTexts
     /// </summary>
     public CultureInfo Culture { get => field ?? CultureInfo.CurrentCulture; set; }
 
+    /// <summary>
+    /// Where the users are, for "today" in a calendar and a scheduler: at one in the morning in Kyiv a server on UTC still has
+    /// yesterday. The server's own when not given.
+    /// </summary>
+    public TimeZoneInfo? TimeZone { get; set; }
+
     /// <summary>Stands before the names of the fields to correct.</summary>
     public string CheckFields { get; set; } = "Check:";
 
@@ -43,6 +49,9 @@ public sealed class LynxTexts
 
     /// <summary>Under a number field, when what was typed is not a number.</summary>
     public string NotANumber { get; set; } = "Enter a number.";
+
+    /// <summary>Under a number field, when a comma or a dot may stand between thousands or before a fraction: "1,234".</summary>
+    public string UnclearNumber { get; set; } = "Write thousands without a comma or a dot.";
 
     /// <summary>Under a date field, when only a part of the date is filled in or there is no such day.</summary>
     public string NotADate { get; set; } = "Enter a whole date.";
@@ -166,4 +175,7 @@ public sealed class LynxTexts
 
     /// <summary>What a screen reader says on the funnel in a header, before what it filters.</summary>
     public string Filter { get; set; } = "Filter";
+
+    internal DateOnly DayNow(TimeProvider time) =>
+        DateOnly.FromDateTime((TimeZone is null ? time.GetLocalNow() : TimeZoneInfo.ConvertTime(time.GetUtcNow(), TimeZone)).DateTime);
 }
