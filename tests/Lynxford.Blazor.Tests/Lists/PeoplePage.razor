@@ -2,7 +2,7 @@
 @using Lynxford.Blazor
 @using Microsoft.AspNetCore.Components.Web
 
-<LynxTable T="Person" Rows="@(InMemory ? Server.People : null)" Operation="@(InMemory ? null : q => new ListPeople(Search, q.Sort, q.Descending, q.Skip, q.Take))" Key="p => p.Id" @bind-Selected="Selected" OnRowClick="p => Opened = p">
+<LynxTable T="Person" Rows="@(InMemory ? Server.People : null)" Operation="@(InMemory ? null : q => new ListPeople(Search, q.Sort, q.Descending, q.Skip, q.Take))" Key="p => p.Id" PageSize="PageSize" Highlight="@Search" @bind-Selected="Selected" OnRowClick="p => Opened = p">
     <ChildContent>
         <LynxColumn Title="Name" Value="p => p.Name" Sort="name" />
         @if (WithAge)
@@ -18,6 +18,7 @@
 @code {
     [Inject] private PeopleServer Server { get; set; } = default!;
     [Parameter] public bool InMemory { get; set; }
+    [Parameter] public int PageSize { get; set; } = 50;
     [Parameter] public string? Search { get; set; }
     [Parameter] public bool WithAge { get; set; } = true;
     [Parameter] public string Prefix { get; set; } = "#";

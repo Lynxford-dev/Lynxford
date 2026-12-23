@@ -11,6 +11,9 @@ public sealed partial class LynxDropdown : ComponentBase
     /// <summary>What stands in the button.</summary>
     [Parameter, EditorRequired] public RenderFragment? Trigger { get; set; }
 
+    /// <summary>The small arrow after it. Off when the button is only an icon.</summary>
+    [Parameter] public bool Arrow { get; set; } = true;
+
     /// <summary>What the panel holds.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

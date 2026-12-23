@@ -44,7 +44,13 @@ public sealed class LynxColumn<T> : ComponentBase
     /// <inheritdoc />
     protected override void OnParametersSet() => Table.Add(this);
 
-    internal RenderFragment Cell(T row) => ChildContent?.Invoke(row) ?? (builder => builder.AddContent(0, TextOf(Value?.Invoke(row))));
+    internal RenderFragment Cell(T row, string? find) => ChildContent?.Invoke(row) ?? (builder =>
+    {
+        builder.OpenComponent<LynxHighlight>(0);
+        builder.AddComponentParameter(1, nameof(LynxHighlight.Text), TextOf(Value?.Invoke(row)));
+        builder.AddComponentParameter(2, nameof(LynxHighlight.Find), find);
+        builder.CloseComponent();
+    });
 
     private string? TextOf(object? value) =>
         value is IFormattable formattable ? formattable.ToString(Format, CultureInfo.CurrentCulture) : value?.ToString();

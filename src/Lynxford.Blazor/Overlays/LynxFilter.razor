@@ -2,10 +2,17 @@
 @typeparam T
 @inject LynxTexts Texts
 
-<LynxDropdown Class="@Class" Attributes="Attributes">
+<LynxDropdown Class="@($"{(Compact ? "lynx-funnel" : "")} {(Selected.Count > 0 ? "lynx-funnel--on" : "")} {Class}")" Arrow="!Compact" title="@(Compact ? Label : null)" aria-label="@(Compact ? $"{Texts.Filter}: {Label}" : null)" @attributes="Attributes">
     <Trigger>
-        <span>@Label</span>
-        @if (Selected.Count > 0)
+        @if (Compact)
+        {
+            <LynxIcon Icon="@Icons.Funnel" />
+        }
+        else
+        {
+            <span>@Label</span>
+        }
+        @if (!Compact && Selected.Count > 0)
         {
             <b class="lynx-count">@(Selected.Count == 1 ? Options.FirstOrDefault(o => Has(o.Value))?.Text : Selected.Count)</b>
         }

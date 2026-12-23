@@ -2,7 +2,11 @@
 
 <button type="button" id="@id" @attributes="Attributes" class="lynx-button lynx-dropdown @Class"
         aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">
-    @Trigger<LynxIcon Icon="@Icons.Down" />
+    @Trigger
+    @if (Arrow)
+    {
+        <LynxIcon Icon="@Icons.Down" />
+    }
 </button>
 <LynxPopup Open="open" OnClose="() => open = false" Anchor="@id" Class="lynx-popup--panel">
     @ChildContent

@@ -27,7 +27,7 @@ public sealed class LynxTableTests : BunitContext
 
         await page.FindAll(".lynx-sort")[1].ClickAsync(new());
         Assert.Equal(["Ann", "Cid", "Bob"], Names(page));
-        Assert.Equal("3 found", page.Find(".lynx-table__foot").TextContent);
+        Assert.Equal("3 found", page.Find(".lynx-table__foot").TextContent.Trim());
     }
 
     [Fact]
@@ -61,7 +61,38 @@ public sealed class LynxTableTests : BunitContext
 
         page.Render(p => p.Add(x => x.Search, "B"));
         Assert.Equal(["Bob"], Names(page));
-        Assert.Equal("1 found", page.Find(".lynx-table__foot").TextContent);
+        Assert.Equal("1 found", page.Find(".lynx-table__foot").TextContent.Trim());
+        Assert.Equal("B", page.Find("mark").TextContent);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task More_rows_than_a_page_holds_are_turned_by_pages(bool inMemory)
+    {
+        var page = Render<PeoplePage>(p => p.Add(x => x.InMemory, inMemory).Add(x => x.PageSize, 2));
+        await page.Find(".lynx-sort").ClickAsync(new());
+        Assert.Equal(["Ann", "Bob"], Names(page));
+
+        await page.FindAll(".lynx-pager button")[^1].ClickAsync(new());
+        Assert.Equal(["Cid"], Names(page));
+
+        // Another order starts from the first page.
+        await page.Find(".lynx-sort").ClickAsync(new());
+        Assert.Equal(["Cid", "Bob"], Names(page));
+    }
+
+    [Fact]
+    public async Task The_last_page_left_without_rows_gives_way_to_the_one_before()
+    {
+        var page = Render<PeoplePage>(p => p.Add(x => x.PageSize, 2));
+        await page.FindAll(".lynx-pager button")[^1].ClickAsync(new());
+        Assert.Equal(["Cid"], Names(page));
+
+        server.People.RemoveAll(p => p.Name == "Cid");
+        await page.InvokeAsync(page.FindComponent<LynxTable<Person>>().Instance.ReloadAsync);
+
+        Assert.Equal(["Ann", "Bob"], Names(page));
     }
 
     [Fact]
@@ -105,6 +136,17 @@ public sealed class LynxTableTests : BunitContext
 
         await page.FindAll("tbody tr")[1].ClickAsync(new());
         Assert.Equal(2, page.Instance.Opened?.Id);
+    }
+
+    [Fact]
+    public void A_funnel_says_what_it_filters_and_shows_that_it_does()
+    {
+        var filter = Render<LynxFilter<int>>(p => p.Add(x => x.Label, "Status").Add(x => x.Compact, true).Add(x => x.Options, [new(1, "New")]));
+        Assert.Equal("Filter: Status", filter.Find("button").GetAttribute("aria-label"));
+        Assert.Empty(filter.FindAll(".lynx-funnel--on"));
+
+        filter.Render(p => p.Add(x => x.Selected, [1]));
+        Assert.Single(filter.FindAll(".lynx-funnel--on"));
     }
 
     [Fact]

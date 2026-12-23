@@ -9,6 +9,9 @@ public sealed partial class LynxFilter<T> : ComponentBase
     /// <summary>What is filtered: "Status".</summary>
     [Parameter, EditorRequired] public string Label { get; set; } = "";
 
+    /// <summary>Only a funnel, for the header of a table; it is coloured while something is ticked.</summary>
+    [Parameter] public bool Compact { get; set; }
+
     /// <summary>The values to tick.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<LynxOption<T>> Options { get; set; } = [];
 

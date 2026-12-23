@@ -1,0 +1,8 @@
+@namespace Lynxford.Blazor
+@inject LynxTexts Texts
+
+<div class="lynx-failure" role="alert">
+    <LynxIcon Icon="@Icons.CloudOff" />
+    <p>@Text</p>
+    <LynxButton OnClick="OnRetry">@Texts.TryAgain</LynxButton>
+</div>

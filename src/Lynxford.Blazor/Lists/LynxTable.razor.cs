@@ -5,18 +5,19 @@ using Microsoft.AspNetCore.Components.Web.Virtualization;
 namespace Lynxford.Blazor;
 
 /// <summary>
-/// A table: <see cref="LynxColumn{T}"/>s in the markup, rows from memory (<see cref="Rows"/>) or found by an operation as the user
-/// scrolls (<see cref="Operation"/>). The box scrolls by itself under a header that stays; its height is
-/// <c>--lynx-table-height</c>.
+/// A table: <see cref="LynxColumn{T}"/>s in the markup, rows from memory (<see cref="Rows"/>) or found by an operation
+/// (<see cref="Operation"/>), by pages of <see cref="PageSize"/>, or with <see cref="Virtual"/> as one long list. The box scrolls by
+/// itself under a header that stays; it is <c>--lynx-table-height</c> high, or with the class <c>lynx-fill</c> as high as the page lets it.
 /// </summary>
 /// <typeparam name="T">The row.</typeparam>
-public sealed partial class LynxTable<T> : ComponentBase
+public sealed partial class LynxTable<T> : ComponentBase, IDisposable
 {
-    // From here on only the rows in sight are drawn, and all have to be of one height.
-    private const int Many = 200;
-
     private readonly List<LynxColumn<T>> columns = [];
     private Virtualize<T>? virtualize;
+    private CancellationTokenSource? running;
+    private IReadOnlyList<T> found = [];
+    private int page;
+    private int shownPage;
     private IMessage? asked;
     private Failure? failure;
     private bool loading;
@@ -30,7 +31,7 @@ public sealed partial class LynxTable<T> : ComponentBase
     [Parameter] public IReadOnlyList<T>? Rows { get; set; }
 
     /// <summary>
-    /// Finds the rows in sight: <c>Operation="q => new FindOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)"</c>.
+    /// Finds the rows to show: <c>Operation="q => new FindOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)"</c>.
     /// When the search or a filter in it changes, the table asks again by itself.
     /// </summary>
     [Parameter] public Func<LynxTableQuery, IQuery<Result<PagedList<T>>>>? Operation { get; set; }
@@ -46,6 +47,18 @@ public sealed partial class LynxTable<T> : ComponentBase
 
     /// <summary>Under the table; gets the number of rows found.</summary>
     [Parameter] public RenderFragment<int>? Footer { get; set; }
+
+    /// <summary>How many rows are on a page. The pager appears when there are more.</summary>
+    [Parameter] public int PageSize { get; set; } = 50;
+
+    /// <summary>
+    /// One long list instead of pages: only the rows in sight are drawn and asked for. For thousands of rows that the user
+    /// scrolls through; all of them have to be of one height (<see cref="RowHeight"/>).
+    /// </summary>
+    [Parameter] public bool Virtual { get; set; }
+
+    /// <summary>What the user searches for: it is marked in the columns that show a <c>Value</c>.</summary>
+    [Parameter] public string? Highlight { get; set; }
 
     /// <summary>A click on a row, or Enter.</summary>
     [Parameter] public EventCallback<T> OnRowClick { get; set; }
@@ -68,7 +81,7 @@ public sealed partial class LynxTable<T> : ComponentBase
     /// <summary>The first column stays in sight while the rest scrolls sideways.</summary>
     [Parameter] public bool PinFirst { get; set; }
 
-    /// <summary>The height of a row in pixels, for the rows not drawn yet. Needed when the app changes it.</summary>
+    /// <summary>With <see cref="Virtual"/>: the height of a row in pixels, for the rows not drawn yet.</summary>
     [Parameter] public float RowHeight { get; set; } = 45;
 
     /// <summary>CSS classes. <c>lynx-dense</c> makes the rows lower.</summary>
@@ -82,6 +95,11 @@ public sealed partial class LynxTable<T> : ComponentBase
     /// <summary>Asks the operation again, after a change. The rows stay on the screen meanwhile.</summary>
     public async Task ReloadAsync()
     {
+        if (!Virtual && Operation is not null)
+        {
+            await LoadPageAsync();
+            return;
+        }
         // After a failure there is no list to refresh: it is drawn anew and asks by itself.
         var broken = failure is not null;
         failure = null;
@@ -97,7 +115,11 @@ public sealed partial class LynxTable<T> : ComponentBase
     {
         if (Rows is null == Operation is null)
             throw new InvalidOperationException($"{nameof(LynxTable<>)} needs either {nameof(Rows)} or {nameof(Operation)}.");
-        if (Rows is not null) total = Rows.Count;
+        if (Rows is not null)
+        {
+            total = Rows.Count;
+            shownPage = page = Math.Min(page, LastPage);
+        }
         return AskAgainAsync();
     }
 
@@ -109,13 +131,68 @@ public sealed partial class LynxTable<T> : ComponentBase
         var question = Operation?.Invoke(new(sort, descending, 0, 0));
         if (Equals(question, asked)) return Task.CompletedTask;
         asked = question;
+        page = 0;
         return ReloadAsync();
+    }
+
+    private int LastPage => Math.Max(0, (total - 1) / PageSize);
+
+    private Task TurnAsync(int to)
+    {
+        page = to;
+        if (Operation is not null) return LoadPageAsync();
+        shownPage = page;
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadPageAsync()
+    {
+        if (running is not null) await running.CancelAsync();
+        running?.Dispose();
+        var mine = running = new CancellationTokenSource();
+        loading = true;
+        StateHasChanged();
+        try
+        {
+            var result = await Sender.SendAsync(Operation!(new(sort, descending, page * PageSize, PageSize)), mine.Token);
+            // An answer to the previous question may come after the next one was asked.
+            if (mine != running) return;
+            Take(result);
+            shownPage = page;
+        }
+        catch (OperationCanceledException) when (mine != running)
+        {
+            return;
+        }
+        // The last row of the last page was deleted.
+        if (found.Count == 0 && page > LastPage)
+        {
+            page = LastPage;
+            await LoadPageAsync();
+        }
+        StateHasChanged();
+    }
+
+    private void Take(Result result)
+    {
+        loading = false;
+        failure = result.Failure;
+        (found, total) = result.IsSuccess ? ((Result<PagedList<T>>)result).Value! : new([], 0);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        running?.Cancel();
+        running?.Dispose();
+        running = null;
     }
 
     private Task SortAsync(string column)
     {
         descending = sort == column && !descending;
         sort = column;
+        if (Operation is null) shownPage = page = 0;
         return AskAgainAsync();
     }
 
@@ -133,12 +210,9 @@ public sealed partial class LynxTable<T> : ComponentBase
             // The user has scrolled on. Virtualize takes this for an error unless the exception carries its own token.
             throw new OperationCanceledException(request.CancellationToken);
         }
-        loading = false;
-        failure = result.Failure;
-        var found = result.IsSuccess ? ((Result<PagedList<T>>)result).Value! : new([], 0);
-        total = found.Total;
+        Take(result);
         StateHasChanged();
-        return new(found.Items, found.Total);
+        return new(found, total);
     }
 
     private List<T> Sorted()

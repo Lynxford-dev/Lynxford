@@ -1,13 +1,9 @@
 @namespace Lynxford.Blazor
 @typeparam T
-@inject LynxTexts Texts
 
 @if (failure is not null)
 {
-    <LynxAlert Tone="LynxTone.Danger" Class="@Class">
-        <span>@failure.Message</span>
-        <button type="button" class="lynx-link" @onclick="ReloadAsync">@Texts.TryAgain</button>
-    </LynxAlert>
+    <LoadFailure Text="@failure.Message" OnRetry="ReloadAsync" />
 }
 else
 {
