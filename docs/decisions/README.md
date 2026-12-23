@@ -41,3 +41,8 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0031](0031-a-date-is-typed-as-text.md) | A date is typed as text and picked from our own calendar | Accepted |
 | [0032](0032-a-theme-is-a-record-of-colours.md) | A theme is a record of colours | Accepted |
 | [0033](0033-own-scheduler.md) | A scheduler of our own, drawn as a table | Accepted |
+| [0040](0040-a-letter-is-a-razor-component.md) | A letter is a record and a .razor view, with samples | Accepted |
+| [0041](0041-a-letter-is-saved-before-it-is-sent.md) | A letter is saved first, then sent; the journal is that table | Accepted |
+| [0042](0042-background-jobs-are-plain-hangfire.md) | Background jobs are plain Hangfire, and what goes into them | Accepted |
+| [0043](0043-the-mail-service-is-an-interface.md) | The mail service is an interface the app implements | Accepted |
+| [0044](0044-mail-pages-are-a-separate-package.md) | The mail pages are a separate package, and a letter lives in an iframe | Accepted |

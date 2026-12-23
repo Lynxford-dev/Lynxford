@@ -125,3 +125,8 @@ Each waits for an app that needs it ([0033](decisions/0033-own-scheduler.md)):
 
 - Tasks with a length, and over several days.
 - Holidays marked in the days, beside the weekend.
+
+## Files attached to a letter
+
+Not built with Lynxford.Email: nobody has asked for it yet, a letter links to the file. When somebody does: the file's bytes
+must not sit in the journal for 90 days, so the letter should hold a reference that is read when it is sent.

@@ -115,5 +115,6 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | A base entity naming its map and specs (`Entity<TMap, TSpecs>`) | [0012](decisions/0012-entity-configuration-in-its-own-file.md), [0017](decisions/0017-queries-live-next-to-the-entity.md) |
 | The framework loading the entity a request names | [0017](decisions/0017-queries-live-next-to-the-entity.md) |
 | `AutoInclude()` | [0017](decisions/0017-queries-live-next-to-the-entity.md) |
+| A package around Hangfire (Lynxford.Jobs) | [0042](decisions/0042-background-jobs-are-plain-hangfire.md) |
 | A ladder of base entities (auditable, auditable + soft delete, …) | [0018](decisions/0018-entities-have-a-key-and-a-base.md) |
 | A pipeline step that turns any exception into a message | [0008](decisions/0008-only-two-save-failures-are-expected.md), [0014](decisions/0014-operations-go-through-one-pipeline.md) |
