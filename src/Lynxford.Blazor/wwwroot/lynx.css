@@ -525,6 +525,18 @@
     border-radius: var(--lynx-radius);
 }
 
+/* ---- Timeline ---- */
+
+.lynx-timeline { margin: 0; padding: 0; list-style: none; color: var(--lynx-text); line-height: 1.5rem; }
+.lynx-timeline__item { position: relative; padding: 0 0 1.25rem 1.75rem; overflow-wrap: anywhere; }
+.lynx-timeline__item:where(:last-child) { padding-bottom: 0; }
+.lynx-timeline__item::before { content: ""; position: absolute; top: .34375rem; left: 0; box-sizing: border-box; width: .8125rem; height: .8125rem; background: var(--lynx-tone, var(--lynx-border)); border: 2px solid var(--lynx-tone, var(--lynx-border)); border-radius: 50%; }
+.lynx-timeline__item:where([data-ahead])::before { background: none; }
+.lynx-timeline__item::after { content: ""; position: absolute; top: 1.40625rem; bottom: -.09375rem; left: .34375rem; width: 2px; background: var(--lynx-line); }
+.lynx-timeline__item:where(:last-child)::after { content: none; }
+.lynx-timeline__item > :where(strong) { display: block; font-weight: 600; }
+.lynx-timeline__time { display: block; color: var(--lynx-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+
 /* ---- Over the page: dialogs, popups, toasts ---- */
 
 /* The page under a dialog does not scroll. */

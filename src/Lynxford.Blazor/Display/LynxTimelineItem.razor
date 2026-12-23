@@ -1,0 +1,13 @@
+@namespace Lynxford.Blazor
+
+<li @attributes="Attributes" class="lynx-timeline__item @Tone?.CssClass() @Class" data-ahead="@Ahead">
+    @if (Title is not null)
+    {
+        <strong>@Title</strong>
+    }
+    @if (Time is not null)
+    {
+        <span class="lynx-timeline__time">@Time</span>
+    }
+    @ChildContent
+</li>

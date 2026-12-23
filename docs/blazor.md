@@ -61,6 +61,8 @@ A user's colour is checked with `LynxTheme.IsColor` in the validator of the oper
 
 - `LynxButton` is busy while its `OnClick` runs and ignores more clicks: no `saving` flag in the page. `Variant`: `Normal`,
   `Primary`, `Danger`, `Quiet` (an icon in a row).
+- `LynxTimeline` with a `LynxTimelineItem Title="Sent" Time="…"` for each event is a history on a line. `Tone` colours the dot,
+  `Ahead` leaves it empty, and anything written inside stands under the time.
 - `LynxAlert Tone="LynxTone.Warning"` is a message that stays on the page.
 - `LynxIcon Icon="…"` draws SVG paths; the strings are the app's own.
 
