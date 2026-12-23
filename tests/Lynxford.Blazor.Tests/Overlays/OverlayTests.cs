@@ -104,6 +104,17 @@ public sealed class OverlayTests : BunitContext
     }
 
     [Fact]
+    public async Task Another_filter_in_the_address_does_not_close_a_dialog()
+    {
+        var answer = page.InvokeAsync(() => Dialogs.ShowAsync<NameDialog>());
+
+        await page.InvokeAsync(() => Services.GetRequiredService<NavigationManager>().NavigateTo("?status=new"));
+
+        Assert.False(answer.IsCompleted);
+        Assert.NotNull(page.Find("[role=dialog]"));
+    }
+
+    [Fact]
     public async Task Without_a_host_a_dialog_says_what_is_missing()
     {
         await using var other = new BunitContext();

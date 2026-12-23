@@ -5,6 +5,7 @@ const seen = e => e.getClientRects().length > 0;
 const inside = box => [...box.querySelectorAll(focusable)].filter(e => seen(e) && e.tabIndex >= 0);
 
 const dialogs = [];
+const popups = [];
 
 export function openDialog(owner, layer) {
     const before = document.activeElement;
@@ -55,6 +56,11 @@ export function openPopup(owner, popup, anchorId, kind) {
     // In a list the focus stays in the input, so the option the arrows stand on is marked here and never sent to the server.
     let marked = null;
 
+    // A calendar opened from a field in this popup lies beside it in the page, and still belongs to it.
+    const holds = node => popup.contains(node) || popups.some(p => p !== me && popup.contains(p.anchor) && p.holds(node));
+    const beside = node => !holds(node) && !anchor.contains(node);
+    const me = { popup, anchor, holds, beside };
+
     const mark = item => {
         marked?.removeAttribute('data-marked');
         marked = item;
@@ -73,7 +79,10 @@ export function openPopup(owner, popup, anchorId, kind) {
     };
 
     const onKey = e => {
+        if (popups.at(-1) !== me) return;
         if (e.key === 'Escape') close();
+        // No items: the arrows are for what is inside, the days of a calendar.
+        else if (e.key.startsWith('Arrow') && items().length === 0) return;
         else if (e.key === 'ArrowDown') move(1);
         else if (e.key === 'ArrowUp') move(-1);
         else if (e.key === 'Enter' && kind === 'List' && marked?.isConnected) marked.click();
@@ -86,7 +95,12 @@ export function openPopup(owner, popup, anchorId, kind) {
         e.stopImmediatePropagation();
         if (e.key !== 'Tab') e.preventDefault();
     };
-    const onPress = e => { if (!popup.contains(e.target) && !anchor.contains(e.target)) close(); };
+    // One that stands in another popup goes away together with it.
+    const onPress = e => {
+        if (beside(e.target) && !popups.some(p => p.popup.contains(anchor) && p.beside(e.target))) close();
+    };
+    // A day or an option chosen with the mouse is as good as typed: the dialog under it must not close by a stray click.
+    const onChoice = () => { if (kind !== 'Menu') dialogOf(anchor)?.dispatchEvent(new Event('input')); };
 
     const place = () => {
         if (!popup.isConnected) return;
@@ -105,17 +119,20 @@ export function openPopup(owner, popup, anchorId, kind) {
     };
 
     // What was found changes the popup's size; the page may scroll under it.
+    popups.push(me);
     const sized = new ResizeObserver(place);
     sized.observe(popup);
     addEventListener('scroll', place, true);
     addEventListener('resize', place);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('pointerdown', onPress, true);
+    popup.addEventListener('click', onChoice);
     place();
     if (kind !== 'List') (popup.querySelector('[autofocus]') ?? inside(popup)[0] ?? popup).focus({ preventScroll: true });
 
     return {
         close() {
+            popups.splice(popups.indexOf(me), 1);
             sized.disconnect();
             removeEventListener('scroll', place, true);
             removeEventListener('resize', place);
@@ -126,6 +143,12 @@ export function openPopup(owner, popup, anchorId, kind) {
             if (loses(popup)) (anchor.matches(focusable) ? anchor : inside(anchor).at(-1))?.focus({ preventScroll: true });
         },
     };
+}
+
+// The dialog an element stands in, also when it stands in a popup opened from there.
+function dialogOf(element) {
+    const under = popups.find(p => p.popup.contains(element));
+    return under ? dialogOf(under.anchor) : element.closest('.lynx-dialog-layer');
 }
 
 // The focus is about to leave the page together with this dialog or popup, or has just left. Not when it already stands

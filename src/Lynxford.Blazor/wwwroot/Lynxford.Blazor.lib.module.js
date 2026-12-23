@@ -101,7 +101,8 @@ function mask(e) {
         if (digit) now += c;
         const last = done.length === parts.length - 1;
         if (now.length === part.length || !last && (!digit || now > (most[part[0]] ?? 9999))) {
-            done.push(now.padStart(part.length, '0'));
+            // Two digits of a year stay two: with zeros before them 26 would be the year 26.
+            done.push(part[0] === 'y' ? now : now.padStart(part.length, '0'));
             now = '';
         }
     }
