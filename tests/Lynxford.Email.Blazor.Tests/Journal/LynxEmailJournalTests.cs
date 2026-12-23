@@ -1,5 +1,7 @@
+using System.Globalization;
 using Bunit;
 using Lynxford.Blazor;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Email.Blazor.Tests;
 
@@ -84,6 +86,24 @@ public sealed class LynxEmailJournalTests : PageTest
         Denied.Add(EmailPermissions.Samples);
 
         Assert.Equal(2, Render<LynxEmailJournal>().FindComponents<LynxFilter<string>>().Single().Instance.Options.Count);
+    }
+
+    [Fact]
+    public void Its_times_are_written_in_the_language_of_the_components()
+    {
+        Services.GetRequiredService<LynxTexts>().Culture = CultureInfo.GetCultureInfo("uk-UA");
+        var email = Journal.Add(EmailStatus.Sent, tries: [null]);
+
+        Assert.Contains("10.01.2026 12:00:00", Render<EmailRoute>(p => p.Add(r => r.Email, email)).Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_the_names_of_the_letters_only_their_filter_is_missing()
+    {
+        Catalog.Broken = true;
+        Journal.Add(EmailStatus.Sent);
+
+        Assert.Contains("ann@example.com", Render<LynxEmailJournal>().Markup, StringComparison.Ordinal);
     }
 
     [Fact]

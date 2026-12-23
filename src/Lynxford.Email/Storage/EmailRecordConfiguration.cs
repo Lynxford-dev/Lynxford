@@ -8,8 +8,8 @@ internal sealed class EmailRecordConfiguration : IEntityTypeConfiguration<EmailR
     public void Configure(EntityTypeBuilder<EmailRecord> builder)
     {
         builder.ToTable("Emails", ModelBuilderExtensions.Schema);
-        builder.Property(e => e.To).HasMaxLength(320);
-        builder.Property(e => e.RedirectedTo).HasMaxLength(320);
+        builder.Property(e => e.To).HasMaxLength(EmailRecordText.LongestAddress);
+        builder.Property(e => e.RedirectedTo).HasMaxLength(EmailRecordText.LongestAddress);
         builder.Property(e => e.Letter).HasMaxLength(128);
         builder.Property(e => e.ProviderId).HasMaxLength(EmailRecordText.LongestProviderId);
         builder.Property(e => e.Report).HasMaxLength(EmailRecordText.Longest);

@@ -1,5 +1,6 @@
 @namespace Lynxford.Email.Blazor
 @inject LynxEmailTexts Texts
+@inject LynxTexts Common
 
 <section class="lynx-letter">
     <header class="lynx-letter__head">
@@ -30,6 +31,6 @@
     </div>
     @if (Letter.Size > GmailLimit)
     {
-        <LynxAlert Tone="LynxTone.Warning">@string.Format(CultureInfo.CurrentCulture, Texts.TooLarge, Letter.Size / 1024)</LynxAlert>
+        <LynxAlert Tone="LynxTone.Warning">@string.Format(Common.Culture, Texts.TooLarge, Letter.Size / 1024)</LynxAlert>
     }
 </section>

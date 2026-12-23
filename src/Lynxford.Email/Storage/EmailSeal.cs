@@ -19,11 +19,15 @@ internal sealed class EmailSeal(IDataProtectionProvider dataProtection)
     public EmailBody OpenBody(byte[] body) => JsonSerializer.Deserialize<EmailBody>(protector.Unprotect(body))!;
 
     // For the journal: letters sealed with lost keys still show who got them and when.
-    public string? TryOpen(byte[] text)
+    public string? TryOpen(byte[] text) => Try(() => Open(text));
+
+    public EmailBody? TryOpenBody(byte[] body) => Try(() => OpenBody(body));
+
+    private static T? Try<T>(Func<T> open) where T : class
     {
         try
         {
-            return Open(text);
+            return open();
         }
         catch (CryptographicException)
         {

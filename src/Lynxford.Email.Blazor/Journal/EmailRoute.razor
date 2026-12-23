@@ -1,5 +1,6 @@
 @namespace Lynxford.Email.Blazor
 @inject LynxEmailTexts Texts
+@inject LynxTexts Common
 
 <aside class="lynx-route">
     <LynxEmailStatus Status="Email.Summary.Status" />
@@ -17,7 +18,7 @@
     <div class="lynx-route__facts">
         @if (Email.RedirectedTo is not null)
         {
-            <p>@string.Format(CultureInfo.CurrentCulture, Texts.Redirected, Email.RedirectedTo)</p>
+            <p>@string.Format(Common.Culture, Texts.Redirected, Email.RedirectedTo)</p>
         }
         @if (Email.RepeatOf is not null)
         {
@@ -25,7 +26,7 @@
         }
         @if (Email.ExpiresAt is { } end)
         {
-            <p>@string.Format(CultureInfo.CurrentCulture, Texts.ValidUntil, Texts.Local(end).ToString("G", CultureInfo.CurrentCulture))</p>
+            <p>@string.Format(Common.Culture, Texts.ValidUntil, Texts.Local(end).ToString("G", Common.Culture))</p>
         }
         @if (!string.IsNullOrEmpty(Email.ProviderId))
         {

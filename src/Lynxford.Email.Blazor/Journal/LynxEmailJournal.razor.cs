@@ -1,5 +1,4 @@
 using Lynxford.Blazor;
-using Mediator;
 using Microsoft.AspNetCore.Components;
 
 namespace Lynxford.Email.Blazor;
@@ -16,7 +15,7 @@ public sealed partial class LynxEmailJournal : ComponentBase
     private IReadOnlyList<EmailStatus> statuses = [];
     private IReadOnlyList<LynxOption<string>> letterOptions = [];
 
-    [Inject] private ISender Sender { get; set; } = default!;
+    [Inject] private SafeSender Sender { get; set; } = default!;
 
     private IReadOnlyList<LynxOption<EmailStatus>> StatusOptions => [.. Enum.GetValues<EmailStatus>().Select(s => new LynxOption<EmailStatus>(s, Texts.Of(s)))];
 
@@ -24,8 +23,8 @@ public sealed partial class LynxEmailJournal : ComponentBase
     protected override async Task OnInitializedAsync()
     {
         // Without them only the filter is missing; the table itself says why when the caller may not look.
-        var found = await Sender.Send(new ListJournalLetters());
-        if (found.IsSuccess) letterOptions = [.. found.Value.Select(l => new LynxOption<string>(l.Key, l.Name))];
+        var found = await Sender.SendAsync(new ListJournalLetters());
+        if (found is Result<IReadOnlyList<LetterInfo>> { IsSuccess: true } known) letterOptions = [.. known.Value.Select(l => new LynxOption<string>(l.Key, l.Name))];
     }
 
     private async Task OpenAsync(EmailSummary email)

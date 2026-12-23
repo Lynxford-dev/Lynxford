@@ -2,10 +2,13 @@ using Hangfire;
 using Hangfire.Common;
 using Lynxford.Data;
 using Lynxford.Email.Tests.Model;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Lynxford.Email.Tests.Setup;
 
@@ -57,13 +60,30 @@ public class StartupTests
         Assert.Contains("From", await RefusalAsync<ShopDbContext>(
             (sp, o) => o.UseDomainEvents(sp), withTransport: true, settings: new() { From = from }), StringComparison.Ordinal);
 
+    [Theory]
+    [InlineData("Production", false, 1)]
+    [InlineData("Production", true, 0)]
+    [InlineData("Development", false, 0)]
+    public async Task In_production_it_warns_when_the_keys_of_the_letters_have_no_place_of_their_own(string environment, bool kept, int warnings)
+    {
+        using var logs = new WarningCounter();
+        await StartAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true, environment, new() { AllowRealAddresses = true }, s =>
+        {
+            s.AddLogging(l => l.AddProvider(logs));
+            if (kept) s.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.GetTempPath()));
+        });
+
+        Assert.Equal(warnings, logs.Count);
+    }
+
     private static async Task<string> RefusalAsync<TContext>(
         Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport, string environment = "Production", TestSettings? settings = null)
         where TContext : DbContext =>
         (await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync<TContext>(context, withTransport, environment, settings))).Message;
 
     private static async Task<RecurringJobs> StartAsync<TContext>(
-        Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport, string environment = "Production", TestSettings? settings = null)
+        Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport, string environment = "Production", TestSettings? settings = null,
+        Action<IServiceCollection>? more = null)
         where TContext : DbContext
     {
         var jobs = new RecurringJobs();
@@ -75,10 +95,28 @@ public class StartupTests
             .AddDbContextFactory<TContext>((sp, o) => context(sp, o.UseSqlServer("Server=nowhere")), ServiceLifetime.Scoped)
             .AddSingleton<IEmailSettings>(settings ?? new())
             .AddLynxfordEmail<TContext>(_ => { }, typeof(Receipt).Assembly);
+        more?.Invoke(services);
         if (withTransport) services.AddSingleton<IEmailTransport, FakeTransport>();
         await using var app = services.BuildServiceProvider(validateScopes: true);
         await app.GetServices<IHostedService>().OfType<EmailStartup>().Single().StartAsync(CancellationToken.None);
         return jobs;
+    }
+
+    private sealed class WarningCounter : ILoggerProvider, ILogger
+    {
+        public int Count { get; private set; }
+
+        public ILogger CreateLogger(string categoryName) => categoryName == typeof(EmailStartup).FullName ? this : NullLogger.Instance;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Warning;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Count++;
+
+        public void Dispose()
+        {
+        }
     }
 
     private sealed class RecurringJobs : IRecurringJobManager

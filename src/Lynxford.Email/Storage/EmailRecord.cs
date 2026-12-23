@@ -28,6 +28,9 @@ internal sealed class EmailRecord : Entity<Guid>
     // Queued: when to try next. While an attempt runs it is moved ahead, so nobody else takes the letter.
     public required DateTime NextAttemptAt { get; set; }
 
+    // When the upkeep last gave it a new job, because the first one seemed to be lost.
+    public DateTime? FoundAt { get; set; }
+
     public DateTime? SentAt { get; set; }
 
     public string? ProviderId { get; set; }

@@ -125,6 +125,22 @@ public class DeliveryTests
     }
 
     [Fact]
+    public async Task A_queue_that_is_late_does_not_get_the_same_letter_every_minute()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await app.SendAsync("olena@example.com", Receipt.Samples[0]);
+
+        for (var i = 0; i < 15; i++)
+        {
+            app.Time.Now = app.Time.Now.AddMinutes(1);
+            await app.DoAsync<EmailUpkeep>(u => u.FindForgottenAsync(CancellationToken.None));
+        }
+
+        // Its own job, one after two minutes and one ten minutes later.
+        Assert.Equal(3, app.Jobs.Queue.Count);
+    }
+
+    [Fact]
     public async Task A_long_id_from_the_service_does_not_send_the_letter_again()
     {
         await using var app = await TestApp.CreateAsync();

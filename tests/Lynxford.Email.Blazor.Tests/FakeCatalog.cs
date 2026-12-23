@@ -4,7 +4,9 @@ internal sealed class FakeCatalog : ILetterCatalog
 {
     public List<(string Key, int Sample, string Address)> Sent { get; } = [];
 
-    public IReadOnlyList<LetterInfo> Letters { get; } =
+    public bool Broken { get; set; }
+
+    public IReadOnlyList<LetterInfo> Letters => Broken ? throw new InvalidOperationException("The catalog is broken") :
         [new("Welcome", "Welcome", "After signing up", "Account", 1, false), new("Bill", "The bill", null, null, 2, true)];
 
     public Task<Result<RenderedLetter>> RenderSampleAsync(string key, int sample = 0, CancellationToken ct = default) =>

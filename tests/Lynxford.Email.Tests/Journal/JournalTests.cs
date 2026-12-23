@@ -60,6 +60,29 @@ public class JournalTests
     }
 
     [Fact]
+    public async Task A_letter_sent_again_keeps_its_pictures_as_long_as_itself()
+    {
+        await using var app = await TestApp.CreateAsync(o => o.KeepFor = TimeSpan.FromDays(90));
+        var id = (await app.SendAsync("olena@example.com", Receipt.Samples[0])).Value;
+        await app.RunJobsAsync();
+        app.Time.Now = app.Time.Now.AddDays(80);
+        var again = (await AgainAsync(app, id)).Value;
+        await app.RunJobsAsync();
+
+        app.Time.Now = app.Time.Now.AddDays(20);
+        await app.DoAsync<EmailUpkeep>(u => u.DeleteOldAsync(CancellationToken.None));
+        Assert.Single((await app.ReadAsync(again)).Content!.Pictures);
+
+        app.Time.Now = app.Time.Now.AddDays(80);
+        await app.DoAsync<EmailUpkeep>(u => u.DeleteOldAsync(CancellationToken.None));
+        Assert.Equal(0, await app.AskAsync<EmailDatabase, int>(async database =>
+        {
+            await using var db = await database.OpenAsync(CancellationToken.None);
+            return await db.Set<EmailRecord>().CountAsync() + await db.Set<EmailPicture>().CountAsync();
+        }));
+    }
+
+    [Fact]
     public async Task A_dead_code_is_not_sent_again()
     {
         await using var app = await TestApp.CreateAsync();

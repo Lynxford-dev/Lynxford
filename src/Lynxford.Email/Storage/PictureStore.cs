@@ -14,13 +14,12 @@ internal sealed partial class PictureStore(EmailDatabase database, TimeProvider 
         var now = time.GetUtcNow().UtcDateTime;
         await using var db = await database.OpenAsync(ct);
         var ids = pictures.Select(p => p.Id).ToList();
-        var stored = await db.Set<EmailPicture>().Where(p => ids.Contains(p.Id)).Select(p => new { p.Id, p.UsedAt }).ToListAsync(ct);
+        // First marked, then looked for: one that the clean-up took a moment before is stored again. Once a day is enough.
+        await db.Set<EmailPicture>().Where(p => ids.Contains(p.Id) && p.UsedAt < now.AddDays(-1))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.UsedAt, now), ct);
+        var stored = await db.Set<EmailPicture>().Where(p => ids.Contains(p.Id)).Select(p => p.Id).ToListAsync(ct);
 
-        // Once a day is enough to know that a picture is still in use.
-        if (stored.Exists(p => p.UsedAt < now.AddDays(-1)))
-            await db.Set<EmailPicture>().Where(p => ids.Contains(p.Id)).ExecuteUpdateAsync(s => s.SetProperty(p => p.UsedAt, now), ct);
-
-        foreach (var picture in pictures.Where(p => !stored.Exists(s => s.Id == p.Id)))
+        foreach (var picture in pictures.Where(p => !stored.Contains(p.Id)))
         {
             var added = db.Add(new EmailPicture { Id = picture.Id, Content = picture.Content.ToArray(), ContentType = picture.ContentType, UsedAt = now });
             var saved = await db.SaveAsync(ct);

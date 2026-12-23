@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Lynxford.Email;
 
 internal sealed class EmailJournal(
-    EmailDatabase database, LetterRegistry registry, EmailSeal seal, EmailAddresses addresses, TimeProvider time)
+    EmailDatabase database, LetterRegistry registry, PictureStore pictures, EmailSeal seal, EmailAddresses addresses, TimeProvider time)
     : IEmailJournal
 {
     private static readonly Failure NoLetter = Failure.NotFound("There is no such letter in the journal.");
@@ -65,6 +65,9 @@ internal sealed class EmailJournal(
             return Failure.Business("What this letter says is no longer true: its link or code has expired.", EmailFailureCodes.Expired);
         if (!email.KeepContent)
             return Failure.Business("What was written in this letter is not kept, so it cannot be sent again.", EmailFailureCodes.NotKept);
+
+        // Its pictures live as long as the new line does, not as the first one.
+        if (seal.TryOpenBody(email.Body) is { } body) await pictures.KeepAsync(await PictureStore.FindAsync(db, body.Html, ct), ct);
 
         var again = new EmailRecord
         {

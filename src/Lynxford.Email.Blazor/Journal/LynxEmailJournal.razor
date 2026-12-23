@@ -1,5 +1,6 @@
 @namespace Lynxford.Email.Blazor
 @inject LynxEmailTexts Texts
+@inject LynxTexts Common
 @inject LynxDialogs Dialogs
 
 <div class="lynx-journal">
@@ -33,6 +34,6 @@
             <LynxColumn Title="@Texts.Attempts" Value="e => e.Attempts" End Width="7rem" />
             <LynxColumn Title="@Texts.When" Value="e => Texts.Local(e.QueuedAt)" Format="g" End Width="11rem" />
         </ChildContent>
-        <Footer>@string.Format(CultureInfo.CurrentCulture, Texts.Found, context)</Footer>
+        <Footer>@string.Format(Common.Culture, Texts.Found, context)</Footer>
     </LynxTable>
 </div>

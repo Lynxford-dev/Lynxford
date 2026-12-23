@@ -61,6 +61,14 @@ public class SendingTests
     }
 
     [Fact]
+    public async Task An_address_longer_than_any_mailbox_is_refused()
+    {
+        await using var app = await TestApp.CreateAsync();
+
+        Assert.Equal(FailureKind.Validation, (await app.SendAsync($"{new string('a', 320)}@example.com", Receipt.Samples[0])).Failure!.Kind);
+    }
+
+    [Fact]
     public async Task The_same_letter_is_not_repeated_within_its_cooldown()
     {
         await using var app = await TestApp.CreateAsync();

@@ -34,7 +34,7 @@ internal sealed class LetterSender(
     {
         ArgumentNullException.ThrowIfNull(letter);
         // The address alone, without a name: "Olena <olena@example.com>" is not one.
-        if (!MailAddress.TryCreate(address, out var parsed) || parsed.Address != address.Trim())
+        if (!MailAddress.TryCreate(address, out var parsed) || parsed.Address != address.Trim() || parsed.Address.Length > EmailRecordText.LongestAddress)
             return Failure.Validation("This is not an email address.", nameof(address));
         address = parsed.Address;
 

@@ -1,14 +1,18 @@
 using Hangfire;
 using Lynxford.Data;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Lynxford.Email;
 
 // Checks at startup what would otherwise lose letters without a word, and sets up the recurring jobs.
-internal sealed class EmailStartup(
-    IServiceScopeFactory scopes, IRecurringJobManager jobs, IHostEnvironment environment) : IHostedService
+internal sealed partial class EmailStartup(
+    IServiceScopeFactory scopes, IRecurringJobManager jobs, IHostEnvironment environment,
+    IOptions<KeyManagementOptions> keys, ILogger<EmailStartup> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -25,6 +29,9 @@ internal sealed class EmailStartup(
         if (scope.ServiceProvider.GetService<IEmailTransport>() is null)
             throw new InvalidOperationException($"Nothing sends the letters: register an {nameof(IEmailTransport)}.");
 
+        // Only a warning: on one server with a lasting profile the default place is good enough.
+        if (environment.IsProduction() && keys.Value.XmlRepository is null) LogKeys(logger);
+
         await using var db = await scope.ServiceProvider.GetRequiredService<EmailDatabase>().OpenAsync(cancellationToken);
         if (db.Model.FindEntityType(typeof(EmailRecord)) is null)
             throw new InvalidOperationException($"{db.GetType().Name} has no tables for letters: call ApplyLynxfordEmail() in OnModelCreating.");
@@ -39,4 +46,8 @@ internal sealed class EmailStartup(
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    [LoggerMessage(LogLevel.Warning, "The letters are sealed with Data Protection keys, and nothing says where those are kept. In a container, or on " +
+        "several servers, the letters in the queue and in the journal can then not be opened: call AddDataProtection().PersistKeysTo…().")]
+    private static partial void LogKeys(ILogger logger);
 }

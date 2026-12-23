@@ -1,4 +1,3 @@
-using System.Globalization;
 using Lynxford.Blazor;
 using Microsoft.AspNetCore.Components;
 
@@ -19,7 +18,7 @@ public sealed partial class EmailRoute : ComponentBase
             var (at, error) = Email.Tries[i];
             yield return error is null
                 ? new(Texts.RouteSent, Time(at), null, LynxTone.Success)
-                : new(string.Format(CultureInfo.CurrentCulture, Texts.RouteFailed, i + 1), Time(at), error, LynxTone.Danger);
+                : new(string.Format(Common.Culture, Texts.RouteFailed, i + 1), Time(at), error, LynxTone.Danger);
         }
         if (summary.NextAttemptAt is { } next)
             yield return new(Texts.RouteNext, Time(next), null, LynxTone.Info, Ahead: true);
@@ -27,7 +26,7 @@ public sealed partial class EmailRoute : ComponentBase
             yield return new(Texts.Of(summary.Status), null, Email.Tries.Any(t => t.Error is null) ? summary.Problem : null, Tones.Of(summary.Status));
     }
 
-    private string Time(DateTime utc) => Texts.Local(utc).ToString("G", CultureInfo.CurrentCulture);
+    private string Time(DateTime utc) => Texts.Local(utc).ToString("G", Common.Culture);
 
     private sealed record Stop(string Title, string? Time, string? Problem, LynxTone Tone, bool Ahead = false);
 }
