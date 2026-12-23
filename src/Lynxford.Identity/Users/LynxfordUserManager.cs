@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -38,15 +39,22 @@ internal sealed class LynxfordUserManager<TUser>(
 
         var before = autoSave.GetValue(Store);
         var stamp = user.ConcurrencyStamp;
+        var entry = db.Entry(user);
+        var (values, state) = (entry.CurrentValues.Clone(), entry.State);
+        var changedByApp = db.ChangeTracker.Entries().Where(e => e.State != EntityState.Unchanged).Select(e => e.Entity)
+            .ToHashSet(ReferenceEqualityComparer.Instance);
+        var deleted = false;
         autoSave.SetValue(Store, false);
         try
         {
             var result = await AnonymizeAsync(user);
             if (!result.Succeeded)
                 return result;
+            await RemoveTokensAsync(db, user.Id);
             // Every step gave the user a new stamp; the save must look for the one the row still has.
             db.Entry(user).Property(u => u.ConcurrencyStamp).OriginalValue = stamp;
             await db.SaveChangesAsync(CancellationToken);
+            deleted = true;
             return result;
         }
         catch (DbUpdateConcurrencyException)
@@ -56,7 +64,33 @@ internal sealed class LynxfordUserManager<TUser>(
         finally
         {
             autoSave.SetValue(Store, before);
+            if (!deleted) TakeBack(db, entry, values, state, changedByApp);
         }
+    }
+
+    // The context lives on after a deletion that failed, and its next save must not finish it. What the app had changed stays.
+    private static void TakeBack(DbContext db, EntityEntry<TUser> user, PropertyValues values, EntityState state, HashSet<object> changedByApp)
+    {
+        foreach (var entry in db.ChangeTracker.Entries().Where(e => e.Entity != user.Entity && !changedByApp.Contains(e.Entity)).ToList())
+        {
+            if (entry.State == EntityState.Modified) entry.CurrentValues.SetValues(entry.OriginalValues);
+            entry.State = entry.State == EntityState.Added ? EntityState.Detached : EntityState.Unchanged;
+        }
+
+        user.CurrentValues.SetValues(values);
+        foreach (var property in user.Properties.Where(p => !p.Metadata.IsPrimaryKey()))
+            property.IsModified = !Equals(property.CurrentValue, property.OriginalValue);
+        if (state == EntityState.Detached) user.State = state;
+    }
+
+    // What an external account gave the app (a refresh token opens that account). Identity can remove only a token it is given the
+    // name of, and the app may have a token class of its own.
+    private async Task RemoveTokensAsync(DbContext db, Guid userId)
+    {
+        var type = db.Model.GetEntityTypes().Select(t => t.ClrType).FirstOrDefault(typeof(IdentityUserToken<Guid>).IsAssignableFrom);
+        if (type is null) return;
+        var tokens = (IQueryable<IdentityUserToken<Guid>>)typeof(DbContext).GetMethod(nameof(DbContext.Set), [])!.MakeGenericMethod(type).Invoke(db, null)!;
+        db.RemoveRange(await tokens.Where(t => t.UserId == userId).ToListAsync(CancellationToken));
     }
 
     private async Task<IdentityResult> AnonymizeAsync(TUser user)

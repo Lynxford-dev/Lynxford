@@ -28,7 +28,8 @@ var deleted = await users.DeleteAsync(user);   // the user and the memberships, 
 
 - `AutoSaveChanges` and `Context` are reached by reflection: the EF store is generic over nine of the app's types. A store that is not
   EF's keeps saving step by step.
-- After a failure the context still holds the unsaved changes: end the operation, do not save again.
+- After a failure the user and what hangs off them are put back in the context, so a later save there does not finish the deletion.
+  The app's own changes stay in it.
 
 ## Sources
 

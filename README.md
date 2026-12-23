@@ -296,7 +296,7 @@ await signIn.SignOutEverywhereAsync();                                // every s
 ```
 
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
-`deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims and passkeys go, open sessions end, and
+`deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims, tokens and passkeys go, open sessions end, and
 `DeletedAt` is set. The row stays, so `CreatedBy` and the history still point somewhere, and the email and the Google
 account are free to sign up with again. It is one save, together with what the app changed in the same context. The app clears its own fields by overriding `Anonymize`:
 

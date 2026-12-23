@@ -149,6 +149,75 @@ public class DeletingTests
         Assert.Equal("ConcurrencyFailure", Assert.Single(result.Errors).Code);
     }
 
+    [Fact]
+    public async Task After_a_refused_deletion_the_next_save_deletes_nothing()
+    {
+        await using var app = await TestApp.CreateAsync(configure: s => s.AddScoped<IUserValidator<TestUser>, KeepsUsers>());
+        await using var scope = app.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        var db = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+        var user = await AddFullUserAsync(users);
+        user.FirstName = "Olha";
+        db.Roles.Add(new IdentityRole<Guid>("AppsOwnRow") { Id = Guid.NewGuid() });
+
+        Assert.False((await users.DeleteAsync(user)).Succeeded);
+        await db.SaveChangesAsync();
+
+        // What the app itself had changed is saved, and nothing of the deletion.
+        Assert.True(await db.Roles.AsNoTracking().AnyAsync(r => r.Name == "AppsOwnRow"));
+        await AssertWholeAsync(app, user.Id, "Olha");
+    }
+
+    [Fact]
+    public async Task After_a_deletion_whose_save_failed_the_next_save_deletes_nothing()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await using var scope = app.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        var db = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+        var user = await AddFullUserAsync(users);
+        var taken = db.Roles.Add(new IdentityRole<Guid>("Copy") { Id = Guid.NewGuid(), NormalizedName = "ADMIN" });
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => users.DeleteAsync(user));
+
+        taken.State = EntityState.Detached;
+        await db.SaveChangesAsync();
+
+        await AssertWholeAsync(app, user.Id, "Olena");
+    }
+
+    [Fact]
+    public async Task The_tokens_of_an_external_account_go_with_the_user()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await using var scope = app.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        var user = await AddFullUserAsync(users);
+        await users.SetAuthenticationTokenAsync(user, "Google", "refresh_token", "secret");
+
+        Assert.True((await users.DeleteAsync(user)).Succeeded);
+
+        Assert.Null(await users.GetAuthenticationTokenAsync(user, "Google", "refresh_token"));
+    }
+
+    private static async Task AssertWholeAsync(IServiceProvider app, Guid id, string firstName)
+    {
+        await using var scope = app.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        var kept = (await users.FindByIdAsync(id.ToString()))!;
+        Assert.Equal(("olena@example.com", firstName, null), (kept.Email, kept.FirstName, kept.DeletedAt));
+        Assert.True(await users.CheckPasswordAsync(kept, TestApp.Password));
+        Assert.Single(await users.GetLoginsAsync(kept));
+        Assert.Single(await users.GetRolesAsync(kept));
+        Assert.Single(await users.GetClaimsAsync(kept));
+    }
+
+    private sealed class KeepsUsers : IUserValidator<TestUser>
+    {
+        public Task<IdentityResult> ValidateAsync(UserManager<TestUser> manager, TestUser user) => Task.FromResult(user.DeletedAt is null
+            ? IdentityResult.Success
+            : IdentityResult.Failed(new IdentityError { Code = "HasOrders" }));
+    }
+
     private static async Task<TestUser> AddFullUserAsync(UserManager<TestUser> users)
     {
         var user = new TestUser
