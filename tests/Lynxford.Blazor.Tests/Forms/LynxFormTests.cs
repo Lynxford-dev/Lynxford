@@ -9,6 +9,7 @@ public sealed class LynxFormTests : BunitContext
 {
     private const string Module = "./_content/Lynxford.Blazor/Forms/LynxForm.razor.js";
     private readonly NoteServer server = new();
+    private readonly RenameServer rename = new();
     private readonly BunitJSModuleInterop js;
 
     public LynxFormTests()
@@ -22,6 +23,7 @@ public sealed class LynxFormTests : BunitContext
         Services.AddOperationValidators(typeof(SaveNote).Assembly);
         Services.AddLynxfordBlazor(t => t.CheckFields = "Please check:");
         Services.AddSingleton(server);
+        Services.AddSingleton(rename);
         js = JSInterop.SetupModule(Module);
         js.SetupVoid("show", _ => true).SetVoidResult();
         FirstFieldIs(null);
@@ -282,6 +284,31 @@ public sealed class LynxFormTests : BunitContext
         await ChooseAsync(page, "Email");
 
         await page.WaitForAssertionAsync(() => Assert.Equal(Input(page, "Email").Id, ShownField()));
+    }
+
+    [Fact]
+    public async Task A_field_bound_to_the_operation_itself_shows_its_error()
+    {
+        var page = Render<RenameNoteForm>();
+
+        await page.Find("form").SubmitAsync();
+
+        Assert.Equal("true", page.Find("input").GetAttribute("aria-invalid"));
+        Assert.Contains("Title is missing", page.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Typing_while_a_copy_of_the_operation_is_saved_does_not_change_what_is_saved()
+    {
+        var page = Render<RenameNoteForm>();
+        await page.Find("input").ChangeAsync(new ChangeEventArgs { Value = "Checked" });
+
+        var save = page.Find("form").SubmitAsync();
+        await page.Find("input").ChangeAsync(new ChangeEventArgs { Value = "Typed later" });
+        rename.Release.Release();
+        await save;
+
+        Assert.Equal("Checked", rename.Saved);
     }
 
     [Fact]

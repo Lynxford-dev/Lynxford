@@ -91,7 +91,7 @@ private Failure? failure;
 
 private async Task SaveAsync()
 {
-    var result = await Clients.SaveAsync(form.ToInput());
+    var result = await Sender.Send(command);
     failure = result.Failure;
     if (result.IsSuccess) Close();
 }

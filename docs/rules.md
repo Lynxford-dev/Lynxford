@@ -74,6 +74,8 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | Rule | Source | Checked by |
 |---|---|---|
 | A form's rules are its operation's validator, never a second set in the page | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review |
+| A form binds to the operation it sends; the page has a form class of its own only when the screen differs from the operation | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review |
+| A field that does not apply is cleared by the operation, not by the page | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review |
 | A submit button is never disabled for an empty field | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | type (`LynxSubmit` does not do it) |
 | Components work in Chrome 109: no Popover API, new CSS only with a fallback | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review, in that browser |
 

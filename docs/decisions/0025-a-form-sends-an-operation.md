@@ -13,19 +13,27 @@ are not filled in" without saying which; a save button that stays grey until the
 ## Decision
 
 ```razor
-<LynxForm Operation="Build" OnSaved="Close" Reload="ReloadAsync" Reset="FillFromRecord">
-    <LynxTextField @bind-Value="form.Title" Label="Title" Required />
-    <ReaderPicker Selected="form.Readers" /> <LynxFieldError For="ReaderIds" Label="Readers" />
+<LynxForm Operation="() => command with { }" OnSaved="Close">
+    <LynxTextField @bind-Value="command.Title" Label="Title" Required />
+    <ReaderPicker Selected="command.ReaderIds" /> <LynxFieldError For="ReaderIds" Label="Readers" />
     <LynxFormErrors />
     <LynxSubmit>Save</LynxSubmit>
 </LynxForm>
 ```
 
-- **The form takes a function that builds the operation**, not a model. The page keeps its own mutable form class; the
-  operation stays an immutable record, and one dialog may build different operations.
+- **The user fills in the operation itself.** An operation behind a form is a record whose fields are properties with `set`
+  and a sensible default; ids, the row version and whatever else the page supplies stay `init`. The fields bind straight to
+  it, and nothing is copied from a form class into an input record into an operation. An operation no form fills
+  (`DeleteNote(Guid NoteId)`) stays a positional record.
+- **The form takes a function that returns the operation**, and the page returns a copy (`command with { }`): the user can
+  type while the save is running, and what was checked must be what is saved.
+- **A form class of the page's own only when the screen differs from the operation**: one dialog sends several operations, or
+  a number is typed as text. A form class with the operation's own fields is a second copy to keep in step.
+- **What does not apply is cleared by the operation**, not by the page: the tax group of a client who changed the tax system
+  is still in the hidden field, and the handler drops it.
 - **The operation's validator is the only set of rules.** `RequestValidator` runs it while the user types, without the data
   rules, which read the database; the pipeline runs both on the real send.
-- **A field is matched by the end of its path**: `form.Title` on the page is `Input.Title` in the operation. The longest
+- **A field is matched by the end of its path**: `form.Title` on the page can be `Input.Title` in the operation. The longest
   match wins, and `For` settles the rest. An error nobody owns, or two fields own equally, is shown by `LynxFormErrors`:
   an error may land lower than it should, but it is never lost.
 - **An error shows after its field was changed, or after a save was tried**, never on a form just opened.
@@ -39,9 +47,12 @@ are not filled in" without saying which; a save button that stays grey until the
 
 ## Rejected
 
-- **`EditForm` with `EditContext`.** It is built around one mutable model and field identifiers of that model; an operation is
-  a record with other paths, so every error would have to be translated back. *Wins when* the page binds straight to the object
-  it sends.
+- **An immutable operation and a form class mapped into it.** This was the first version of this record. In a real app nearly
+  every dialog then had a class of its own, some equal to a DTO field by field, and mapping code that also held business
+  rules. *Wins when* the screen really differs from the operation.
+- **`EditForm` with `EditContext`.** It knows a field as an object and a property name, while a failure names a path, so every
+  error would have to be translated back; and a dialog that sends one of several operations has no single model. *Wins when*
+  the inputs are the framework's own `InputBase` ones.
 - **`For="o => o.Input.Title"` on every field.** Checked by the compiler, but it repeats what `@bind-Value` says, and a dialog
   that builds two operations has no single `o`. *Wins when* names on the page and in operations rarely agree.
 - **A disabled button until the form is valid.** It does not say what is missing, and it swallows the click of someone who has
@@ -52,6 +63,9 @@ are not filled in" without saying which; a save button that stays grey until the
 ## Consequences
 
 - `Operation` runs on every check, so it only builds; it must not throw on a half-filled form.
+- A field that can be empty on the screen is nullable in the operation (`string? Name`, `decimal? Price`), although the
+  validator guarantees a value by the time the handler runs: the handler writes `Name!`.
+- `with { }` copies one level: a list inside the operation is shared with the copy.
 - Two fields whose names end alike (`owner.Name`, and an error on `Client.Name`) can be confused when only one of them is on
   the page: name the property with `For`.
 - A closed `LynxFormSection` stays in the page, hidden, so its fields cost a render: no heavy tables inside.

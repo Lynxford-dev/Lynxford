@@ -119,7 +119,7 @@ internal sealed class ClientsInstaller : IServiceInstaller
 A component injects `ISender` and nothing else from the application:
 
 ```csharp
-var result = await Sender.Send(form.ToCreateRequest(CompanyId));
+var result = await Sender.Send(new DeleteClient(client.Id));
 ```
 
 ## A write operation
@@ -127,10 +127,15 @@ var result = await Sender.Send(form.ToCreateRequest(CompanyId));
 One file, top to bottom in the order the pipeline runs it.
 
 ```csharp
-public sealed record CreateClientRequest(Guid CompanyId, string Name, string Code, …)
-    : IOperation<Result<Guid>>, ICompanyScoped
+public sealed record CreateClientRequest : IOperation<Result<Guid>>, ICompanyScoped
 {
     public static string Permission => Permissions.Clients.Create;
+
+    public required Guid CompanyId { get; init; }      // the page supplies it
+    public string? Name { get; set; }                  // the user fills it in: the form binds to it
+    public TaxSystem TaxSystem { get; set; } = TaxSystem.Simplified;
+    public TaxGroup? TaxGroup { get; set; }
+    …
 
     // 1. The request on its own: every broken field at once, no queries.
     internal sealed class Validator : AbstractValidator<CreateClientRequest>
@@ -166,9 +171,19 @@ public sealed record CreateClientRequest(Guid CompanyId, string Name, string Cod
     }
 
     // Assignments only: no queries, no rules.
-    internal Client ToClient() => new() { CompanyId = CompanyId, Name = Name.Trim(), … };
+    internal Client ToClient() => new()
+    {
+        CompanyId = CompanyId,
+        Name = Name!.Trim(),
+        TaxGroup = TaxSystem == TaxSystem.Simplified ? TaxGroup : null,   // the page may still hold a hidden choice
+        …
+    };
 }
 ```
+
+An operation a form fills has properties with `set` and defaults, so nobody passes a row of `false, false, null`. One no form
+fills stays short: `public sealed record DeleteClient(Guid ClientId) : IOperation<Result>`
+([0025](decisions/0025-a-form-sends-an-operation.md)).
 
 `internal`: the UI sees the request's fields, never the entity, and cannot call the handler past the pipeline.
 
@@ -261,10 +276,10 @@ app's own texts. The rules are the operation's validator, nothing is written twi
 
 ```razor
 <LynxForm Operation="Build" OnSaved="Close" Reload="ReloadAsync" Reset="FillFromRecord">
-    <LynxTextField @bind-Value="form.Title" Label="Title" Required maxlength="200" />
-    <LynxTextField @bind-Value="form.Text" Label="Text" Lines="5" />
+    <LynxTextField @bind-Value="command.Title" Label="Title" Required maxlength="200" />
+    <LynxTextField @bind-Value="command.Text" Label="Text" Lines="5" />
 
-    <ReaderPicker Selected="form.Readers" />
+    <ReaderPicker Selected="command.ReaderIds" />
     <LynxFieldError For="ReaderIds" Label="Readers" />
 
     <LynxFormErrors />
@@ -272,17 +287,22 @@ app's own texts. The rules are the operation's validator, nothing is written twi
 </LynxForm>
 
 @code {
-    private IMessage Build() => new UpdateNote(note.Id, note.RowVersion, new NoteInput(form.Title, form.Text, form.Readers));
+    private UpdateNote command = default!;   // filled in OnInitialized: UpdateNote.From(note)
 
-    // After a conflict: the fresh record and its row version. What the user typed stays in `form`…
+    // A copy, so typing during the save changes nothing; the version is the record's, which a conflict reloads.
+    private IMessage Build() => command with { RowVersion = note.RowVersion };
+
+    // After a conflict: the fresh record and its row version. What the user typed stays in `command`…
     private async Task ReloadAsync() => note = (await Sender.Send(new GetNote(note.Id))).Value ?? note;
 
     // …unless they choose the saved version.
-    private void FillFromRecord() => form = NoteForm.From(note);
+    private void FillFromRecord() => command = UpdateNote.From(note);
 }
 ```
 
 - `Build` runs on every check: it only builds, and must not throw while a field is still empty.
+- The fields bind to the operation itself. A form class of the page's own is for a screen that differs from it: a dialog that
+  sends one of several operations, a number typed as text.
 - A field finds its errors by its name: `form.Title` gets those of `Input.Title`. When the names differ, say `For="Subject"`.
 - `LynxFormSection` around a tab or a folded block lets the form open it when the wrong field is inside:
   `<LynxFormSection Visible="tab == 2" OnReveal="() => tab = 2">`.
