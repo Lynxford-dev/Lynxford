@@ -1,0 +1,43 @@
+@namespace Lynxford.Email.Blazor
+@inject LynxEmailTexts Texts
+@inject LynxActions Actions
+
+<LynxLoad T="IReadOnlyList<LetterInfo>" Operation="new ListLetters()" OnLoaded="ShowFirst" Class="lynx-gallery-load" Context="letters">
+    <div class="lynx-gallery">
+        <nav class="lynx-gallery__list">
+            @foreach (var group in letters.GroupBy(l => l.Group))
+            {
+                <h3 class="lynx-gallery__group">@(group.Key ?? Texts.Other)</h3>
+                @foreach (var letter in group)
+                {
+                    <button type="button" class="lynx-gallery__item" aria-current="@(letter == current ? "true" : null)" @onclick="() => Show(letter)">
+                        <span>@letter.Name</span>
+                        @if (letter.Description is not null)
+                        {
+                            <small>@letter.Description</small>
+                        }
+                    </button>
+                }
+            }
+        </nav>
+        @if (current is not null)
+        {
+            <div class="lynx-gallery__view">
+                <div class="lynx-gallery__bar">
+                    @if (current.Samples > 1)
+                    {
+                        <LynxChoice @bind-Value="sample" Options="@([.. Enumerable.Range(0, current.Samples).Select(i => new LynxOption<int>(i, $"{Texts.Sample} {i + 1}"))])"
+                                    aria-label="@Texts.Sample" Class="lynx-dense" />
+                    }
+                    <div class="lynx-gallery__send">
+                        <LynxTextField @bind-Value="address" type="email" placeholder="@Texts.SampleAddress" aria-label="@Texts.SampleAddress" Class="lynx-dense" />
+                        <LynxButton OnClick="SendAsync" Class="lynx-dense">@Texts.SendSample</LynxButton>
+                    </div>
+                </div>
+                <LynxLoad Operation="new DrawSample(current.Key, sample)" Context="drawn" Class="lynx-gallery__letter">
+                    <LynxLetterPreview Letter="drawn" />
+                </LynxLoad>
+            </div>
+        }
+    </div>
+</LynxLoad>

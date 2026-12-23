@@ -1,0 +1,35 @@
+@namespace Lynxford.Email.Blazor
+@inject LynxEmailTexts Texts
+
+<section class="lynx-letter">
+    <header class="lynx-letter__head">
+        <dl class="lynx-letter__envelope">
+            @if (To is not null)
+            {
+                <dt>@Texts.To</dt>
+                <dd>@To</dd>
+            }
+            <dt>@Texts.Subject</dt>
+            <dd class="lynx-letter__subject">@Letter.Subject</dd>
+        </dl>
+        <div class="lynx-letter__tools">
+            <LynxChoice @bind-Value="asText" Options="[new(false, Texts.Letter), new(true, Texts.PlainText)]" aria-label="@Texts.Part" Class="lynx-dense" />
+            <LynxChoice @bind-Value="onPhone" Options="[new(false, Texts.Desktop), new(true, Texts.Phone)]" aria-label="@Texts.Screen" Class="lynx-dense" />
+        </div>
+    </header>
+    <div class="lynx-letter__desk" data-phone="@onPhone">
+        @if (asText)
+        {
+            <pre class="lynx-letter__text">@Letter.Text</pre>
+        }
+        else
+        {
+            @* A document of its own: no style, font or script of the app reaches into it, and nothing in it reaches out. *@
+            <iframe class="lynx-letter__page" sandbox="" srcdoc="@Page" title="@Letter.Subject"></iframe>
+        }
+    </div>
+    @if (Letter.Size > GmailLimit)
+    {
+        <LynxAlert Tone="LynxTone.Warning">@string.Format(CultureInfo.CurrentCulture, Texts.TooLarge, Letter.Size / 1024)</LynxAlert>
+    }
+</section>
