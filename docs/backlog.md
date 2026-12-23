@@ -2,6 +2,19 @@
 
 Needs seen in real projects, not built yet. Each entry says where the need came from, so the design starts from a real case.
 
+## Two places reach into Microsoft's classes by reflection
+
+**Accepted for now, to be looked at again** (2026-12-23). Both work and are covered by tests, but Microsoft promises neither.
+
+- **Deleting a user**, `LynxfordUserManager.DeleteAsync` and `RemoveTokensAsync`: `AutoSaveChanges` and `Context` of Identity's store,
+  and `DbContext.Set`, are found by name, because the store is generic over the app's types ([0053](decisions/0053-deleting-a-user-is-one-save.md)).
+  When the two members are not found, the user is still anonymized, but step by step instead of in one save, and the external tokens
+  stay. Without reflection: `AddLynxford` learns the type of the app's `DbContext`.
+- **A letter in one file**, `LetterRoot.Draw`: calls the protected `ComponentBase.BuildRenderTree` through `UnsafeAccessor`. If it is
+  renamed, such letters are not drawn. Without it: a base class for letters, or a separate view, which already works.
+
+Look again at every new major version of .NET, and when either place has to change anyway.
+
 ## No nullable enums
 
 **First real need: an operation a form fills in** (2026-12-23). Decided, not built.

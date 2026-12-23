@@ -33,6 +33,7 @@ internal sealed class LetterRoot : ComponentBase
             view.CloseComponent();
         })))(builder);
 
+    // Not promised by Microsoft: see "reflection" in docs/backlog.md.
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = nameof(BuildRenderTree))]
     private static extern void Draw(ComponentBase letter, RenderTreeBuilder builder);
 

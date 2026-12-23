@@ -31,7 +31,8 @@ internal sealed class LynxfordUserManager<TUser>(
         ArgumentNullException.ThrowIfNull(user);
 
         // The EF store saves inside every call. Switched off, the whole deletion is one save: all of it or nothing. The
-        // store is generic over the app's types, so its two members are reached by name.
+        // store is generic over the app's types, so its two members are reached by name
+        // (not promised by Microsoft: see "reflection" in docs/backlog.md).
         var autoSave = Store.GetType().GetProperty(nameof(UserStore<IdentityUser>.AutoSaveChanges));
         var context = Store.GetType().GetProperty(nameof(UserStore<IdentityUser>.Context))?.GetValue(Store);
         if (autoSave is null || context is not DbContext db)
