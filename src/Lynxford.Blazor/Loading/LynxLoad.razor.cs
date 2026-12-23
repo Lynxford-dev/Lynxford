@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Components;
 namespace Lynxford.Blazor;
 
 /// <summary>
-/// Loads one part of the page and shows it: <c>&lt;LynxLoad Operation="new GetOrder(id)" Context="order"&gt;…</c>. A spinner stands
+/// Loads one part of the page and shows it: <c>&lt;LynxLoad Operation="new GetOrder(id)" Context="order"&gt;…</c>. A loader stands
 /// in its place, the rest of the page works meanwhile; a failure is shown there too, with a button to try again.
 /// </summary>
 /// <typeparam name="T">What the operation answers with; taken from <see cref="Operation"/>.</typeparam>
@@ -30,7 +30,10 @@ public sealed partial class LynxLoad<T> : ComponentBase, IDisposable
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>What stands under the spinner the first time: an empty shape of what will come.</summary>
+    /// <summary>
+    /// What stands there the first time instead of a <see cref="LynxLoader"/>: one with a text of its own, or an empty shape of what
+    /// will come.
+    /// </summary>
     [Parameter] public RenderFragment? Waiting { get; set; }
 
     /// <summary>What to show when it has come.</summary>

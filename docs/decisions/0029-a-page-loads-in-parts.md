@@ -13,6 +13,8 @@ connection: the whole tab is lost with everything typed in it.
 - **`LynxLoad` takes the operation itself**: `Operation="new GetOrder(id)"`. An operation is a record, so "ask for something
   else" is "it is not equal to the last one". No reload call when a filter or a page changes.
 - **The old content stays, dimmed, until the new comes.** The spinner appears after 0.3 s, so a quick answer does not blink.
+- **The first time a `LynxLoader` stands there**: a ring, or one of the app's own pictures (`AddLynxLoaders`). They are image files,
+  because an animated SVG holds its movement itself and needs no component.
 - **An answer to an earlier question is dropped**, and its work is cancelled.
 - **A failure takes the place of the content**, with a button to try again. Old data is not left there: it may be another
   record's.
@@ -27,6 +29,7 @@ connection: the whole tab is lost with everything typed in it.
 - **An `ErrorBoundary` around each part.** It catches what drawing throws, not only the operation, but it also throws the part
   away: a form would lose what was typed. *Wins when* the drawing itself can break; `LynxDialogs` puts one around a dialog.
 - **Streaming rendering.** It is for pages without a connection. *Wins when* the page is static.
+- **A component of the app's as the loader.** *Wins when* a picture and a text are not enough; until then `Waiting` takes any markup.
 - **A cache of answers.** *Wins when* the same question is slow and asked often; see the backlog.
 
 ## Consequences

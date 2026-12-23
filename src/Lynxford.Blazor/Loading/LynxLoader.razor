@@ -1,0 +1,13 @@
+@namespace Lynxford.Blazor
+
+<div class="lynx-loader @(Line ? "lynx-loader--line" : "") @Class" role="status">
+    @if (image is null)
+    {
+        <span class="lynx-loader__ring"></span>
+    }
+    else
+    {
+        <img src="@image" alt="" />
+    }
+    <span>@(Text ?? Texts.Loading)</span>
+</div>

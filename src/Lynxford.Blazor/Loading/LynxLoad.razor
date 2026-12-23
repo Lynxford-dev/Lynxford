@@ -12,9 +12,13 @@ else
         {
             @ChildContent?.Invoke(loaded.Value)
         }
-        else
+        else if (Waiting is not null)
         {
             @Waiting
+        }
+        else
+        {
+            <LynxLoader />
         }
     </div>
 }

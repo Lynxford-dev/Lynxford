@@ -9,8 +9,8 @@ public sealed class LynxTexts
     /// <summary>Someone else saved the record while the user was editing it.</summary>
     public string Conflict { get; set; } = "Someone else has changed this record";
 
-    /// <summary>What happened, in the dialog after a conflict.</summary>
-    public string ConflictHelp { get; set; } = "It was saved while you were editing, so your version is not saved yet.";
+    /// <summary>What it means, under the title of the dialog after a conflict.</summary>
+    public string ConflictHelp { get; set; } = "It happened while you were editing. Your version is not saved.";
 
     /// <summary>The question above the two answers.</summary>
     public string ConflictQuestion { get; set; } = "Which version should stay?";
@@ -68,6 +68,9 @@ public sealed class LynxTexts
 
     /// <summary>Someone else changed the record before this action.</summary>
     public string ChangedMeanwhile { get; set; } = "Someone else has just changed this. Look again and repeat if it is still needed.";
+
+    /// <summary>Under a loader.</summary>
+    public string Loading { get; set; } = "Loading…";
 
     /// <summary>In a place to drop files.</summary>
     public string DropFiles { get; set; } = "Drop a file here or choose one";
@@ -144,7 +147,7 @@ public sealed class LynxTexts
     /// <summary>In the scheduler, beside what has no hour.</summary>
     public string AllDay { get; set; } = "All day";
 
-    /// <summary>The scheduler's button that shows Saturday and Sunday.</summary>
+    /// <summary>The scheduler's switch that shows Saturday and Sunday.</summary>
     public string Weekends { get; set; } = "Weekends";
 
     /// <summary>Under a full day of the scheduler; {0} is how many are not shown.</summary>

@@ -15,6 +15,7 @@ builder.Services.AddMediator((MediatorOptions o) =>
 builder.Services.AddOperationScopes();
 builder.Services.AddOperationValidators(typeof(Program).Assembly);
 builder.Services.AddLynxfordBlazor();
+builder.Services.AddLynxLoaders("loaders/wheel.svg", "loaders/chain.svg");
 builder.Services.AddSingleton<RepairShop>();
 
 var app = builder.Build();
