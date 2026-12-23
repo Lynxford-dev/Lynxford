@@ -13,7 +13,7 @@ something else: a new one supersedes it, and only the status line of the old one
 | [0002](0002-no-mediator.md) | No mediator: a service method is the use case | Superseded by 0014 |
 | [0003](0003-validator-checks-the-request-only.md) | A validator checks the request only; database checks are plain `if`s | Superseded by 0015 |
 | [0004](0004-dtos-own-their-mapping.md) | A request maps itself into an entity; a DTO projects itself from one | Accepted |
-| [0005](0005-conventions-are-tests-not-interfaces.md) | Conventions are checked by tests, not marker interfaces | Accepted |
+| [0005](0005-conventions-are-tests-not-interfaces.md) | Conventions are checked by tests, not marker interfaces | Accepted; the validator check changed by 0056 |
 | [0006](0006-rules-come-from-microsoft.md) | The rules come from Microsoft's analyzers and docs, and fail the build | Accepted |
 | [0007](0007-no-repository.md) | No repository or unit of work over EF Core | Accepted; one context per operation since 0052 |
 | [0008](0008-only-two-save-failures-are-expected.md) | Only two save failures are expected: concurrency and a taken unique value | Accepted |
@@ -53,3 +53,4 @@ something else: a new one supersedes it, and only the status line of the old one
 | [0053](0053-deleting-a-user-is-one-save.md) | Deleting a user is one save | Accepted |
 | [0054](0054-settings-are-found-and-checked-at-startup.md) | Settings are found by themselves and checked at startup | Accepted |
 | [0055](0055-disabled-is-a-parameter.md) | What a component reads is a parameter, not an HTML attribute | Accepted |
+| [0056](0056-what-can-be-wrong-has-a-validator.md) | An operation with something to check has a validator, whatever its name | Accepted |

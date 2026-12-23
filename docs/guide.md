@@ -531,8 +531,8 @@ public class ConventionTests
 }
 ```
 
-`EveryRequestHasAValidator` looks at types named `…Request`. An operation without the word, `DeleteClient(Guid ClientId)`, is one that
-has nothing to check; a form's operation gets the name, or the test does not see it.
+`EveryRequestHasAValidator` asks for a validator or data rules on every operation that changes something and takes a text, a number, a
+date, a list or a class. `DeleteClient(Guid ClientId)` needs none. One that has nothing to check all the same is named in the call.
 
 A test of an operation checks its result in one line, without `!`; a wrong outcome shows the failure that came instead:
 

@@ -96,7 +96,7 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | One operation is one file: the message with its validator, data rules and handler nested, in pipeline order | Lynxford, [0014](decisions/0014-operations-go-through-one-pipeline.md) | review |
 | Handlers are `internal sealed` | Lynxford, [0014](decisions/0014-operations-go-through-one-pipeline.md) | test: `HandlersAreInternal` |
 | One request type per write operation (no long parameter lists) | Fowler, "Introduce Parameter Object" | type (a message is one type) |
-| Every operation named `…Request` has a validator that checks the request only | Lynxford, [0015](decisions/0015-validator-checks-the-request-then-the-data.md) | test: `EveryRequestHasAValidator` |
+| Every operation that changes something and takes more than ids and flags has a validator that checks the request only, or data rules | Lynxford, [0015](decisions/0015-validator-checks-the-request-then-the-data.md) | test: `EveryRequestHasAValidator` |
 | Rules against stored data are `DataRules<T>`; they run after the request's own rules and report every broken rule at once; the handler checks nothing | Lynxford, [0015](decisions/0015-validator-checks-the-request-then-the-data.md) | review |
 | A form validates as the user types with the request's own validator | Lynxford, [0015](decisions/0015-validator-checks-the-request-then-the-data.md) | review |
 | A request maps itself (`internal ToX()` / `ApplyTo(x)`); a DTO projects itself | Lynxford, [0004](decisions/0004-dtos-own-their-mapping.md) | review |

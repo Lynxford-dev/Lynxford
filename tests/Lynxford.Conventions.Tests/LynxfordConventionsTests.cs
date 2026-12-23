@@ -10,19 +10,20 @@ public class LynxfordConventionsTests
     private static readonly Assembly Samples = typeof(LynxfordConventionsTests).Assembly;
 
     [Fact]
-    public void A_request_without_a_validator_is_named()
+    public void An_operation_with_something_to_check_needs_a_validator()
     {
         var error = Assert.ThrowsAny<Exception>(() => LynxfordConventions.EveryRequestHasAValidator(Samples));
 
-        Assert.Contains("UnvalidatedRequest", error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain(" ValidatedRequest", error.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("InheritedValidatorRequest", error.Message, StringComparison.Ordinal);
+        Assert.Contains("PlaceOrder", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("RenameOrder", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("CancelOrder", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("ListOrders", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_request_on_the_known_gaps_list_passes()
+    public void An_operation_on_the_known_gaps_list_passes()
     {
-        LynxfordConventions.EveryRequestHasAValidator(Samples, except: "UnvalidatedRequest");
+        LynxfordConventions.EveryRequestHasAValidator(Samples, "PlaceOrder");
     }
 
     [Fact]

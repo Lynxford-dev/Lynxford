@@ -17,19 +17,22 @@ public static partial class LynxfordConventions
     private const string InjectAttribute = "Microsoft.AspNetCore.Components.InjectAttribute";
     private static readonly string[] Messages =
         ["Mediator.ICommand`1", "Mediator.ICommand", "Mediator.IQuery`1", "Mediator.IRequest`1", "Mediator.IRequest"];
-    private static readonly string[] Operations = ["Lynxford.Operations.IOperation`1", "Lynxford.Operations.IReadOperation`1"];
+    private static readonly string[] Operations = [WriteOperation, "Lynxford.Operations.IReadOperation`1"];
     private static readonly string[] Handlers =
     [
         "Mediator.ICommandHandler`2", "Mediator.ICommandHandler`1", "Mediator.IQueryHandler`2",
         "Mediator.IRequestHandler`2", "Mediator.IRequestHandler`1",
     ];
+    private const string WriteOperation = "Lynxford.Operations.IOperation`1";
     private const string DomainEvent = "Lynxford.Data.IDomainEvent";
     private const string Entity = "Lynxford.Data.IEntity`1";
     private const string DomainEventHandler = "Lynxford.Data.IDomainEventHandler`1";
 
     /// <summary>
-    /// Every type named <c>…Request</c> has a FluentValidation <c>AbstractValidator</c> of its own.
-    /// <paramref name="except"/> names requests written before the convention; that list should only shrink.
+    /// Every operation that changes something and has something to check has a FluentValidation <c>AbstractValidator</c> or
+    /// data rules of its own. What counts is that it implements <c>IOperation</c>, not its name. A text, a number, a date, a list or
+    /// a class inside it is something to check; ids, flags, enums and bytes are not. <paramref name="except"/> names
+    /// those that need none, or were written before the convention.
     /// </summary>
     public static void EveryRequestHasAValidator(Assembly assembly, params string[] except)
     {
@@ -42,11 +45,11 @@ public static partial class LynxfordConventions
             .ToHashSet();
 
         var missing = types
-            .Where(t => t.Name.EndsWith("Request", StringComparison.Ordinal) && !t.IsInterface && !validated.Contains(t))
+            .Where(t => !t.IsAbstract && Implements(t, [WriteOperation]) && HasInput(t) && !validated.Contains(t))
             .Select(t => t.Name)
             .Except(except);
 
-        Report(missing, "These requests have no validator (an AbstractValidator<TRequest>)");
+        Report(missing, "These operations have something to check and no validator (an AbstractValidator<T> or DataRules<T>)");
     }
 
     /// <summary>
@@ -203,6 +206,12 @@ public static partial class LynxfordConventions
 
         Report(offenders, "These #pragma warning disable lines do not say why; add // and the reason on the same line");
     }
+
+    // What a person could have filled in wrong. An id, a flag or an enum comes from the page, and the handler looks the id up anyway.
+    private static bool HasInput(Type operation) =>
+        operation.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Select(p => Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType)
+            .Any(t => t != typeof(Guid) && t != typeof(bool) && t != typeof(byte[]) && !t.IsEnum);
 
     // "#pragma warning disable X" with no "// reason" after it.
     [GeneratedRegex(@"^\s*#pragma\s+warning\s+disable\b(?!.*//\s*\S)")]
