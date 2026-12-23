@@ -1,16 +1,15 @@
-/* The demo site's own look. Everything about the components is in lynx.css, except the two "looks" at the end. */
+/* The demo site's own look. Everything about the components is in lynx.css, except the "look" at the end. */
 body { margin: 0; }
 
 .demo {
     --ink: #17202b;
-    --paper: #f3f5f7;
     --mark: #ff5a1f;
     display: grid;
     grid-template-columns: 15rem minmax(0, 1fr);
     min-height: 100vh;
     font: 400 1rem/1.5 "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", sans-serif;
     color: var(--lynx-text);
-    background: var(--paper);
+    background: var(--lynx-paper);
 }
 
 .demo-side { position: sticky; top: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 2rem; height: 100vh; padding: 1.5rem 1.25rem; overflow: auto; border-right: 1px solid var(--lynx-line); }
@@ -50,40 +49,19 @@ body { margin: 0; }
     .demo-main { padding: 1.5rem 1.25rem 4rem; }
 }
 
-/* Dark: only the variables. */
-.look-dark {
-    --paper: #11161d;
-    --lynx-accent: #6fb1ff;
-    --lynx-on-accent: #0c1420;
-    --lynx-danger: #ff8a80;
-    --lynx-warning: #f0b45b;
-    --lynx-success: #74cf95;
-    --lynx-text: #e8edf3;
-    --lynx-muted: #9aa6b4;
-    --lynx-surface: #1a212b;
-    --lynx-hover: #252e3a;
-    --lynx-line: #303a47;
-    --lynx-border: #6b7787;
-    color-scheme: dark;
-}
-.look-dark .lynx-button--danger { color: #2a0b08; }
-
-/* An app's own: a few variables, then one class each for what a variable does not reach. */
-.look-app {
-    --paper: #fbf6ec;
-    --lynx-accent: #22523a;
-    --lynx-text: #2b2417;
-    --lynx-muted: #6f6550;
-    --lynx-hover: #f0e8d6;
-    --lynx-line: #ddd2ba;
-    --lynx-border: #94876c;
-    --lynx-radius: 0;
-}
+/* An app's own: the theme gives the colours, one class each what a colour does not reach. */
 .look-app .lynx-control { padding-inline: .125rem; background-color: transparent; border-width: 0 0 2px; }
 .look-app .lynx-label { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
 .demo-search { width: 18rem; max-width: 100%; }
 .demo-end { margin-left: auto; }
-.demo-row + .lynx-table { margin-top: 1rem; }
+.demo-row > .lynx-field:has(.lynx-switch) { flex: none; align-self: center; }
+.demo-row + .lynx-list { margin-top: 1rem; }
 .demo-urgent > td:first-child { box-shadow: inset 3px 0 var(--lynx-danger); }
 .demo-card { display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .demo-card > span { grid-column: 1 / -1; font-size: .875rem; color: var(--lynx-muted); }
+.demo-colors { display: grid; gap: .5rem; font-size: .875rem; }
+.demo-colors label { display: flex; align-items: center; gap: .625rem; }
+.demo-colors input { flex: none; box-sizing: border-box; width: 5rem; }
+.demo-colors input[type=color] { width: 2.25rem; height: 1.75rem; padding: 0; background: none; border: 0; }
+.demo-main:has(> .demo-full) { display: flex; flex-direction: column; max-width: none; height: 100vh; padding-bottom: 1.5rem; }
+.demo-full { display: flex; flex: 1; flex-direction: column; min-height: 20rem; }

@@ -17,9 +17,17 @@ builder.Services.AddLynxfordBlazor(t => t.NotANumber = "Введіть числ�
 Restyle in two steps ([0026](decisions/0026-one-plain-stylesheet.md)): set variables, then override with one class.
 
 ```css
-:root { --lynx-accent: #22523a; --lynx-radius: 0; }
+:root { --lynx-accent: #22523a; --lynx-radius: 0; --lynx-speed: 0s; }   /* the last one: no movement at all */
 .lynx-label { text-transform: uppercase; }
 ```
+
+Themes to choose from, the user's own included ([0032](decisions/0032-a-theme-is-a-record-of-colours.md)): once in the layout,
+
+```razor
+<LynxThemeProvider Theme="@(dark ? LynxTheme.Dark : LynxTheme.Light with { Accent = settings.Accent })" />
+```
+
+A user's colour is checked with `LynxTheme.IsColor` in the validator of the operation that saves it.
 
 ## Fields
 
@@ -27,7 +35,8 @@ Restyle in two steps ([0026](decisions/0026-one-plain-stylesheet.md)): set varia
 |---|---|---|
 | `LynxTextField` | `string` | text; `Lines="4"`; `type="password"`, `type="search" Live` |
 | `LynxNumberField` | any number, nullable or not | `Format="N2"` |
-| `LynxDateField` | `DateOnly`, `DateTime`, `TimeOnly` | the type decides between a date and a time |
+| `LynxDateField` | `DateOnly`, `DateTime`, `TimeOnly` | typed (`26022026`) or picked; `Min`, `Max`, `Off="LynxCalendar.Weekend"` ([0031](decisions/0031-a-date-is-typed-as-text.md)) |
+| `LynxCalendar` | `DateOnly?` | the same calendar, open on the page |
 | `LynxSelect` | any | one of a list; `Empty="Not assigned"` lets the user choose nothing |
 | `LynxPick` | any | one of many, found by typing: all the `Options`, or `Search` on the server; `Other` accepts a text off the list |
 | `LynxChoice` | any | one of a few, all in sight; `Cards` shows the hints |
@@ -127,11 +136,13 @@ await order.ReloadAsync();                                              // in bo
 ```razor
 <LynxTextField @bind-Value="search" type="search" Live />
 <LynxTable T="OrderRow" @ref="table" Key="o => o.Id" SortedBy="due" @bind-Selected="selected" OnRowClick="OpenAsync"
-           Operation="q => new FindOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)">
+           Operation="q => new FindOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)" Highlight="@search">
     <ChildContent>
         <LynxColumn Title="Customer" Value="o => o.Customer" Sort="customer" />
         <LynxColumn Title="Ready by" Value="o => o.DueDate" Format="d" Sort="due" End />
-        <LynxColumn Title="Status">@Labels.Status(context.Status)</LynxColumn>
+        <LynxColumn Title="Status" Value="o => Labels.Status(o.Status)" Sort="status">
+            <Header><LynxFilter @bind-Selected="statuses" Label="Status" Options="Labels.Statuses" Compact /></Header>
+        </LynxColumn>
     </ChildContent>
     <RowActions><LynxMenu>…</LynxMenu></RowActions>
     <Footer>@context orders</Footer>
@@ -140,7 +151,10 @@ await order.ReloadAsync();                                              // in bo
 
 - The operation answers with a `PagedList<OrderRow>`. Rows already in memory: `Rows="orders"` instead of `Operation`.
 - A changed filter needs no call; after a save or a delete, `table.ReloadAsync()`.
-- The height is `--lynx-table-height` (70% of the window). `PinFirst` keeps the first column in sight.
+- Pages of 50 (`PageSize`), or `Virtual`: one long list that draws only the rows in sight.
+- `Highlight` marks the text in the columns with a `Value`; in a cell of your own use `<LynxHighlight Text="…" Find="@search" />`.
+- The height is `--lynx-table-height` (70% of the window). `Class="lynx-fill"` makes the table, or a board, as high as its
+  parent, which needs a height or is a flex column. `PinFirst` keeps the first column in sight.
 - Why so: [0030](decisions/0030-own-table-in-markup.md).
 
 ```razor

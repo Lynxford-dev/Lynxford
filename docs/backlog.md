@@ -113,3 +113,7 @@ Each waits for a page that moves onto `LynxTable` and needs it ([0030](decisions
 - Editing in the cells.
 - Ticking a range of rows with Shift.
 - Dragging a card with a finger.
+
+## Left out of the date field
+
+- A range of dates in one field, several months side by side. Two fields with `Min` and `Max` do for now.

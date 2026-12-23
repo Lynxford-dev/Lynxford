@@ -23,6 +23,7 @@ public sealed record ListOrders(string? Search, IReadOnlyList<OrderStatus> Statu
                 "customer" => o => o.Customer,
                 "due" => o => o.DueDate,
                 "price" => o => o.Price,
+                "status" => o => o.Status,
                 _ => o => o.Id,
             };
             var sorted = query.Descending ? found.OrderByDescending(by) : found.OrderBy(by);
