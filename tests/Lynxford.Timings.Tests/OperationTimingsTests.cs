@@ -109,6 +109,16 @@ public sealed class OperationTimingsTests
     }
 
     [Fact]
+    public void A_user_id_longer_than_its_column_is_cut_and_does_not_stop_the_rest()
+    {
+        var buffer = new TimingsBuffer(TimeProvider.System);
+
+        buffer.Add(new("GetReport", "ok", TimeSpan.FromSeconds(3), IsSlow: true, null), new string('u', 80));
+
+        Assert.Equal(50, Assert.Single(buffer.Take().Problems).UserId!.Length);
+    }
+
+    [Fact]
     public async Task What_the_database_did_not_take_is_written_when_it_is_back()
     {
         await using var app = TestApp.Offline(await SqlServer.NewDatabaseAsync());

@@ -14,6 +14,6 @@ internal sealed class OperationProblemConfiguration : IEntityTypeConfiguration<O
         builder.Property(p => p.Operation).HasMaxLength(TimingsBuffer.LongestName);
         builder.Property(p => p.Outcome).HasMaxLength(50);
         builder.Property(p => p.ErrorType).HasMaxLength(TimingsBuffer.LongestName);
-        builder.Property(p => p.UserId).HasMaxLength(50);
+        builder.Property(p => p.UserId).HasMaxLength(TimingsBuffer.LongestUserId);
     }
 }

@@ -6,6 +6,7 @@ namespace Lynxford.Timings;
 internal sealed class TimingsBuffer(TimeProvider time)
 {
     public const int LongestName = 200;
+    public const int LongestUserId = 50;
 
     // An operation that breaks on every click must not fill the table; the totals still count every call.
     private const int ProblemsPerOperation = 20;
@@ -23,7 +24,7 @@ internal sealed class TimingsBuffer(TimeProvider time)
     public void Add(OperationCall call, string? userId)
     {
         var now = time.GetUtcNow().UtcDateTime;
-        var operation = Cut(call.Operation);
+        var operation = Cut(call.Operation, LongestName);
         var ms = call.Elapsed.TotalMilliseconds;
         var total = new OperationTotal
         {
@@ -41,7 +42,7 @@ internal sealed class TimingsBuffer(TimeProvider time)
             Merge(total);
             if (IsProblem(call) && problems.Count(p => p.Operation == operation) < ProblemsPerOperation)
                 problems.Add(new OperationProblem(
-                    now, operation, call.Outcome, (long)ms, call.ErrorType is { } type ? Cut(type) : null, userId));
+                    now, operation, call.Outcome, (long)ms, call.ErrorType is { } type ? Cut(type, LongestName) : null, userId is null ? null : Cut(userId, LongestUserId)));
         }
     }
 
@@ -81,5 +82,6 @@ internal sealed class TimingsBuffer(TimeProvider time)
         total.MaxMs = Math.Max(total.MaxMs, added.MaxMs);
     }
 
-    private static string Cut(string name) => name.Length <= LongestName ? name : name[..LongestName];
+    // One text too long for its column would stop everything collected with it from being written, now and every minute after.
+    private static string Cut(string text, int longest) => text.Length <= longest ? text : text[..longest];
 }
