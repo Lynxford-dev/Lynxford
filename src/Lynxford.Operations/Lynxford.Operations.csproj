@@ -1,20 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>One pipeline for every user action: the permission on the type, the request's own rules, then the rules against the data, timed and tagged; a cache for slow reads; each feature registers its own services.</Description>
+    <Description>One pipeline for every user action: the permission on the type, the request's own rules, then the rules against the data, timed and tagged; a cache for slow reads; each feature registers its own services, and settings are found and checked at startup.</Description>
   </PropertyGroup>
 
   <!-- Only the abstractions: the app's host adds Mediator.SourceGenerator, which wires handlers at compile time. -->
   <ItemGroup>
     <PackageReference Include="Mediator.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Lynxford.Core\Lynxford.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lynxford.Operations.Tests" />
   </ItemGroup>
 
 </Project>

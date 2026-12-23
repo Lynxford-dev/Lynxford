@@ -66,7 +66,9 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | A list filter owns its query (`Apply`), shared by the list and its export | Lynxford, [0017](decisions/0017-queries-live-next-to-the-entity.md) | review |
 | A handler loads what it changes itself (`FindOrNotFoundAsync(id)`) | Lynxford, [0017](decisions/0017-queries-live-next-to-the-entity.md) | review |
 | Read only what you need: bounded results, paging at the source | Microsoft, EF efficient querying | review |
-| A cached answer does not depend on who asks, and is dropped after the change is saved | Lynxford, [0051](decisions/0051-a-handler-asks-the-cache.md) | review |
+| A cached answer (`ICached`) does not depend on who asks, and is dropped after the change is saved | Lynxford, [0051](decisions/0051-a-read-says-it-is-cached.md) | review |
+| The cache is the last step of the pipeline | Lynxford, [0051](decisions/0051-a-read-says-it-is-cached.md) | startup |
+| Settings are an `ISettings` class behind its own interface; what must be given is `required` | Microsoft, dependency inversion; [0054](decisions/0054-settings-are-found-and-checked-at-startup.md) | startup |
 | Personal data is stored encrypted (`.Encrypted()`) | Microsoft, data protection guidance; [0011](decisions/0011-encrypted-columns.md) | review |
 | The context factory is scoped and not pooled, so audit stamps get the current user, not a shared one | Microsoft, DI service lifetimes; Lynxford | run time (`UseLynxford` throws on the root provider) |
 | A query never filters or sorts by an encrypted column; a lookup hash is queried instead | Lynxford, [0011](decisions/0011-encrypted-columns.md) | run time (the query guard throws) |

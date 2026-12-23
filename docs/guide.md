@@ -82,7 +82,8 @@ builder.Services.AddMediator((MediatorOptions o) =>
 var app = typeof(AppDbContext).Assembly;
 builder.Services.AddOperationScopes();                           // after AddMediator: a scope per Send, not the circuit's
 builder.Services.AddOperationValidators(app);                    // validators nested in a request only
-builder.Services.InstallServices(builder.Configuration, app);   // every feature's IServiceInstaller
+builder.Services.InstallServices(builder.Configuration, app);   // every ISettings and every feature's IServiceInstaller
+builder.Services.AddOperationCache();                            // the last step, after every other: or the app does not start
 ```
 
 Every `Send` runs in a DI scope of its own that ends with the call, as an HTTP request would
@@ -117,6 +118,20 @@ internal sealed class ClientsInstaller : IServiceInstaller
         services.AddScoped<IPermissionChecker, RolePermissions>();
         services.AddScoped<IDomainEventHandler<ClientSaved>, ResyncObligations>();
     }
+}
+```
+
+Settings are found the same way ([0054](decisions/0054-settings-are-found-and-checked-at-startup.md)). The code asks for the interface,
+so a test gives any values:
+
+```csharp
+public interface ITaxSettings { string Address { get; }  int BatchSize { get; } }
+
+public sealed class TaxSettings : ISettings, ITaxSettings
+{
+    public static string Section => "Tax";
+    public required string Address { get; init; }              // not given: the app does not start and says "Tax:Address is missing"
+    [Range(1, 100)] public int BatchSize { get; init; } = 15;
 }
 ```
 
@@ -353,24 +368,27 @@ has one source.
 
 ### A slow read
 
-An answer that takes seconds, from an outside service, is remembered in memory
-([0051](decisions/0051-a-handler-asks-the-cache.md)). Register once: `services.AddSingleton<OperationCache>()`.
+Nothing is cached by itself. A read whose answer takes seconds, from an outside service, says so on its type
+([0051](decisions/0051-a-read-says-it-is-cached.md)), and its handler does not change:
 
 ```csharp
-internal sealed class Handler(ITaxService service, OperationCache cache) : IQueryHandler<GetPayments, Result<PaymentPage>>
+public sealed record GetPayments(Guid ClientId, int Year, int Page) : IReadOperation<Result<PaymentPage>>, IClientScoped, ICached
 {
-    public async ValueTask<Result<PaymentPage>> Handle(GetPayments request, CancellationToken ct) =>
-        await cache.GetOrLoadAsync(request, CacheGroups.Tax(request.ClientId), TimeSpan.FromHours(24), ct => AskAsync(request, ct), ct);
-
-    private async Task<Result<PaymentPage>> AskAsync(GetPayments request, CancellationToken ct) { … }
-}
-
-cache.Drop(CacheGroups.Tax(clientId));   // whoever changes the data, after the save; or a "Refresh" button's operation
-cache.DropAll();                         // everything at once, an administrator's button
+    public static string Permission => "Tax.View";
+    public static TimeSpan CacheFor => TimeSpan.FromHours(1);
 ```
 
-The key is the request itself, every argument included. Two rules: the answer must not depend on who asks, and nobody changes
-it. A failure is not remembered.
+Whoever changes the data forgets the answers, after the save. Inject `OperationCache`:
+
+```csharp
+cache.Drop<GetPayments>();                              // the operation, every client
+cache.Drop<GetPayments>(r => r.ClientId == clientId);   // one client: a "Refresh" button's operation
+cache.Drop<IClientScoped>(r => r.ClientId == clientId); // everything remembered about the client
+cache.DropAll();                                        // an administrator's button
+```
+
+The key is the request itself, every argument included, and the caller's access is checked before the cache every time. Two
+rules: the answer must not depend on who asks, and nobody changes it. A failure is not remembered.
 
 ## Repeated queries
 

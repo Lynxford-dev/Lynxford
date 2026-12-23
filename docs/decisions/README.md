@@ -42,6 +42,7 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0032](0032-a-theme-is-a-record-of-colours.md) | A theme is a record of colours | Accepted |
 | [0033](0033-own-scheduler.md) | A scheduler of our own, drawn as a table | Accepted |
 | [0050](0050-timings-are-kept-logs-leave.md) | Timings are kept in the app's database as totals; logs leave the app | Accepted |
-| [0051](0051-a-handler-asks-the-cache.md) | A slow read is remembered in memory, and the handler asks for it | Accepted |
+| [0051](0051-a-read-says-it-is-cached.md) | Nothing is cached unless the read operation says so | Accepted |
 | [0052](0052-an-operation-has-one-context.md) | An operation has one context, shared by its steps | Accepted |
 | [0053](0053-deleting-a-user-is-one-save.md) | Deleting a user is one save | Accepted |
+| [0054](0054-settings-are-found-and-checked-at-startup.md) | Settings are found by themselves and checked at startup | Accepted |
