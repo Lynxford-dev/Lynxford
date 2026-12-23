@@ -37,6 +37,17 @@ public sealed class LynxPickTests : BunitContext
     }
 
     [Fact]
+    public async Task An_option_can_look_the_way_the_page_draws_it()
+    {
+        var field = Render<LynxPick<int?>>(p => p.Add(x => x.Options, Cities).Add(x => x.Value, 2)
+            .Add(x => x.OptionContent, city => $"<b>{city.Text}!</b>"));
+        await field.Find("input").ClickAsync(new());
+
+        Assert.Equal(["Kyiv!", "Lviv!", "Odesa!"], Host.FindAll("[role=option] b").Select(b => b.TextContent));
+        Assert.Equal("Lviv", field.Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
     public async Task Opening_shows_everything_and_marks_the_value()
     {
         await Pick().Find("input").ClickAsync(new());

@@ -10,6 +10,9 @@ public sealed partial class LynxFlags<TEnum> : LynxInput<TEnum> where TEnum : st
     /// <summary>The bits to show.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<LynxOption<TEnum>> Options { get; set; } = [];
 
+    /// <summary>What a chip looks like, when a text is not enough: an icon beside it.</summary>
+    [Parameter] public RenderFragment<LynxOption<TEnum>>? OptionContent { get; set; }
+
     private Task ToggleAsync(TEnum flag)
     {
         var bits = Convert.ToInt64(Value, CultureInfo.InvariantCulture) ^ Convert.ToInt64(flag, CultureInfo.InvariantCulture);

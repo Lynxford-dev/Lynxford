@@ -17,6 +17,9 @@ public static class Labels
     public static IReadOnlyList<LynxOption<int?>> Mechanics { get; } =
         [.. RepairShop.Mechanics.Select(m => new LynxOption<int?>(m.Id, m.Name))];
 
+    /// <summary>Only Iris has given a photo; the others are shown by their initials.</summary>
+    public static string? Photo(int? mechanic) => mechanic == 1 ? "people/iris.svg" : null;
+
     public static string Status(OrderStatus status) => Statuses.First(s => s.Value == status).Text;
 
     public static string Mechanic(int? id) => Mechanics.FirstOrDefault(m => m.Value == id)?.Text ?? "—";

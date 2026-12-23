@@ -8,7 +8,14 @@
         {
             <label class="lynx-chip" title="@option.Hint">
                 <input type="checkbox" checked="@Value.HasFlag(option.Value)" @onchange="() => ToggleAsync(option.Value)" />
-                <span>@option.Text</span>
+                @if (OptionContent is not null)
+                {
+                    @OptionContent(option)
+                }
+                else
+                {
+                    <span>@option.Text</span>
+                }
             </label>
         }
     </fieldset>

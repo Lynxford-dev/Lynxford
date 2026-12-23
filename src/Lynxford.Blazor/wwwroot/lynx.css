@@ -525,6 +525,11 @@
     border-radius: var(--lynx-radius);
 }
 
+/* ---- Avatar ---- */
+
+.lynx-avatar { display: inline-grid; flex: none; place-items: center; box-sizing: border-box; width: var(--lynx-avatar); height: var(--lynx-avatar); overflow: hidden; color: hsl(var(--lynx-hue) 50% 28%); background: hsl(var(--lynx-hue) 70% 90%); border-radius: 50%; font-size: calc(var(--lynx-avatar) * .4); font-weight: 700; line-height: 1; vertical-align: middle; object-fit: cover; user-select: none; }
+.lynx-chip > :where(.lynx-avatar) { margin-left: -.375rem; }
+
 /* ---- Timeline ---- */
 
 .lynx-timeline { margin: 0; padding: 0; list-style: none; color: var(--lynx-text); line-height: 1.5rem; }
@@ -567,6 +572,7 @@
     animation: lynx-rise calc(var(--lynx-speed) * 1.3) cubic-bezier(.2, .9, .3, 1.1);
 }
 .lynx-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem .75rem; }
+.lynx-dialog__names { flex: 1; align-self: center; min-width: 0; }
 .lynx-dialog__title { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.75rem; }
 .lynx-dialog__subtitle { margin: .125rem 0 0; font-size: .9375rem; line-height: 1.375rem; color: var(--lynx-muted); }
 .lynx-dialog__body { display: flex; flex-direction: column; gap: .5rem; min-height: 0; padding: .25rem 1.5rem 1rem; overflow: auto; }

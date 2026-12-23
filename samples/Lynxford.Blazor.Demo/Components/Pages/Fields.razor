@@ -47,7 +47,7 @@
 
 <Sample Title="Any of a few" Text="Chips fill a list; for a [Flags] enum there is a field of its own.">
     <LynxChips @bind-Value="people" Label="Who helps" Options="People">
-        <OptionContent Context="person"><span class="demo-face">@person.Text[0]</span>@person.Text</OptionContent>
+        <OptionContent Context="person"><LynxAvatar Name="@person.Text" Image="@Labels.Photo(person.Value)" Size="22" />@person.Text</OptionContent>
     </LynxChips>
     <LynxFlags @bind-Value="jobs" Label="Jobs" Options="Labels.Jobs" />
     <output id="chips-out">people = [@string.Join(", ", people)]; jobs = @jobs</output>
