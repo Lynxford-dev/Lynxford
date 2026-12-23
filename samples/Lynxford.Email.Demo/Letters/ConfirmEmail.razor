@@ -1,0 +1,30 @@
+@namespace Lynxford.Email.Demo.Letters
+@attribute [Display(Name = "Confirm the address", Description = "Right after signing up", GroupName = "Account")]
+@implements ILetter<ConfirmEmail>
+
+<WorkshopLetter Title="@($"Welcome, {Name}")" Preheader="Enter the code or press the button">
+    <LetterText>Enter this code on the page where you signed up:</LetterText>
+    <LetterCode Value="@Code" />
+    <LetterText>Or simply press the button:</LetterText>
+    <LetterButton Url="@Link" Fallback="Does the button not open? Use this link:">Confirm the address</LetterButton>
+    <LetterText Muted>Both work for 24 hours. If you did not sign up, do nothing: without the code there is no account.</LetterText>
+</WorkshopLetter>
+
+@code {
+    public required string Name { get; init; }
+
+    public required string Code { get; init; }
+
+    public required string Link { get; init; }
+
+    public string Subject => $"{Code} is your code for Velo";
+
+    public TimeSpan? ValidFor => TimeSpan.FromHours(24);
+
+    public TimeSpan Cooldown => TimeSpan.FromMinutes(1);
+
+    public static IReadOnlyList<ConfirmEmail> Samples { get; } =
+    [
+        new() { Name = "Olena", Code = "482913", Link = "https://velo.example/confirm?user=71&token=CfDJ8Kq0x7dVhN2pLr4mWz9sT1bYcE6uFgHaJkQoPiR" },
+    ];
+}

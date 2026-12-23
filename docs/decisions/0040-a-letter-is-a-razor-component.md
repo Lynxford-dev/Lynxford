@@ -1,4 +1,4 @@
-# 0040. A letter is a record and a .razor view, with samples
+# 0040. A letter is a .razor with samples
 
 Status: Accepted
 
@@ -10,10 +10,14 @@ Outlook draws with Word's engine, Gmail drops a stylesheet it dislikes and cuts 
 
 ## Decision
 
-- **The data is a record, the look a component**: `RepairReady : ILetter<RepairReady>` and `RepairReadyView.razor` that
-  inherits `LetterView<RepairReady>`. `HtmlRenderer`, part of ASP.NET Core, turns it into HTML. The compiler checks every name.
+- **A letter is one component**: `RepairReadyEmail.razor` with `@implements ILetter<RepairReadyEmail>`; its properties are the data.
+  `HtmlRenderer`, part of ASP.NET Core, turns it into HTML. The compiler checks every name.
+- **The object the app made is what is drawn**, by its markup alone: it never becomes a component of the page, which could be drawn
+  only once. So nothing is injected into it and no lifecycle method runs. `@inject` stops the app at its start.
+- **Data and look can still be two types**: a record `RepairReady : ILetter<RepairReady>` and a view that inherits
+  `LetterView<RepairReady>`, for a letter whose data must not know Blazor or whose view needs a service.
 - **They are found in the assemblies given to `AddLynxfordEmail`**, not in a folder on the disk: a letter is code and is
-  published with it. A `Letters/` folder is the convention. A letter without a view, or with two, stops the app at its start.
+  published with it. A `Letters/` folder is the convention. A record without a view, or with two, stops the app at its start.
 - **Samples are part of the letter** (`static abstract Samples`), so a letter without them does not compile. The gallery and a test
   draw them.
 - **Building blocks** (`LetterLayout`, `LetterButton`, `LetterCode`, `LetterRows`…) hold the tables and inline styles that mail

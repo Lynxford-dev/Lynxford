@@ -1,0 +1,42 @@
+@namespace Lynxford.Email.Demo.Letters
+@attribute [Display(Name = "The bike is ready", Description = "A mechanic closes the repair", GroupName = "Repairs")]
+@implements ILetter<RepairReadyEmail>
+
+<WorkshopLetter Title="@($"{Bike} is ready")" Preheader="@($"{Total:N0} UAH, pay when you pick it up")">
+    <LetterText>Hello, @Customer. We have finished, checked the brakes twice and taken it round the block.</LetterText>
+    <LetterRows>
+        @foreach (var work in Works)
+        {
+            <LetterRow Label="@work.Name">@work.Price.ToString("N0") UAH</LetterRow>
+        }
+        <LetterRow Label="Total">@Total.ToString("N0") UAH</LetterRow>
+    </LetterRows>
+    <LetterButton Url="@Link">See the repair</LetterButton>
+    <LetterText Muted>We keep the bike for two weeks free of charge.</LetterText>
+</WorkshopLetter>
+
+@code {
+    public required string Customer { get; init; }
+
+    public required string Bike { get; init; }
+
+    public required IReadOnlyList<Work> Works { get; init; }
+
+    public required string Link { get; init; }
+
+    public string Subject => $"{Bike} is ready to ride";
+
+    private decimal Total => Works.Sum(w => w.Price);
+
+    public static IReadOnlyList<RepairReadyEmail> Samples { get; } =
+    [
+        new()
+        {
+            Customer = "Olena", Bike = "Trek Domane", Link = "https://velo.example/repairs/1042",
+            Works = [new("Brake pads", 420), new("Chain and cassette", 2150), new("Wheel truing", 350)],
+        },
+        new() { Customer = "Богдан", Bike = "Україна, 1984", Link = "https://velo.example/repairs/1043", Works = [new("Нова камера", 180)] },
+    ];
+
+    public sealed record Work(string Name, decimal Price);
+}

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using Microsoft.AspNetCore.Components;
 
 namespace Lynxford.Email;
 
@@ -14,12 +15,14 @@ internal sealed class LetterRegistry
 
         var views = types.Select(t => (View: t, Letter: LetterOf(t))).Where(v => v.Letter is not null).ToLookup(v => v.Letter!, v => v.View);
         var found = types.Where(IsLetter).ToList();
-        Refuse(found.Where(l => views[l].Count() != 1).Select(l => l.Name),
+        Refuse(found.Where(l => DrawsItself(l) && (views[l].Any() || HasServices(l))).Select(l => l.Name),
+            "These letters draw themselves: their markup reads its own properties, so @inherits LetterView and @inject do not work in them");
+        Refuse(found.Where(l => !DrawsItself(l) && views[l].Count() != 1).Select(l => l.Name),
             "These letters need exactly one view (a .razor with @inherits LetterView<TheLetter>)");
         Refuse(found.GroupBy(l => l.Name).Where(g => g.Count() > 1).Select(g => g.Key),
             "The journal knows a letter by the name of its type, and these names are used twice");
 
-        letters = found.Select(l => Read(l, views[l].Single())).ToDictionary(e => e.Info.Key);
+        letters = found.Select(l => Read(l, DrawsItself(l) ? l : views[l].Single())).ToDictionary(e => e.Info.Key);
         Refuse(letters.Values.Where(e => e.Info.Samples == 0).Select(e => e.Info.Key), "These letters have no samples");
         All = [.. letters.Values.Select(e => e.Info).OrderBy(i => i.Group).ThenBy(i => i.Name)];
     }
@@ -37,6 +40,11 @@ internal sealed class LetterRegistry
 
     private static bool IsLetter(Type type) =>
         type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ILetter<>));
+
+    private static bool DrawsItself(Type letter) => letter.IsSubclassOf(typeof(ComponentBase));
+
+    private static bool HasServices(Type letter) =>
+        letter.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Any(p => p.IsDefined(typeof(InjectAttribute)));
 
     private static Type? LetterOf(Type view)
     {

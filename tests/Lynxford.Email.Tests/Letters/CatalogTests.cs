@@ -1,4 +1,5 @@
 using Lynxford.Email.Tests.Model;
+using Microsoft.AspNetCore.Components;
 
 namespace Lynxford.Email.Tests.Letters;
 
@@ -13,6 +14,7 @@ public class CatalogTests
         Assert.Equal(
             [
                 new("SignInCode", "SignInCode", null, null, 1),
+                new("Welcome", "Welcome", null, null, 1),
                 new("Receipt", "Receipt", "After an order is paid", "Shop", 2),
             ], letters);
     }
@@ -59,6 +61,32 @@ public class CatalogTests
 
         Assert.Contains("exactly one view", error.Message, StringComparison.Ordinal);
         Assert.Contains(nameof(Receipt), error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_letter_in_one_file_is_refused_when_it_expects_what_only_a_view_gets()
+    {
+        Assert.Contains("draw themselves", Refusal(typeof(ViewOfItself<int>)), StringComparison.Ordinal);
+        Assert.Contains("draw themselves", Refusal(typeof(WithService<int>)), StringComparison.Ordinal);
+
+        static string Refusal(Type letter) => Assert.Throws<InvalidOperationException>(() => new LetterRegistry([new OnlyTypes(letter)])).Message;
+    }
+
+    // Generic, so that the tests' own app does not take them for its letters.
+    private sealed class ViewOfItself<T> : LetterView<ViewOfItself<T>>, ILetter<ViewOfItself<T>>
+    {
+        public static IReadOnlyList<ViewOfItself<T>> Samples { get; } = [new()];
+
+        public string Subject => "";
+    }
+
+    private sealed class WithService<T> : ComponentBase, ILetter<WithService<T>>
+    {
+        public static IReadOnlyList<WithService<T>> Samples { get; } = [new()];
+
+        public string Subject => "";
+
+        [Inject] public TimeProvider Time { get; set; } = default!;
     }
 
     // An assembly with only the given types in it.

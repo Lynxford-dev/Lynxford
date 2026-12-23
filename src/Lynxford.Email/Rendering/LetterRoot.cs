@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 
@@ -20,10 +21,20 @@ internal sealed class LetterRoot : ComponentBase
     protected override void BuildRenderTree(RenderTreeBuilder builder) =>
         Cascade(Theme, Cascade(Format, Cascade(Pictures, view =>
         {
+            // A letter in one file: its own markup with its own data. It is not made a component of the page, because a component
+            // is drawn once in its life, and a letter is drawn for HTML, for text, and a sample again for everybody who looks.
+            if (Letter is ComponentBase itself)
+            {
+                Draw(itself, view);
+                return;
+            }
             view.OpenComponent(0, View);
             view.AddComponentParameter(1, nameof(Letter), Letter);
             view.CloseComponent();
         })))(builder);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = nameof(BuildRenderTree))]
+    private static extern void Draw(ComponentBase letter, RenderTreeBuilder builder);
 
     private static RenderFragment Cascade<T>(T value, RenderFragment content) => builder =>
     {

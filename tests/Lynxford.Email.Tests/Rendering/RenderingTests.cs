@@ -17,6 +17,17 @@ public class RenderingTests
         Assert.EndsWith("</html>", letter.Html, StringComparison.Ordinal);
     }
 
+    // The same object is drawn for HTML, for text, and again for the next person: a sample is one object for the whole app.
+    [Fact]
+    public async Task A_letter_in_one_file_is_drawn_with_its_own_data_as_often_as_needed()
+    {
+        var drawn = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => DrawAsync(Welcome.Samples[0])));
+
+        Assert.All(drawn, letter => Assert.Contains("Hello, Olena.", letter.Html, StringComparison.Ordinal));
+        Assert.All(drawn, letter => Assert.Contains("Hello, Olena.", letter.Text, StringComparison.Ordinal));
+        Assert.Contains("Hello, Bob.", (await DrawAsync(new Welcome { Name = "Bob" })).Html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task What_a_person_typed_cannot_become_markup()
     {

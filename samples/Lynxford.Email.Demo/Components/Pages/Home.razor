@@ -11,8 +11,8 @@
     <LynxTextField @bind-Value="address" Label="Address" type="email" />
     <div class="demo-actions">
         <LynxButton Variant="LynxButtonVariant.Primary" OnClick="() => SendAsync(ConfirmEmail.Samples[0])">Confirm the address</LynxButton>
-        <LynxButton OnClick="() => SendAsync(ResetPassword.Samples[0])">Reset the password</LynxButton>
-        <LynxButton OnClick="() => SendAsync(NewDevice.Samples[0])">New device</LynxButton>
+        <LynxButton OnClick="() => SendAsync(ResetPasswordEmail.Samples[0])">Reset the password</LynxButton>
+        <LynxButton OnClick="() => SendAsync(NewDeviceEmail.Samples[0])">New device</LynxButton>
         <LynxButton OnClick="FinishRepairAsync">Finish a repair</LynxButton>
     </div>
     <p class="demo-lead">The first two may be asked for once a minute: press twice. “Finish a repair” saves the repair and its letter together.</p>
@@ -25,7 +25,7 @@
 
     private async Task FinishRepairAsync()
     {
-        var letter = RepairReady.Samples[0];
+        var letter = RepairReadyEmail.Samples[0];
         await using var db = await Database.CreateDbContextAsync();
         db.Repairs.Add(new Repair { Bike = letter.Bike });
         var queued = await Letters.SendWithSaveAsync(db, address, letter);

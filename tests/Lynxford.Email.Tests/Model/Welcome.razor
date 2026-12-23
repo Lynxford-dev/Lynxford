@@ -1,0 +1,12 @@
+@namespace Lynxford.Email.Tests.Model
+@implements ILetter<Welcome>
+
+<LetterLayout Title="Welcome"><LetterText>Hello, @Name.</LetterText></LetterLayout>
+
+@code {
+    public required string Name { get; init; }
+
+    public string Subject => $"Welcome, {Name}";
+
+    public static IReadOnlyList<Welcome> Samples { get; } = [new() { Name = "Olena" }];
+}

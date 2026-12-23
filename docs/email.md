@@ -52,26 +52,33 @@ the production database writes to nobody else.
 
 ## A letter
 
-Two files in `Letters/`. The folder is a habit: letters are found by type in the assemblies given above.
+One file in `Letters/`. The folder is a habit: letters are found by type in the assemblies given above, nothing is registered.
 
-```csharp
-[Display(Name = "The bike is ready", Description = "A mechanic closes the repair", GroupName = "Repairs")]
-public sealed record RepairReady(string Customer, string Bike, string Link) : ILetter<RepairReady>
-{
-    public static IReadOnlyList<RepairReady> Samples { get; } = [new("Olena", "Trek Domane", "https://example.com/repairs/1042")];
+```razor
+@* RepairReadyEmail.razor *@
+@attribute [Display(Name = "The bike is ready", Description = "A mechanic closes the repair", GroupName = "Repairs")]
+@implements ILetter<RepairReadyEmail>
+
+<LetterLayout Title="@($"{Bike} is ready")" Preheader="Pick it up today">
+    <LetterText>Hello, @Customer.</LetterText>
+    <LetterButton Url="@Link">See the repair</LetterButton>
+</LetterLayout>
+
+@code {
+    public required string Customer { get; init; }
+    public required string Bike { get; init; }
+    public required string Link { get; init; }
 
     public string Subject => $"{Bike} is ready to ride";
+
+    public static IReadOnlyList<RepairReadyEmail> Samples { get; } =
+        [new() { Customer = "Olena", Bike = "Trek Domane", Link = "https://example.com/repairs/1042" }];
 }
 ```
 
-```razor
-@inherits LetterView<RepairReady>
-
-<LetterLayout Title="@($"{Letter.Bike} is ready")" Preheader="Pick it up today">
-    <LetterText>Hello, @Letter.Customer.</LetterText>
-    <LetterButton Url="@Letter.Link">See the repair</LetterButton>
-</LetterLayout>
-```
+It only shows what it was given: `@inject` is refused at the start, and `OnInitialized` and the other lifecycle methods do not run. A letter
+that has to live without Blazor, or whose view needs a service, is two files: a record `RepairReady : ILetter<RepairReady>` and a view
+with `@inherits LetterView<RepairReady>`, which reads `@Letter.Bike`.
 
 Two more properties when they are needed: `ValidFor` (after this time it is not sent: a code, a link) and `Cooldown` (the same letter to
 the same address not more often than this).
@@ -83,10 +90,10 @@ Blocks: `LetterLayout`, `LetterText`, `LetterButton`, `LetterLink`, `LetterCode`
 ## Sending
 
 ```csharp
-var queued = await letters.SendAsync(user.Email, new RepairReady(…));     // on its own
+var queued = await letters.SendAsync(user.Email, new RepairReadyEmail { … });     // on its own
 
 db.Repairs.Add(repair);                                                   // together with the data
-var queued = await letters.SendWithSaveAsync(db, user.Email, new RepairReady(…));
+var queued = await letters.SendWithSaveAsync(db, user.Email, new RepairReadyEmail { … });
 if (!queued.IsSuccess) return queued.Failure;
 await db.SaveChangesAsync(ct);
 ```
