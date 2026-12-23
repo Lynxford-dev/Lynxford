@@ -4,11 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Operations.Tests;
 
-public sealed class RequestValidatorTests : IDisposable
+public sealed class OperationCheckerTests : IDisposable
 {
     private readonly ServiceProvider services;
 
-    public RequestValidatorTests()
+    public OperationCheckerTests()
     {
         var registered = new ServiceCollection();
         registered.AddScoped<OperationScope>();
@@ -24,7 +24,7 @@ public sealed class RequestValidatorTests : IDisposable
     {
         using var circuit = services.CreateScope();
 
-        var failure = await new RequestValidator(circuit.ServiceProvider).ValidateAsync(new Order("", 0));
+        var failure = await new OperationChecker(circuit.ServiceProvider).CheckAsync(new Order("", 0));
 
         Assert.Equal(["Name", "Count"], failure!.Errors.Select(e => e.Field));
     }
@@ -34,7 +34,7 @@ public sealed class RequestValidatorTests : IDisposable
     {
         using var circuit = services.CreateScope();
 
-        Assert.Null(await new RequestValidator(circuit.ServiceProvider).ValidateAsync(new Order("Paper", 1)));
+        Assert.Null(await new OperationChecker(circuit.ServiceProvider).CheckAsync(new Order("Paper", 1)));
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class RequestValidatorTests : IDisposable
     {
         using var circuit = services.CreateScope();
 
-        Assert.Null(await new RequestValidator(circuit.ServiceProvider).ValidateAsync(new Unchecked()));
+        Assert.Null(await new OperationChecker(circuit.ServiceProvider).CheckAsync(new Unchecked()));
     }
 
     internal sealed record Order(string Name, int Count) : ICommand<Result>;

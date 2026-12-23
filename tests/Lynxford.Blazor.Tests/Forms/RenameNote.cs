@@ -5,7 +5,7 @@ using Mediator;
 namespace Lynxford.Blazor.Tests;
 
 /// <summary>An operation the user fills in directly: <see cref="RenameNoteForm"/> has no form class of its own.</summary>
-internal sealed record RenameNote : IOperation<Result>
+internal sealed record RenameNote : IOperation<Result<int>>
 {
     public static string Permission => "notes.rename";
 
@@ -16,13 +16,13 @@ internal sealed record RenameNote : IOperation<Result>
         public Validator() => RuleFor(x => x.Title).NotEmpty().WithMessage("Title is missing");
     }
 
-    internal sealed class Handler(RenameServer server) : ICommandHandler<RenameNote, Result>
+    internal sealed class Handler(RenameServer server) : ICommandHandler<RenameNote, Result<int>>
     {
-        public async ValueTask<Result> Handle(RenameNote command, CancellationToken cancellationToken)
+        public async ValueTask<Result<int>> Handle(RenameNote command, CancellationToken cancellationToken)
         {
             await server.Release.WaitAsync(cancellationToken);
             server.Saved = command.Title;
-            return Result.Ok();
+            return 7;
         }
     }
 }

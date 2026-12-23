@@ -1,26 +1,33 @@
 using System.Linq.Expressions;
+using Mediator;
 
 namespace Lynxford.Blazor;
 
-/// <summary>Which field an error belongs to: <c>form.Title</c> on the page is <c>Input.Title</c> in the operation.</summary>
+/// <summary>The name a property of the operation has in a <see cref="FieldError"/>.</summary>
 internal static class FieldPath
 {
-    /// <summary>The members a bound value is read through: <c>() => form.Owner.Name</c> gives <c>form.Owner.Name</c>.</summary>
-    public static string? Of(LambdaExpression? value)
+    /// <summary>
+    /// <c>() => command.Owner.Name</c> and <c>(SaveNote o) => o.Owner.Name</c> give <c>Owner.Name</c>, a list item
+    /// <c>Contacts[1].Email</c>; null when the lambda does not read a property of an operation.
+    /// </summary>
+    public static string? Of(LambdaExpression? property)
     {
-        var members = new Stack<string>();
-        for (var node = value?.Body; node is MemberExpression member; node = member.Expression)
-            members.Push(member.Member.Name);
-        return members.Count == 0 ? null : string.Join('.', members);
+        var path = "";
+        var node = property?.Body;
+        while (node is not null && !node.Type.IsAssignableTo(typeof(IMessage)))
+            switch (node)
+            {
+                case MemberExpression member:
+                    path = $".{member.Member.Name}{path}";
+                    node = member.Expression;
+                    break;
+                case MethodCallExpression { Method.Name: "get_Item", Object: { } list, Arguments: [var index] }:
+                    path = $"[{Expression.Lambda(index).Compile(preferInterpretation: true).DynamicInvoke()}]{path}";
+                    node = list;
+                    break;
+                default:
+                    return null;
+            }
+        return node is null || path.Length == 0 ? null : path[1..];
     }
-
-    /// <summary>How many names, counted from the end, two paths share: the more, the surer they are one field.</summary>
-    public static int Match(string field, string error)
-    {
-        var ends = field.Split('.').Reverse().Zip(error.Split('.').Reverse());
-        return ends.TakeWhile(p => string.Equals(p.First, p.Second, StringComparison.OrdinalIgnoreCase)).Count();
-    }
-
-    /// <summary>True when <paramref name="error"/> is the path the page named itself, or ends with it.</summary>
-    public static bool IsNamed(string named, string error) => Match(named, error) == named.Split('.').Length;
 }

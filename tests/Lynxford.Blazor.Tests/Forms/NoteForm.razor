@@ -3,12 +3,12 @@
 @using Mediator
 
 <LynxForm @ref="Form" Operation="Build" OnSaved="_ => Saved++" Reload="Reload" Reset="@(Reload is null ? default : EventCallback.Factory.Create(this, FillFromRecord))">
-    <LynxTextField @bind-Value="note.Title" Label="Title" maxlength="50" />
-    <LynxTextField @bind-Value="note.Text" Label="Text" Lines="3" />
+    <LynxTextField @bind-Value="note.Title" For="(SaveNote o) => o.Input.Title" Label="Title" maxlength="50" />
+    <LynxTextField @bind-Value="note.Text" For="(SaveNote o) => o.Input.Text" Label="Text" Lines="3" />
     <LynxFormSection Visible="contactsOpen" OnReveal="() => contactsOpen = CanReveal">
-        <LynxTextField @bind-Value="note.Email" Label="Email" />
+        <LynxTextField @bind-Value="note.Email" For="(SaveNote o) => o.Email" Label="Email" />
     </LynxFormSection>
-    <LynxFieldError For="Readers" Label="Readers" />
+    <LynxFieldError For="(SaveNote o) => o.Input.Readers" Label="Readers" />
     <LynxFormErrors />
     <LynxSubmit class="primary">Save</LynxSubmit>
 </LynxForm>

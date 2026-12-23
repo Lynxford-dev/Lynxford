@@ -5,13 +5,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lynxford.Operations;
 
 /// <summary>
-/// Checks an operation with its own validators and does not run it: what a form asks while the user is still typing.
+/// Finds an operation's own validators and runs them, not the operation: what a form asks while the user is still typing.
 /// <see cref="DataRules{T}"/> are left out, they read the database; the pipeline runs them on the real send.
 /// </summary>
-public sealed class RequestValidator(IServiceProvider services)
+public sealed class OperationChecker(IServiceProvider services)
 {
     /// <summary>Null when the request is valid; otherwise one failure carrying every broken field.</summary>
-    public async Task<Failure?> ValidateAsync(IMessage operation, CancellationToken cancellationToken = default)
+    public async Task<Failure?> CheckAsync(IMessage operation, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(operation);
         // A scope like the one the send will have: a validator may take scoped services.

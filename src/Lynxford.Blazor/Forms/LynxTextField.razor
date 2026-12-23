@@ -1,5 +1,5 @@
 @namespace Lynxford.Blazor
-@inherits LynxFormField
+@inherits LynxInput<string>
 
 <div class="lynx-field @(Error is null ? "" : "lynx-field--invalid") @Class">
     @if (Label is not null)

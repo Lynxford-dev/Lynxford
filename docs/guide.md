@@ -280,7 +280,7 @@ app's own texts. The rules are the operation's validator, nothing is written twi
     <LynxTextField @bind-Value="command.Text" Label="Text" Lines="5" />
 
     <ReaderPicker Selected="command.ReaderIds" />
-    <LynxFieldError For="ReaderIds" Label="Readers" />
+    <LynxFieldError For="() => command.ReaderIds" Label="Readers" />
 
     <LynxFormErrors />
     <LynxSubmit class="btn btn-primary">Save</LynxSubmit>
@@ -303,10 +303,15 @@ app's own texts. The rules are the operation's validator, nothing is written twi
 - `Build` runs on every check: it only builds, and must not throw while a field is still empty.
 - The fields bind to the operation itself. A form class of the page's own is for a screen that differs from it: a dialog that
   sends one of several operations, a number typed as text.
-- A field finds its errors by its name: `form.Title` gets those of `Input.Title`. When the names differ, say `For="Subject"`.
+- A field bound to the operation finds its errors by itself, a list item too (`command.Contacts[i].Email`). Any other field
+  names the property: `For="(UpdateNote o) => o.Title"`. Without either it throws when first shown.
+- A data rule names the field by its whole path: `Failure.Validation(text, "Input.Title")`.
 - `LynxFormSection` around a tab or a folded block lets the form open it when the wrong field is inside:
   `<LynxFormSection Visible="tab == 2" OnReveal="() => tab = 2">`.
-- `await form.SaveAsync()` (through `@ref`) saves and stays on the page; `OnSaved` is only for the button and Enter.
+- `LynxSubmit` is optional. Any button can call `form.SaveAsync()` (through `@ref`) and go on with the result; `OnSaved` is
+  only for `LynxSubmit` and Enter:
+  `if (await form.SaveAsync() is Result<Guid> { IsSuccess: true } saved) await Sender.Send(new PublishNote(saved.Value));`
+- An app's own field inherits `LynxInput<T>`: put `Id` on the element that takes the focus, call `SetAsync(value)`, show `Error`.
 - Colours come from the app: `--lynx-danger`, `--lynx-border`, `--lynx-label`, `--lynx-radius`, `--lynx-field-background`.
 
 ## A read operation

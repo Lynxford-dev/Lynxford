@@ -1,22 +1,52 @@
+using System.Linq.Expressions;
+using Lynxford.Operations;
+
 namespace Lynxford.Blazor.Tests;
 
 public sealed class FieldPathTests
 {
-    [Theory]
-    [InlineData("form.Title", "Input.Title", 1)]
-    [InlineData("form.Owner.Name", "Owner.Name", 2)]
-    [InlineData("form.Company.Name", "Owner.Name", 1)]
-    [InlineData("amount", "Amount", 1)]
-    [InlineData("form.Title", "Input.Subtitle", 0)]
-    [InlineData("form.Title", "", 0)]
-    public void The_more_names_two_paths_share_from_the_end_the_surer_the_match(string field, string error, int expected) =>
-        Assert.Equal(expected, FieldPath.Match(field, error));
+    private readonly Order command = new();
+    private readonly Person form = new();
 
-    [Theory]
-    [InlineData("Contacts[1].Email", "Contacts[1].Email", true)]
-    [InlineData("Contacts[1].Email", "Contacts[2].Email", false)]
-    [InlineData("AssigneeIds", "Input.AssigneeIds", true)]
-    [InlineData("Input.AssigneeIds", "AssigneeIds", false)]
-    public void A_field_that_names_its_property_gets_only_that_one(string named, string error, bool expected) =>
-        Assert.Equal(expected, FieldPath.IsNamed(named, error));
+    [Fact]
+    public void A_property_is_named_by_its_path_inside_the_operation()
+    {
+        Assert.Equal("Number", FieldPath.Of(() => command.Number));
+        Assert.Equal("Owner.Name", FieldPath.Of(() => command.Owner.Name));
+        Assert.Equal("Owner.Name", FieldPath.Of((Order o) => o.Owner.Name));
+    }
+
+    [Fact]
+    public void A_list_item_is_named_with_its_index()
+    {
+        var index = 1;
+
+        Assert.Equal("Contacts[1].Name", FieldPath.Of(() => command.Contacts[index].Name));
+    }
+
+    [Fact]
+    public void What_is_not_read_from_an_operation_has_no_name()
+    {
+        Expression<Func<Order>> whole = () => command;
+
+        Assert.Null(FieldPath.Of(() => form.Name));
+        Assert.Null(FieldPath.Of((Person p) => p.Name));
+        Assert.Null(FieldPath.Of(whole));
+        Assert.Null(FieldPath.Of(null));
+    }
+
+    internal sealed class Person
+    {
+        public string? Name { get; set; }
+    }
+
+#pragma warning disable MSG0005 // Never sent, only read by the lambdas above: it needs no handler.
+    internal sealed record Order : IReadOperation<Result>
+    {
+        public static string Permission => "orders";
+        public string? Number { get; set; }
+        public Person Owner { get; } = new();
+        public List<Person> Contacts { get; } = [new(), new()];
+    }
+#pragma warning restore MSG0005
 }

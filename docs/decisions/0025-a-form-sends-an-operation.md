@@ -15,7 +15,7 @@ are not filled in" without saying which; a save button that stays grey until the
 ```razor
 <LynxForm Operation="() => command with { }" OnSaved="Close">
     <LynxTextField @bind-Value="command.Title" Label="Title" Required />
-    <ReaderPicker Selected="command.ReaderIds" /> <LynxFieldError For="ReaderIds" Label="Readers" />
+    <ReaderPicker Selected="command.ReaderIds" /> <LynxFieldError For="() => command.ReaderIds" Label="Readers" />
     <LynxFormErrors />
     <LynxSubmit>Save</LynxSubmit>
 </LynxForm>
@@ -31,11 +31,15 @@ are not filled in" without saying which; a save button that stays grey until the
   a number is typed as text. A form class with the operation's own fields is a second copy to keep in step.
 - **What does not apply is cleared by the operation**, not by the page: the tax group of a client who changed the tax system
   is still in the hidden field, and the handler drops it.
-- **The operation's validator is the only set of rules.** `RequestValidator` runs it while the user types, without the data
+- **The operation's validator is the only set of rules.** `OperationChecker` runs it while the user types, without the data
   rules, which read the database; the pipeline runs both on the real send.
-- **A field is matched by the end of its path**: `form.Title` on the page can be `Input.Title` in the operation. The longest
-  match wins, and `For` settles the rest. An error nobody owns, or two fields own equally, is shown by `LynxFormErrors`:
-  an error may land lower than it should, but it is never lost.
+- **A field knows its exact path in the operation.** Bound to the operation, it reads the path from `@bind-Value`. Bound to
+  anything else, it is told: `For="(SaveNote o) => o.Input.Title"`, a lambda, so a misspelt name fails the build. A field
+  with neither throws when it is first shown. An error at a path no field has is shown by `LynxFormErrors`: it may land
+  lower than it should, but it is never lost.
+- **Any button can save.** `SaveAsync` gives the operation's result, so "save and publish" goes on with the new id;
+  `LynxSubmit` is the ordinary case, not a requirement.
+- **An app writes its own fields on `LynxInput<T>`**, the same base `LynxTextField` has.
 - **An error shows after its field was changed, or after a save was tried**, never on a form just opened.
 - **The button is never disabled for an empty field.** A failed save scrolls to the first wrong field, focuses it, opens the
   section (tab, folded block) it is in, and lists every wrong field by name.
@@ -53,8 +57,12 @@ are not filled in" without saying which; a save button that stays grey until the
 - **`EditForm` with `EditContext`.** It knows a field as an object and a property name, while a failure names a path, so every
   error would have to be translated back; and a dialog that sends one of several operations has no single model. *Wins when*
   the inputs are the framework's own `InputBase` ones.
-- **`For="o => o.Input.Title"` on every field.** Checked by the compiler, but it repeats what `@bind-Value` says, and a dialog
-  that builds two operations has no single `o`. *Wins when* names on the page and in operations rarely agree.
+- **Matching a field by the end of its path** (`form.Title` takes the error of `Input.Title`). The first version did it. It
+  guesses: an error of `Client.Title` lands under the title of something else, and nothing says so. *Wins when* nearly every
+  page has a form class of its own.
+- **`For` on every field.** It repeats what `@bind-Value` already says. *Wins when* pages do not bind to the operation.
+- **`LynxForm<TOperation>`, so that `For` is `o => o.Input.Title`.** A dialog that sends one of several operations has no single
+  type, and most fields need no `For` at all. *Wins when* `For` becomes common.
 - **A disabled button until the form is valid.** It does not say what is missing, and it swallows the click of someone who has
   just typed the last field. *Wins when* the action is dangerous and the user has to type a phrase first.
 - **Sending every key to the server** to keep the button up to date. On a slow link each key waits for a round trip.
@@ -66,8 +74,8 @@ are not filled in" without saying which; a save button that stays grey until the
 - A field that can be empty on the screen is nullable in the operation (`string? Name`, `decimal? Price`), although the
   validator guarantees a value by the time the handler runs: the handler writes `Name!`.
 - `with { }` copies one level: a list inside the operation is shared with the copy.
-- Two fields whose names end alike (`owner.Name`, and an error on `Client.Name`) can be confused when only one of them is on
-  the page: name the property with `For`.
+- A data rule must name the property by its whole path (`Input.Title`, not `Title`), or its error is shown at the bottom.
+- An error of a list item (`ReaderIds[2]`) belongs to a field for that item, not to the picker of the whole list.
 - A closed `LynxFormSection` stays in the page, hidden, so its fields cost a render: no heavy tables inside.
 - Under every text field one line is always reserved for its error, so the button does not move away from a click in progress.
 

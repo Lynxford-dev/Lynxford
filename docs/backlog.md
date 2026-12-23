@@ -103,3 +103,7 @@ Each waits for a page that needs it ([0025](decisions/0025-a-form-sends-an-opera
   that itself, before `Operation` builds anything.
 - A button that stays disabled until a phrase is typed, for a dangerous action.
 - A hint under a field, a "show password" button, the number of errors on a tab.
+- Reacting while the user types (a search box): wait for a pause in the browser, so the letters in between are never sent.
+- On a conflict, show field by field what the other person changed.
+- A form whose operation needs asynchronous work before the send (a secret encrypted in the browser): `Operation` is
+  synchronous.

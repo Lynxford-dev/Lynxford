@@ -169,7 +169,7 @@ public sealed class LynxFormTests : BunitContext
         await Assert.ThrowsAsync<InvalidOperationException>(() => page.InvokeAsync(page.Instance.Form.SaveAsync));
         server.Answer = _ => Task.FromResult(Result.Ok());
 
-        Assert.True(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+        Assert.NotNull(await page.InvokeAsync(page.Instance.Form.SaveAsync));
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public sealed class LynxFormTests : BunitContext
         var page = Render<NoteForm>();
         await FillAsync(page);
 
-        Assert.True(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+        Assert.NotNull(await page.InvokeAsync(page.Instance.Form.SaveAsync));
 
         Assert.Single(server.Received);
         Assert.Equal(0, page.Instance.Saved);
@@ -309,6 +309,40 @@ public sealed class LynxFormTests : BunitContext
         await save;
 
         Assert.Equal("Checked", rename.Saved);
+    }
+
+    [Fact]
+    public async Task SaveAsync_gives_the_operations_own_result_or_null_when_nothing_was_saved()
+    {
+        rename.Release.Release();
+        var page = Render<RenameNoteForm>();
+        Assert.Null(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+
+        await page.Find("input").ChangeAsync(new ChangeEventArgs { Value = "Plan" });
+
+        Assert.Equal(7, Assert.IsType<Result<int>>(await page.InvokeAsync(page.Instance.Form.SaveAsync)).Value);
+    }
+
+    [Fact]
+    public async Task An_error_with_the_same_last_name_but_another_path_is_not_shown_under_the_field()
+    {
+        server.Answer = _ => Task.FromResult<Result>(Failure.Validation("Client has no title", "Client.Title"));
+        var page = Render<NoteForm>();
+        await FillAsync(page);
+
+        await SubmitAsync(page);
+
+        Assert.Equal("", ErrorUnder(page, "Title"));
+        Assert.Contains("Client has no title", page.Find(".lynx-form-errors").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_field_that_cannot_tell_its_property_says_so_when_shown()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            Render<LynxForm>(p => p.Add(f => f.Operation, () => new RenameNote()).AddChildContent<LynxFieldError>(e => e.Add(x => x.Label, "Readers"))));
+
+        Assert.Contains("LynxFieldError \"Readers\" does not know which property", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

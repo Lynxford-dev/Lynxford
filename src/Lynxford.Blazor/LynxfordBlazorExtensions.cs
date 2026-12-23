@@ -16,7 +16,7 @@ public static class LynxfordBlazorExtensions
         var configured = new LynxTexts();
         texts?.Invoke(configured);
         services.AddSingleton(configured);
-        services.TryAddScoped<RequestValidator>();
+        services.TryAddScoped<OperationChecker>();
         return services;
     }
 }
