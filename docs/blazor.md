@@ -117,6 +117,7 @@ Why so: [0029](decisions/0029-a-page-loads-in-parts.md).
 - It loads again when the operation changes: another `Id`, another page, another filter. After a change call `ReloadAsync()`.
 - The first time a `LynxLoader` stands there. The app's own animated pictures, one at random each time:
   `builder.Services.AddLynxLoaders("img/wave.svg", "img/flip.svg")`. Another text: `<Waiting><LynxLoader Text="Opening the client…" /></Waiting>`.
+- `<LynxLoaderGallery />` shows all of them side by side, for a page of the app's admin.
 - Something the user types into must stand outside of it, or it is drawn anew with every answer.
 
 ```csharp
