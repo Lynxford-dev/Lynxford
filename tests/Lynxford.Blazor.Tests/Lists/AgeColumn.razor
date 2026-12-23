@@ -1,0 +1,12 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+
+@* A column inside a component of the app's own, as inside AuthorizeView. *@
+@if (Shown)
+{
+    <LynxColumn T="Person" Title="Age" Value="p => p.Age" />
+}
+
+@code {
+    [Parameter] public bool Shown { get; set; } = true;
+}

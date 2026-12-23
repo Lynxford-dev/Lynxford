@@ -3,10 +3,12 @@
 @attribute [CascadingTypeParameter(nameof(T))]
 @inject LynxTexts Texts
 
-@* The columns draw nothing: each only adds itself, in the order of the markup, every time the table is drawn. *@
-@{ columns.Clear(); }
+@* The columns draw nothing: each only adds itself, in the order of the markup, every time the table is drawn. One inside another
+   component comes after the rows have begun: it stays from one drawing to the next, behind the others. *@
+@{ columns.RemoveAll(c => !c.Late); collecting = true; }
 <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
 <Later>
+    @{ collecting = false; }
     <div class="lynx-list @Class">
         @* Another page is another box, so it starts from the top. *@
         <div @key="shownPage" class="lynx-table @(PinFirst ? "lynx-table--pin" : "") @(SelectedChanged.HasDelegate ? "lynx-table--select" : "")" data-virtual="@Virtual" aria-busy="@(loading ? "true" : null)">
@@ -16,7 +18,7 @@
                         @if (SelectedChanged.HasDelegate)
                         {
                             <th class="lynx-table__tick">
-                                <input type="checkbox" class="lynx-tick" aria-label="@Texts.SelectAll" checked="@(total > 0 && Selected.Count >= total)" @onchange="SelectAllAsync" />
+                                <input type="checkbox" class="lynx-tick" aria-label="@Texts.SelectAll" checked="@AllTicked" @onchange="SelectAllAsync" />
                             </th>
                         }
                         @foreach (var column in columns)

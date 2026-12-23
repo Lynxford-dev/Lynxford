@@ -19,7 +19,8 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
     private IReadOnlyList<T> found = [];
     private int page;
     private int shownPage;
-    private IMessage? asked;
+    private (IMessage?, int)? asked;
+    private bool collecting;
     private Failure? failure;
     private bool loading;
     private string? sort;
@@ -125,13 +126,26 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
         return AskAgainAsync();
     }
 
-    internal void Add(LynxColumn<T> column) => columns.Add(column);
+    internal void Add(LynxColumn<T> column)
+    {
+        if (columns.Contains(column)) return;
+        column.Late = !collecting;
+        var late = columns.FindIndex(c => c.Late);
+        columns.Insert(collecting && late >= 0 ? late : columns.Count, column);
+        if (column.Late) StateHasChanged();
+    }
 
-    // The same question for no rows at all: equal to the last one unless a filter or the order has changed.
+    internal void Remove(LynxColumn<T> column)
+    {
+        if (columns.Remove(column) && column.Late) StateHasChanged();
+    }
+
+    // The same question for no rows at all: equal to the last one unless a filter, the order or the size of a page has changed.
     private Task AskAgainAsync()
     {
-        var question = Operation?.Invoke(new(sort, descending, 0, 0));
-        if (Equals(question, asked)) return Task.CompletedTask;
+        if (Operation is null) return Task.CompletedTask;
+        (IMessage?, int) question = (Operation(new(sort, descending, 0, 0)), Virtual ? 0 : PageSize);
+        if (question.Equals(asked)) return Task.CompletedTask;
         asked = question;
         page = 0;
         return ReloadAsync();
@@ -149,25 +163,30 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
 
     private async Task LoadPageAsync()
     {
-        if (running is not null) await running.CancelAsync();
-        running?.Dispose();
-        var mine = running = new CancellationTokenSource();
+        var before = running;
+        using var mine = running = new CancellationTokenSource();
+        var ct = mine.Token;
+        if (before is not null) await before.CancelAsync();
         loading = true;
         StateHasChanged();
         try
         {
-            var result = await Sender.SendAsync(Operation!(new(sort, descending, page * PageSize, PageSize)), mine.Token);
+            var result = await Sender.SendAsync(Operation!(new(sort, descending, page * PageSize, PageSize)), ct);
             // An answer to the previous question may come after the next one was asked.
             if (mine != running) return;
             Take(result);
             shownPage = page;
         }
-        catch (OperationCanceledException) when (mine.IsCancellationRequested)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             return;
         }
-        // The last row of the last page was deleted.
-        if (found.Count == 0 && page > LastPage)
+        finally
+        {
+            if (mine == running) running = null;
+        }
+        // The last row of the last page was deleted. After a failure nothing is known: the page stays, to be tried again.
+        if (failure is null && found.Count == 0 && page > LastPage)
         {
             page = LastPage;
             await LoadPageAsync();
@@ -223,6 +242,9 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
         var by = sort is null ? null : columns.Find(c => c.Sort == sort)?.Value;
         return by is null ? [.. Rows!] : descending ? [.. Rows!.OrderByDescending(by)] : [.. Rows!.OrderBy(by)];
     }
+
+    // After another filter there may be more ticks than rows, on rows that are not shown.
+    private bool AllTicked => total > 0 && Selected.Count >= total && (Rows ?? found).All(Has);
 
     private bool Has(T row) => Selected.Any(s => Key(s).Equals(Key(row)));
 

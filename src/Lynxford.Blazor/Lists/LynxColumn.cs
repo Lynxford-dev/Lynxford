@@ -4,10 +4,11 @@ namespace Lynxford.Blazor;
 
 /// <summary>
 /// A column of a <see cref="LynxTable{T}"/>: a text (<c>Value="o => o.Customer"</c>) or any markup
-/// (<c>&lt;LynxColumn Title="Status"&gt;@context.Status&lt;/LynxColumn&gt;</c>).
+/// (<c>&lt;LynxColumn Title="Status"&gt;@context.Status&lt;/LynxColumn&gt;</c>). Inside another component (<c>AuthorizeView</c>, one of the
+/// app's own) it comes after the other columns; for a place of its own put an <c>@if</c> around it instead.
 /// </summary>
 /// <typeparam name="T">The row; taken from the table.</typeparam>
-public sealed class LynxColumn<T> : ComponentBase
+public sealed class LynxColumn<T> : ComponentBase, IDisposable
 {
     [Inject] private LynxTexts Texts { get; set; } = default!;
     [CascadingParameter] private LynxTable<T> Table { get; set; } = default!;
@@ -39,10 +40,16 @@ public sealed class LynxColumn<T> : ComponentBase
     /// <summary>The cell.</summary>
     [Parameter] public RenderFragment<T>? ChildContent { get; set; }
 
+    /// <summary>Inside another component, so it comes when the other columns are already drawn.</summary>
+    internal bool Late { get; set; }
+
     internal string CellClass => $"{(End ? "lynx-end" : "")} {Class}";
 
     /// <inheritdoc />
     protected override void OnParametersSet() => Table.Add(this);
+
+    /// <inheritdoc />
+    public void Dispose() => Table.Remove(this);
 
     internal RenderFragment Cell(T row, string? find) => ChildContent?.Invoke(row) ?? (builder =>
     {

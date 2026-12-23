@@ -45,6 +45,63 @@ public sealed class LynxTableTests : BunitContext
     }
 
     [Fact]
+    public void A_column_inside_another_component_is_shown_behind_the_others()
+    {
+        var page = Render<WrappedColumnPage>();
+        Assert.Equal("Name Id Age | Ann 7 41", Table());
+
+        // Only what the page has changed is drawn again; the column is neither lost nor doubled.
+        page.Render(p => p.Add(x => x.Last, "Number"));
+        Assert.Equal("Name Number Age | Ann 7 41", Table());
+
+        page.Render(p => p.Add(x => x.WithAge, false));
+        Assert.Equal("Name Number | Ann 7", Table());
+
+        page.Render(p => p.Add(x => x.WithAge, true));
+        Assert.Equal("Name Number Age | Ann 7 41", Table());
+
+        string Table() => string.Join(" ", page.FindAll("th .lynx-table__head").Select(h => h.TextContent.Trim()))
+            + " | " + string.Join(" ", page.FindAll("tbody td").Select(c => c.TextContent));
+    }
+
+    [Fact]
+    public void Another_size_of_a_page_asks_again()
+    {
+        var page = Render<PeoplePage>(p => p.Add(x => x.PageSize, 2));
+        Assert.Equal(["Ann", "Bob"], Names(page));
+
+        page.Render(p => p.Add(x => x.PageSize, 3));
+
+        Assert.Equal(["Ann", "Bob", "Cid"], Names(page));
+    }
+
+    [Fact]
+    public async Task A_failure_on_a_later_page_is_told_and_tried_again_there()
+    {
+        var page = Render<PeoplePage>(p => p.Add(x => x.PageSize, 2));
+        server.Failure = Failure.Business("The list is closed");
+        await page.FindAll(".lynx-pager button")[^1].ClickAsync(new());
+        Assert.Contains("The list is closed", page.Find("[role=alert]").TextContent, StringComparison.Ordinal);
+
+        server.Failure = null;
+        await page.Find("[role=alert] button").ClickAsync(new());
+
+        Assert.Equal(["Cid"], Names(page));
+    }
+
+    [Fact]
+    public async Task Ticks_on_rows_that_are_filtered_out_do_not_make_all_ticked()
+    {
+        var page = Render<PeoplePage>();
+        await page.FindAll("tbody .lynx-tick")[0].ChangeAsync(new ChangeEventArgs { Value = true });
+
+        page.Render(p => p.Add(x => x.Search, "Bob"));
+
+        Assert.Single(page.Instance.Selected);
+        Assert.False(page.Find("thead .lynx-tick").HasAttribute("checked"));
+    }
+
+    [Fact]
     public async Task While_the_first_rows_are_on_their_way_every_cell_has_a_bar()
     {
         using var busy = new SemaphoreSlim(0);

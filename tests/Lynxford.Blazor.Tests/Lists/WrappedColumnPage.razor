@@ -1,0 +1,14 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+
+<LynxTable T="Person" Rows="People" Key="p => p.Id">
+    <LynxColumn Title="Name" Value="p => p.Name" />
+    <AgeColumn Shown="WithAge" />
+    <LynxColumn Title="@Last" Value="p => p.Id" />
+</LynxTable>
+
+@code {
+    [Parameter] public bool WithAge { get; set; } = true;
+    [Parameter] public string Last { get; set; } = "Id";
+    private static readonly IReadOnlyList<Person> People = [new(7, "Ann", 41)];
+}
