@@ -1,7 +1,7 @@
 @namespace Lynxford.Blazor
 @inject LynxTexts Texts
 
-<button type="button" id="@Id" aria-label="@(Trigger is null ? Texts.Menu : null)" @attributes="Attributes" disabled="@Disabled" class="lynx-button @(Trigger is null ? "lynx-button--quiet" : "") @Class"
+<button type="button" id="@ButtonId" aria-label="@(Trigger is null ? Texts.Menu : null)" @attributes="Attributes" disabled="@Disabled" class="lynx-button @(Trigger is null ? "lynx-button--quiet" : "") @Class"
         aria-haspopup="menu" aria-expanded="@(open ? "true" : "false")"
         @onclick="() => open = !open" @onclick:stopPropagation="true">
     @if (Trigger is null)
@@ -13,7 +13,7 @@
         @Trigger
     }
 </button>
-<LynxPopup Open="open" OnClose="Close" Anchor="@Id" Kind="LynxPopupKind.Menu">
+<LynxPopup Open="open" OnClose="Close" Anchor="@ButtonId" Kind="LynxPopupKind.Menu">
     <CascadingValue Value="this" IsFixed="true">
         @ChildContent
     </CascadingValue>

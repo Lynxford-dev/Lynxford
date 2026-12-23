@@ -1,6 +1,6 @@
 @namespace Lynxford.Blazor
 
-<button type="button" id="@Id" @attributes="Attributes" disabled="@Disabled" class="lynx-button lynx-dropdown @Class"
+<button type="button" id="@ButtonId" @attributes="Attributes" disabled="@Disabled" class="lynx-button lynx-dropdown @Class"
         aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">
     @Trigger
     @if (Arrow)
@@ -8,6 +8,6 @@
         <LynxIcon Icon="@Icons.Down" />
     }
 </button>
-<LynxPopup Open="open" OnClose="() => open = false" Anchor="@Id" Class="lynx-popup--panel">
+<LynxPopup Open="open" OnClose="() => open = false" Anchor="@ButtonId" Class="lynx-popup--panel">
     @ChildContent
 </LynxPopup>

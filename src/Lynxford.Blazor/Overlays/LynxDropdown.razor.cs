@@ -20,6 +20,9 @@ public sealed partial class LynxDropdown : ComponentBase
     /// <summary>It is shown, but cannot be pressed.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>The HTML id of the button; one of its own when not given.</summary>
+    [Parameter] public string? Id { get; set; }
+
     /// <summary>CSS classes of the button.</summary>
     [Parameter] public string? Class { get; set; }
 
@@ -27,5 +30,5 @@ public sealed partial class LynxDropdown : ComponentBase
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     // The popup looks for the button by its id, so one given by the page is the one to look for.
-    private string Id => Attributes?.GetValueOrDefault("id")?.ToString() ?? ownId;
+    private string ButtonId => Id ?? ownId;
 }
