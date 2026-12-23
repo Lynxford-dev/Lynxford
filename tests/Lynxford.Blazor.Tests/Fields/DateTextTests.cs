@@ -22,9 +22,9 @@ public sealed class DateTextTests : IDisposable
     {
         CultureInfo.CurrentCulture = new(culture);
 
-        Assert.True(DateText.TryRead(typed, out var day));
+        Assert.True(DateText.TryRead(typed, CultureInfo.CurrentCulture, out var day));
         Assert.Equal(new DateOnly(2026, 2, 23), day);
-        Assert.True(DateText.TryRead(DateText.Show(day), out var again));
+        Assert.True(DateText.TryRead(DateText.Show(day, CultureInfo.CurrentCulture), CultureInfo.CurrentCulture, out var again));
         Assert.Equal(day, again);
     }
 
@@ -40,7 +40,7 @@ public sealed class DateTextTests : IDisposable
     public void What_is_no_date_is_not_guessed(string typed)
     {
         CultureInfo.CurrentCulture = new("uk-UA");
-        Assert.False(DateText.TryRead(typed, out _));
+        Assert.False(DateText.TryRead(typed, CultureInfo.CurrentCulture, out _));
     }
 
     [Theory]
@@ -51,7 +51,7 @@ public sealed class DateTextTests : IDisposable
     public void The_pattern_follows_the_language(string culture, string pattern)
     {
         CultureInfo.CurrentCulture = new(culture);
-        Assert.Equal(pattern, DateText.Pattern);
+        Assert.Equal(pattern, DateText.Pattern(CultureInfo.CurrentCulture));
     }
 
     public void Dispose() => CultureInfo.CurrentCulture = before;

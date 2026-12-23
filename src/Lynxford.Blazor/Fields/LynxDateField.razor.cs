@@ -26,12 +26,12 @@ public sealed partial class LynxDateField<T> : LynxInput<T>
     /// <summary>Days that cannot be chosen: <c>Off="LynxCalendar.Weekend"</c>, or the app's own holidays.</summary>
     [Parameter] public Func<DateOnly, bool>? Off { get; set; }
 
-    private string? Text => Unreadable is null ? Day is { } day ? DateText.Show(day) : null : typed;
+    private string? Text => Unreadable is null ? Day is { } day ? DateText.Show(day, Texts.Culture) : null : typed;
 
     private bool Locked => Attributes is not null && (Is("disabled") || Is("readonly"));
 
     // The letters for day, month and year in the user's language, in the order of the date.
-    private string Placeholder => string.Concat(DateText.Pattern.Select(c => c switch
+    private string Placeholder => string.Concat(DateText.Pattern(Texts.Culture).Select(c => c switch
     {
         'd' => Texts.DayMonthYear[0],
         'M' => Texts.DayMonthYear[1],
@@ -52,7 +52,7 @@ public sealed partial class LynxDateField<T> : LynxInput<T>
     {
         typed = text;
         if (string.IsNullOrWhiteSpace(text)) return default(T) is null ? SetAsync(default) : RejectAsync(Texts.NotADate);
-        if (!DateText.TryRead(text, out var day)) return RejectAsync(Texts.NotADate);
+        if (!DateText.TryRead(text, Texts.Culture, out var day)) return RejectAsync(Texts.NotADate);
         return LynxCalendar.CanPick(day, Min, Max, Off) ? SetAsync(From(day)) : RejectAsync(Texts.DayIsOff);
     }
 

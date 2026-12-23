@@ -10,7 +10,7 @@
     else
     {
         <div class="lynx-date" id="@($"{Id}-box")">
-            <input type="text" inputmode="numeric" autocomplete="off" placeholder="@Placeholder" @attributes="Control" @key="Drawn" data-lynx-mask="@DateText.Pattern"
+            <input type="text" inputmode="numeric" autocomplete="off" placeholder="@Placeholder" @attributes="Control" @key="Drawn" data-lynx-mask="@DateText.Pattern(Texts.Culture)"
                    @bind:get="Text" @bind:set="ReadAsync" />
             <button type="button" class="lynx-date__open" aria-label="@Texts.OpenCalendar" aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")"
                     disabled="@Locked" @onclick="() => open = !open"><LynxIcon Icon="@Icons.Calendar" /></button>

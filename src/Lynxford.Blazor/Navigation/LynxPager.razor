@@ -5,7 +5,7 @@
 @if (Total > PageSize)
 {
     <nav class="lynx-pager @Class" aria-label="@Texts.Pages">
-        <span>@string.Format(CultureInfo.CurrentCulture, Texts.Range, Page * PageSize + 1, Math.Min(Total, (Page + 1) * PageSize), Total)</span>
+        <span>@string.Format(Texts.Culture, Texts.Range, Page * PageSize + 1, Math.Min(Total, (Page + 1) * PageSize), Total)</span>
         <LynxButton Variant="LynxButtonVariant.Quiet" aria-label="@Texts.Previous" disabled="@(Page <= 0)" OnClick="() => PageChanged.InvokeAsync(Page - 1)"><LynxIcon Icon="@Icons.Left" /></LynxButton>
         <LynxButton Variant="LynxButtonVariant.Quiet" aria-label="@Texts.Next" disabled="@((Page + 1) * PageSize >= Total)" OnClick="() => PageChanged.InvokeAsync(Page + 1)"><LynxIcon Icon="@Icons.Right" /></LynxButton>
     </nav>

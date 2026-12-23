@@ -1,8 +1,16 @@
+using System.Globalization;
+
 namespace Lynxford.Blazor;
 
 /// <summary>What the components say to the user, set once in <see cref="LynxfordBlazorExtensions.AddLynxfordBlazor"/>.</summary>
 public sealed class LynxTexts
 {
+    /// <summary>
+    /// The language of dates and numbers in the components. The thread's when not given; an app that keeps its threads on the invariant
+    /// culture names it here: <c>t.Culture = CultureInfo.GetCultureInfo("uk-UA")</c>.
+    /// </summary>
+    public CultureInfo Culture { get => field ?? CultureInfo.CurrentCulture; set; }
+
     /// <summary>Stands before the names of the fields to correct.</summary>
     public string CheckFields { get; set; } = "Check:";
 

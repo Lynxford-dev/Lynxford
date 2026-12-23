@@ -67,7 +67,7 @@
                             @foreach (var day in Days())
                             {
                                 <th scope="col">
-                                    <button type="button" class="lynx-slot__date" aria-label="@day.ToString("D", CultureInfo.CurrentCulture)" aria-current="@(day == today ? "date" : null)" @onclick="() => OpenDayAsync(day)">
+                                    <button type="button" class="lynx-slot__date" aria-label="@day.ToString("D", Texts.Culture)" aria-current="@(day == today ? "date" : null)" @onclick="() => OpenDayAsync(day)">
                                         <span>@Format.AbbreviatedDayNames[(int)day.DayOfWeek]</span><b>@day.Day</b>
                                     </button>
                                 </th>
@@ -85,7 +85,7 @@
                         @foreach (var hour in Hours(tasks))
                         {
                             <tr @key="hour">
-                                <th class="lynx-scheduler__hour" scope="row">@(new TimeOnly(hour, 0).ToString("t", CultureInfo.CurrentCulture))</th>
+                                <th class="lynx-scheduler__hour" scope="row">@(new TimeOnly(hour, 0).ToString("t", Texts.Culture))</th>
                                 @foreach (var day in Days())
                                 {
                                     @Slot(day, new(hour, 0), [.. tasks[day].Where(i => PlaceOf(i).Time?.Hour == hour)])
@@ -108,7 +108,7 @@
             @ondragover:preventDefault="OnMoved.HasDelegate" @ondrop="() => DropAsync(day, hour)" @ondrop:preventDefault="OnMoved.HasDelegate">
             @if (month)
             {
-                <button type="button" class="lynx-slot__day" aria-label="@day.ToString("D", CultureInfo.CurrentCulture)" aria-current="@(day == today ? "date" : null)"
+                <button type="button" class="lynx-slot__day" aria-label="@day.ToString("D", Texts.Culture)" aria-current="@(day == today ? "date" : null)"
                         @onclick="() => OpenDayAsync(day)" @onclick:stopPropagation="true">@day.Day</button>
             }
             @foreach (var item in folded ? tasks.Take(MaxItems) : tasks)
@@ -118,14 +118,14 @@
                      @onclick="() => OnOpen.InvokeAsync(item)" @onclick:stopPropagation="true" @ondragstart="() => held = item" @ondragend="() => held = null">
                     @if (PlaceOf(item).Time is { } time)
                     {
-                        <time>@time.ToString("t", CultureInfo.CurrentCulture)</time>
+                        <time>@time.ToString("t", Texts.Culture)</time>
                     }
                     @ChildContent?.Invoke(item)
                 </div>
             }
             @if (folded)
             {
-                <button type="button" class="lynx-slot__more" @onclick="() => unfolded = day" @onclick:stopPropagation="true">@string.Format(CultureInfo.CurrentCulture, Texts.MoreItems, tasks.Count - MaxItems)</button>
+                <button type="button" class="lynx-slot__more" @onclick="() => unfolded = day" @onclick:stopPropagation="true">@string.Format(Texts.Culture, Texts.MoreItems, tasks.Count - MaxItems)</button>
             }
         </td>
     };

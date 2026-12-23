@@ -7,24 +7,21 @@ namespace Lynxford.Blazor;
 internal static class DateText
 {
     /// <summary>The language's short date with whole parts: <c>dd.MM.yyyy</c>, <c>MM/dd/yyyy</c>. The script fills it in as the user types.</summary>
-    public static string Pattern
+    public static string Pattern(CultureInfo culture)
     {
-        get
-        {
-            var format = CultureInfo.CurrentCulture.DateTimeFormat;
-            var separator = format.DateSeparator.Trim() is { Length: > 0 } s ? s[..1] : ".";
-            var order = string.Concat(format.ShortDatePattern.Where(c => c is 'd' or 'M' or 'y').Distinct());
-            return string.Join(separator, order.Select(c => c switch { 'd' => "dd", 'M' => "MM", _ => "yyyy" }));
-        }
+        var format = culture.DateTimeFormat;
+        var separator = format.DateSeparator.Trim() is { Length: > 0 } s ? s[..1] : ".";
+        var order = string.Concat(format.ShortDatePattern.Where(c => c is 'd' or 'M' or 'y').Distinct());
+        return string.Join(separator, order.Select(c => c switch { 'd' => "dd", 'M' => "MM", _ => "yyyy" }));
     }
 
-    public static string Show(DateOnly day) => day.ToString(Pattern.Replace("/", "'/'", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+    public static string Show(DateOnly day, CultureInfo culture) => day.ToString(Pattern(culture).Replace("/", "'/'", StringComparison.Ordinal), CultureInfo.InvariantCulture);
 
     /// <summary>Reads 23.02.2026, 23.2.26, 23 2 2026, 23022026, and 2026-02-23 pasted from elsewhere.</summary>
-    public static bool TryRead(string text, out DateOnly day)
+    public static bool TryRead(string text, CultureInfo culture, out DateOnly day)
     {
         day = default;
-        var order = string.Concat(Pattern.Where(char.IsLetter).Distinct());
+        var order = string.Concat(Pattern(culture).Where(char.IsLetter).Distinct());
         var parts = Parts(text);
         if (parts is [{ Length: 8 } whole]) parts = Cut(whole, order);
         if (parts.Count != 3) return false;

@@ -36,9 +36,9 @@ public sealed partial class LynxCalendar : ComponentBase
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
-    private static DateTimeFormatInfo Format => CultureInfo.CurrentCulture.DateTimeFormat;
+    private DateTimeFormatInfo Format => Texts.Culture.DateTimeFormat;
 
-    private string Title => TitleOf(month);
+    private string Title => TitleOf(month, Texts.Culture);
 
     /// <summary>The day Tab stops at.</summary>
     private DateOnly Focus => Value is { } v && InMonth(v) ? v : InMonth(today) ? today : month;
@@ -46,10 +46,10 @@ public sealed partial class LynxCalendar : ComponentBase
     /// <summary>Saturday or Sunday; for <see cref="Off"/>.</summary>
     public static bool Weekend(DateOnly day) => day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
 
-    internal static string TitleOf(DateOnly month)
+    internal static string TitleOf(DateOnly month, CultureInfo culture)
     {
-        var title = Format.MonthNames[month.Month - 1];
-        return $"{char.ToUpper(title[0], CultureInfo.CurrentCulture)}{title[1..]} {month.Year}";
+        var title = culture.DateTimeFormat.MonthNames[month.Month - 1];
+        return $"{char.ToUpper(title[0], culture)}{title[1..]} {month.Year}";
     }
 
     internal static bool CanPick(DateOnly day, DateOnly? min, DateOnly? max, Func<DateOnly, bool>? off) =>

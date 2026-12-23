@@ -98,7 +98,7 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
     /// <summary>CSS classes. <c>lynx-fill</c> makes it as high as its parent.</summary>
     [Parameter] public string? Class { get; set; }
 
-    private static DateTimeFormatInfo Format => CultureInfo.CurrentCulture.DateTimeFormat;
+    private DateTimeFormatInfo Format => Texts.Culture.DateTimeFormat;
 
     private LynxSchedulerQuery Range
     {
@@ -115,12 +115,12 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
     {
         get
         {
-            if (view == LynxSchedulerView.Month) return LynxCalendar.TitleOf(date);
-            if (view == LynxSchedulerView.Day) return date.ToString("D", CultureInfo.CurrentCulture);
+            if (view == LynxSchedulerView.Month) return LynxCalendar.TitleOf(date, Texts.Culture);
+            if (view == LynxSchedulerView.Day) return date.ToString("D", Texts.Culture);
             var days = Days();
             // "21 – 25 December" where the day comes first, and in one month.
             var from = days[0].Month == days[^1].Month && Format.MonthDayPattern.StartsWith('d') ? "%d" : "M";
-            return $"{days[0].ToString(from, CultureInfo.CurrentCulture)} – {days[^1].ToString("M", CultureInfo.CurrentCulture)} {days[^1].Year}";
+            return $"{days[0].ToString(from, Texts.Culture)} – {days[^1].ToString("M", Texts.Culture)} {days[^1].Year}";
         }
     }
 
@@ -143,7 +143,7 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
         given = (View, Date, Weekends);
     }
 
-    private static DateOnly WeekOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek - (int)Format.FirstDayOfWeek + 7) % 7));
+    private DateOnly WeekOf(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek - (int)Format.FirstDayOfWeek + 7) % 7));
 
     private bool Outside(DateOnly day) => view == LynxSchedulerView.Month && day.Month != date.Month;
 

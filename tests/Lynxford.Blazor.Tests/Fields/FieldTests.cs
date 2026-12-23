@@ -1,3 +1,4 @@
+using System.Globalization;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -61,12 +62,12 @@ public sealed class FieldTests : BunitContext
     {
         var page = Render<BookVisitForm>();
 
-        await TypeAsync(page, "Date", DateText.Show(new(2026, 12, 31)));
+        await TypeAsync(page, "Date", DateText.Show(new(2026, 12, 31), CultureInfo.CurrentCulture));
         await PickAsync(page, "Time", new() { Value = "09:30" });
 
         Assert.Equal(new DateOnly(2026, 12, 31), page.Instance.Command.Date);
         Assert.Equal(new TimeOnly(9, 30), page.Instance.Command.Time);
-        Assert.Equal(DateText.Show(new(2026, 12, 31)), Control(page, "Date").GetAttribute("value"));
+        Assert.Equal(DateText.Show(new(2026, 12, 31), CultureInfo.CurrentCulture), Control(page, "Date").GetAttribute("value"));
         Assert.Equal(("time", "09:30"), (Control(page, "Time").GetAttribute("type"), Control(page, "Time").GetAttribute("value")));
     }
 

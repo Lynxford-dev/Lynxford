@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -76,5 +75,5 @@ public sealed partial class LynxFiles : LynxField
             : kind.EndsWith("/*", StringComparison.Ordinal) ? file.ContentType.StartsWith(kind[..^1], StringComparison.OrdinalIgnoreCase)
             : file.ContentType.Equals(kind, StringComparison.OrdinalIgnoreCase));
 
-    private static string Format(string text, params object[] args) => string.Format(CultureInfo.CurrentCulture, text, args);
+    private string Format(string text, params object[] args) => string.Format(Texts.Culture, text, args);
 }

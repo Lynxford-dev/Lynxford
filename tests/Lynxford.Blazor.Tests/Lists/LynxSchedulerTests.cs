@@ -97,6 +97,18 @@ public sealed class LynxSchedulerTests : BunitContext
     }
 
     [Fact]
+    public void An_app_on_the_invariant_culture_names_the_language_itself()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        Services.GetRequiredService<LynxTexts>().Culture = CultureInfo.GetCultureInfo("uk-UA");
+
+        var page = Show([], p => p.Add(x => x.View, LynxSchedulerView.Month));
+
+        Assert.StartsWith("Лютий", Title(page), StringComparison.Ordinal);
+        Assert.Equal("пн", page.Find("thead th").TextContent.Trim());
+    }
+
+    [Fact]
     public async Task A_full_day_of_a_month_unfolds()
     {
         var page = Show([.. Enumerable.Range(1, 7).Select(i => new Shift(i, Monday))]);

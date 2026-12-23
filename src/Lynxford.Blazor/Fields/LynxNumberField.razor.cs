@@ -29,7 +29,7 @@ public sealed partial class LynxNumberField<T> : LynxInput<T>
     private string? Show(T? value)
     {
         // A space between thousands in every language: a comma there could not be told from a decimal one when read back.
-        var format = (NumberFormatInfo)CultureInfo.CurrentCulture.NumberFormat.Clone();
+        var format = (NumberFormatInfo)Texts.Culture.NumberFormat.Clone();
         format.NumberGroupSeparator = "\u00a0";
         return (value as IFormattable)?.ToString(Format, format);
     }

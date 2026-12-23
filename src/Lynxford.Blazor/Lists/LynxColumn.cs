@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Components;
 
 namespace Lynxford.Blazor;
@@ -10,6 +9,7 @@ namespace Lynxford.Blazor;
 /// <typeparam name="T">The row; taken from the table.</typeparam>
 public sealed class LynxColumn<T> : ComponentBase
 {
+    [Inject] private LynxTexts Texts { get; set; } = default!;
     [CascadingParameter] private LynxTable<T> Table { get; set; } = default!;
 
     /// <summary>The header.</summary>
@@ -53,5 +53,5 @@ public sealed class LynxColumn<T> : ComponentBase
     });
 
     private string? TextOf(object? value) =>
-        value is IFormattable formattable ? formattable.ToString(Format, CultureInfo.CurrentCulture) : value?.ToString();
+        value is IFormattable formattable ? formattable.ToString(Format, Texts.Culture) : value?.ToString();
 }

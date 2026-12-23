@@ -9,6 +9,9 @@ How a form works is in the [guide](guide.md#a-form); here is everything around i
 builder.Services.AddLynxfordBlazor(t => t.NotANumber = "Введіть число.");   // every built-in text can be replaced
 ```
 
+Dates and numbers follow the thread's culture. An app that keeps its threads on the invariant one names the language there too:
+`t.Culture = CultureInfo.GetCultureInfo("uk-UA")`.
+
 ```html
 <link rel="stylesheet" href="_content/Lynxford.Blazor/lynx.css" />   <!-- first -->
 <link rel="stylesheet" href="app.css" />                             <!-- the app after it -->

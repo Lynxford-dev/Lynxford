@@ -6,7 +6,7 @@
     <div class="lynx-calendar__head">
         <button type="button" class="lynx-close" data-step="-1" aria-label="@(months ? Texts.PreviousYear : Texts.PreviousMonth)" @onclick="() => Turn(-1)"><LynxIcon Icon="@Icons.Left" /></button>
         <button type="button" class="lynx-calendar__title" aria-live="polite" @onclick="() => months = !months">
-            @(months ? month.Year.ToString(CultureInfo.CurrentCulture) : Title)<LynxIcon Icon="@(months ? Icons.Up : Icons.Down)" />
+            @(months ? month.Year.ToString(Texts.Culture) : Title)<LynxIcon Icon="@(months ? Icons.Up : Icons.Down)" />
         </button>
         <button type="button" class="lynx-close" data-step="1" aria-label="@(months ? Texts.NextYear : Texts.NextMonth)" @onclick="() => Turn(1)"><LynxIcon Icon="@Icons.Right" /></button>
     </div>
@@ -34,7 +34,7 @@
             {
                 var off = !CanPick(day, Min, Max, Off);
                 <button type="button" class="lynx-day" data-day="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-other="@(day.Month != month.Month)" data-weekend="@Weekend(day)"
-                        aria-label="@day.ToString("D", CultureInfo.CurrentCulture)" aria-current="@(day == today ? "date" : null)"
+                        aria-label="@day.ToString("D", Texts.Culture)" aria-current="@(day == today ? "date" : null)"
                         aria-pressed="@(day == Value ? "true" : null)" aria-disabled="@(off ? "true" : null)"
                         tabindex="@(day == Focus ? 0 : -1)" autofocus="@(day == Focus)" @onclick="() => PickAsync(day)">@day.Day</button>
             }
