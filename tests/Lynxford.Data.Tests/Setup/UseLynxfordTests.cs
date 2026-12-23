@@ -32,6 +32,19 @@ public sealed class UseLynxfordTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Everything_in_one_scope_shares_the_context_registered_by_the_factory()
+    {
+        await using var services = Services<Guid>(registerUser: true);
+        await using var scope = services.CreateAsyncScope();
+        await using var other = services.CreateAsyncScope();
+
+        var db = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+
+        Assert.Same(db, scope.ServiceProvider.GetRequiredService<TestDbContext>());
+        Assert.NotSame(db, other.ServiceProvider.GetRequiredService<TestDbContext>());
+    }
+
+    [Fact]
     public async Task A_missing_current_user_fails_when_the_context_is_made()
     {
         await using var services = Services<Guid>(registerUser: false);

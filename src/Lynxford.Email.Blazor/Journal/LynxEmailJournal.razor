@@ -1,0 +1,37 @@
+@namespace Lynxford.Email.Blazor
+@inject LynxEmailTexts Texts
+@inject LynxDialogs Dialogs
+
+<div class="lynx-journal">
+    <div class="lynx-journal__bar">
+        <LynxTextField @bind-Value="search" type="search" Live placeholder="@Texts.FindAddress" aria-label="@Texts.FindAddress" Class="lynx-journal__search" />
+        <LynxButton OnClick="() => table.ReloadAsync()">@Texts.Refresh</LynxButton>
+    </div>
+    <LynxTable T="EmailSummary" @ref="table" Key="e => e.Id" Highlight="@search" OnRowClick="OpenAsync" Class="lynx-fill"
+               Operation="q => new FindEmails(search, letters, statuses, q.Skip, q.Take)">
+        <ChildContent>
+            <LynxColumn Title="@Texts.Status" Width="10rem">
+                <Header><LynxFilter @bind-Selected="statuses" Label="@Texts.Status" Options="StatusOptions" Compact /></Header>
+                <ChildContent><LynxEmailStatus Status="context.Status" /></ChildContent>
+            </LynxColumn>
+            <LynxColumn Title="@Texts.To" Value="e => e.To" />
+            <LynxColumn Title="@Texts.Letter">
+                <Header>
+                    @if (letterOptions.Count > 0)
+                    {
+                        <LynxFilter @bind-Selected="letters" Label="@Texts.Letter" Options="letterOptions" Compact />
+                    }
+                </Header>
+                <ChildContent>
+                    <div class="lynx-journal__letter">
+                        <span>@context.LetterName</span>
+                        <small title="@(context.Problem ?? context.Subject)" data-problem="@(context.Problem is not null)">@(context.Problem ?? context.Subject)</small>
+                    </div>
+                </ChildContent>
+            </LynxColumn>
+            <LynxColumn Title="@Texts.Attempts" Value="e => e.Attempts" End Width="7rem" />
+            <LynxColumn Title="@Texts.When" Value="e => Texts.Local(e.QueuedAt)" Format="g" End Width="11rem" />
+        </ChildContent>
+        <Footer>@string.Format(CultureInfo.CurrentCulture, Texts.Found, context)</Footer>
+    </LynxTable>
+</div>

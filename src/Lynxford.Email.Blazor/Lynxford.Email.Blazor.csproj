@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Admin pages for Lynxford.Email: a gallery of every letter the app can send, and the journal of what was sent, to whom and after how many attempts.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lynxford.Blazor\Lynxford.Blazor.csproj" />
+    <ProjectReference Include="..\Lynxford.Email\Lynxford.Email.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lynxford.Email.Blazor.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,28 @@
+@namespace Lynxford.Email.Blazor
+@inject LynxEmailTexts Texts
+@inject LynxActions Actions
+
+<LynxDialog Title="@(email?.Summary.LetterName ?? Texts.Letter)" Subtitle="@email?.Summary.To" Width="76rem" Class="lynx-email-dialog">
+    <ChildContent>
+        <LynxLoad T="EmailDetails" Operation="new GetEmail(Id)" OnLoaded="e => email = e" Context="e">
+            <div class="lynx-email">
+                <EmailRoute Email="e" />
+                @if (e.Content is null)
+                {
+                    <LynxAlert Tone="LynxTone.Warning">@Texts.Unreadable</LynxAlert>
+                }
+                else
+                {
+                    <LynxLetterPreview Letter="e.Content" />
+                }
+            </div>
+        </LynxLoad>
+    </ChildContent>
+    <Actions>
+        <LynxButton OnClick="Dialog.Cancel">@Texts.Close</LynxButton>
+        @if (email is { Content: not null } && email.Summary.Status != EmailStatus.Queued)
+        {
+            <LynxButton Variant="LynxButtonVariant.Primary" OnClick="SendAgainAsync">@Texts.SendAgain</LynxButton>
+        }
+    </Actions>
+</LynxDialog>

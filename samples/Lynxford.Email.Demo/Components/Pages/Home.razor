@@ -1,0 +1,41 @@
+@page "/"
+@inject ILetterSender Letters
+@inject Microsoft.EntityFrameworkCore.IDbContextFactory<WorkshopDbContext> Database
+@inject LynxToasts Toasts
+
+<PageTitle>Send</PageTitle>
+<h1>Send a letter</h1>
+<p class="demo-lead">Then watch it in the <a href="journal">journal</a>. Switch the mail service off first to see the retries. Without a mail server in the settings, <code>nobody@example.com</code> is refused for good.</p>
+
+<div class="demo-send">
+    <LynxTextField @bind-Value="address" Label="Address" type="email" />
+    <div class="demo-actions">
+        <LynxButton Variant="LynxButtonVariant.Primary" OnClick="() => SendAsync(ConfirmEmail.Samples[0])">Confirm the address</LynxButton>
+        <LynxButton OnClick="() => SendAsync(ResetPassword.Samples[0])">Reset the password</LynxButton>
+        <LynxButton OnClick="() => SendAsync(NewDevice.Samples[0])">New device</LynxButton>
+        <LynxButton OnClick="FinishRepairAsync">Finish a repair</LynxButton>
+    </div>
+    <p class="demo-lead">The first two may be asked for once a minute: press twice. “Finish a repair” saves the repair and its letter together.</p>
+</div>
+
+@code {
+    private string address = "olena@example.com";
+
+    private async Task SendAsync(ILetter letter) => Tell(await Letters.SendAsync(address, letter));
+
+    private async Task FinishRepairAsync()
+    {
+        var letter = RepairReady.Samples[0];
+        await using var db = await Database.CreateDbContextAsync();
+        db.Repairs.Add(new Repair { Bike = letter.Bike });
+        var queued = await Letters.SendWithSaveAsync(db, address, letter);
+        if (queued.IsSuccess) await db.SaveChangesAsync();
+        Tell(queued);
+    }
+
+    private void Tell(Result sent)
+    {
+        if (sent.IsSuccess) Toasts.Success("Queued.");
+        else Toasts.Error(sent.Failure.Message);
+    }
+}

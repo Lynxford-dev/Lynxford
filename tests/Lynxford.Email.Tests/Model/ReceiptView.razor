@@ -1,0 +1,15 @@
+@namespace Lynxford.Email.Tests.Model
+@inherits LetterView<Receipt>
+
+<LetterLayout Title="Thank you" Preheader="Your order is paid" Language="en">
+    <Header><LetterImage Picture="Receipt.Logo" Alt="The Shop" Width="40" Height="40" /></Header>
+    <ChildContent>
+        <LetterText>Hello, <strong>@Letter.Customer</strong>.<br />It is paid.</LetterText>
+        <LetterRows>
+            <LetterRow Label="Bread">2.50</LetterRow>
+            <LetterRow Label="Milk">1.20</LetterRow>
+        </LetterRows>
+        <LetterButton Url="@Letter.Link" Fallback="Does the button not open?">Open the receipt</LetterButton>
+    </ChildContent>
+    <Footer>The Shop, Kyiv</Footer>
+</LetterLayout>

@@ -1,0 +1,36 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+
+namespace Lynxford.Email;
+
+// Draws a letter's view and hands every block in it the colours, the part being drawn and the place for pictures.
+// Written in C#: the Razor compiler would make it public.
+internal sealed class LetterRoot : ComponentBase
+{
+    [Parameter] public ILetter Letter { get; set; } = default!;
+
+    [Parameter] public Type View { get; set; } = default!;
+
+    [Parameter] public LetterTheme Theme { get; set; } = default!;
+
+    [Parameter] public LetterFormat Format { get; set; }
+
+    [Parameter] public LetterPictures Pictures { get; set; } = default!;
+
+    protected override void BuildRenderTree(RenderTreeBuilder builder) =>
+        Cascade(Theme, Cascade(Format, Cascade(Pictures, view =>
+        {
+            view.OpenComponent(0, View);
+            view.AddComponentParameter(1, nameof(Letter), Letter);
+            view.CloseComponent();
+        })))(builder);
+
+    private static RenderFragment Cascade<T>(T value, RenderFragment content) => builder =>
+    {
+        builder.OpenComponent<CascadingValue<T>>(0);
+        builder.AddComponentParameter(1, nameof(CascadingValue<>.Value), value);
+        builder.AddComponentParameter(2, nameof(CascadingValue<>.IsFixed), true);
+        builder.AddComponentParameter(3, nameof(CascadingValue<>.ChildContent), content);
+        builder.CloseComponent();
+    };
+}

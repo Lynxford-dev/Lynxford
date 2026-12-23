@@ -1,0 +1,15 @@
+@namespace Lynxford.Email.Demo.Letters
+@inherits LetterView<RepairReady>
+
+<WorkshopLetter Title="@($"{Letter.Bike} is ready")" Preheader="@($"{Letter.Total:N0} UAH, pay when you pick it up")">
+    <LetterText>Hello, @Letter.Customer. We have finished, checked the brakes twice and taken it round the block.</LetterText>
+    <LetterRows>
+        @foreach (var work in Letter.Works)
+        {
+            <LetterRow Label="@work.Name">@work.Price.ToString("N0") UAH</LetterRow>
+        }
+        <LetterRow Label="Total">@Letter.Total.ToString("N0") UAH</LetterRow>
+    </LetterRows>
+    <LetterButton Url="@Letter.Link">See the repair</LetterButton>
+    <LetterText Muted>We keep the bike for two weeks free of charge.</LetterText>
+</WorkshopLetter>

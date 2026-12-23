@@ -17,6 +17,8 @@ running app.
 | **Lynxford.Rules** | analyzer packages, build only | every project | rules checked while building; no code |
 | **Lynxford.Conventions** | nothing (recognises types by name) | the test project only | the app's structure checked in tests |
 | **Lynxford.Blazor** | ASP.NET Core components | the UI project (planned) | components, field errors in forms, dialog error boundary |
+| **Lynxford.Email** | Lynxford.Data, Hangfire.Core, ASP.NET Core | the server project | letters as `.razor`, a queue with retries, a journal ([0041](0041-a-letter-is-saved-before-it-is-sent.md)) |
+| **Lynxford.Email.Blazor** | Lynxford.Email, Lynxford.Blazor | the UI project | the gallery and the journal ([0044](0044-mail-pages-are-a-separate-package.md)) |
 
 Names say what a package is for, not how it works. One namespace per package, so a user writes one `using`.
 

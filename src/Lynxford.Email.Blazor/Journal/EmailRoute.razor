@@ -1,0 +1,40 @@
+@namespace Lynxford.Email.Blazor
+@inject LynxEmailTexts Texts
+
+<aside class="lynx-route">
+    <LynxEmailStatus Status="Email.Summary.Status" />
+    <ol class="lynx-route__line">
+        @foreach (var stop in Stops())
+        {
+            <li class="lynx-route__stop @stop.Tone" data-ahead="@stop.Ahead">
+                <strong>@stop.Title</strong>
+                @if (stop.At is { } at)
+                {
+                    <time datetime="@(at.ToString("O", CultureInfo.InvariantCulture))">@Texts.Local(at).ToString("G", CultureInfo.CurrentCulture)</time>
+                }
+                @if (stop.Details is not null)
+                {
+                    <span>@stop.Details</span>
+                }
+            </li>
+        }
+    </ol>
+    <div class="lynx-route__facts">
+        @if (Email.RedirectedTo is not null)
+        {
+            <p>@string.Format(CultureInfo.CurrentCulture, Texts.Redirected, Email.RedirectedTo)</p>
+        }
+        @if (Email.RepeatOf is not null)
+        {
+            <p>@Texts.Repeat</p>
+        }
+        @if (Email.ExpiresAt is { } end)
+        {
+            <p>@string.Format(CultureInfo.CurrentCulture, Texts.ValidUntil, Texts.Local(end).ToString("G", CultureInfo.CurrentCulture))</p>
+        }
+        @if (!string.IsNullOrEmpty(Email.ProviderId))
+        {
+            <p>@Texts.ServiceId<br /><code>@Email.ProviderId</code></p>
+        }
+    </div>
+</aside>

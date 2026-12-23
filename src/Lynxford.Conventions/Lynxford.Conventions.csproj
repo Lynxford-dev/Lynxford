@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- No dependencies: the checks recognise FluentValidation, EF Core, Blazor, Mediator and Lynxford types by name. -->
+  <!-- No third-party dependencies: the checks recognise FluentValidation, EF Core, Blazor, Mediator and Lynxford types by name. -->
   <PropertyGroup>
-    <Description>The Lynxford conventions as one-line architecture tests: every request validated, services never return entities, components never hold a DbContext, every message goes through the pipeline.</Description>
+    <Description>The Lynxford conventions as one-line architecture tests: every request validated, services never return entities, components never hold a DbContext, every message goes through the pipeline. Plus assertions for a Result.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lynxford.Core\Lynxford.Core.csproj" />
+  </ItemGroup>
 
 </Project>

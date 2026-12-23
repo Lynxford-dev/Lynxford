@@ -1,0 +1,104 @@
+/* The mail pages, on the variables of lynx.css (link it first). One class per selector, so the app can change anything with one class. */
+
+/* A status: a postmark, not a pill. */
+.lynx-stamp {
+    display: inline-block;
+    width: fit-content;
+    padding: 0 .5rem;
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.375rem;
+    white-space: nowrap;
+    color: var(--lynx-tone);
+    border: 1.5px solid currentcolor;
+    border-radius: calc(var(--lynx-radius) / 2);
+}
+
+/* The letter: an envelope's lines above, the sheet on a desk below. */
+.lynx-letter { display: flex; flex-direction: column; gap: .75rem; min-width: 0; min-height: 0; height: 100%; }
+.lynx-letter__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 1.5rem; }
+.lynx-letter__envelope { display: grid; grid-template-columns: auto 1fr; flex: 1 1 16rem; gap: .125rem .75rem; align-items: baseline; margin: 0; min-width: 0; }
+.lynx-letter__envelope > :where(dt) { font-size: .8125rem; color: var(--lynx-muted); }
+.lynx-letter__envelope > :where(dd) { margin: 0; overflow-wrap: anywhere; }
+.lynx-letter__envelope > .lynx-letter__subject { font-size: 1.125rem; font-weight: 600; line-height: 1.5rem; }
+.lynx-letter__tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+.lynx-letter__desk {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    min-height: 20rem;
+    overflow: hidden;
+    background: var(--lynx-hover);
+    border: 1px solid var(--lynx-line);
+    border-radius: var(--lynx-radius);
+}
+.lynx-letter__desk:where([data-phone]) { padding: 1rem 0; }
+/* The letter paints its own page; the white is for one that does not, as in a mail program. */
+.lynx-letter__page { display: block; width: 100%; height: auto; background: #fff; border: 0; transition: width calc(var(--lynx-speed) * 1.5); }
+.lynx-letter__desk:where([data-phone]) > .lynx-letter__page { width: 390px; max-width: 100%; border: 1px solid var(--lynx-border); border-radius: 1.25rem; }
+.lynx-letter__text { box-sizing: border-box; width: 100%; max-width: 46rem; margin: 0; padding: 1.5rem; overflow: auto; font: .875rem/1.6 Consolas, "Cascadia Mono", Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--lynx-text); background: var(--lynx-surface); }
+.lynx-letter__desk:where([data-phone]) > .lynx-letter__text { width: 390px; }
+
+/* The gallery: the letters on the left, the chosen one on the right. */
+.lynx-gallery-load { flex: 1; height: 100%; min-height: 0; }
+.lynx-gallery { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.75rem; height: 100%; min-height: 34rem; color: var(--lynx-text); }
+.lynx-gallery__list { display: flex; flex-direction: column; gap: .125rem; min-height: 0; overflow-y: auto; }
+.lynx-gallery__group { margin: 1.25rem 0 .375rem .75rem; font-size: .8125rem; font-weight: 600; color: var(--lynx-muted); }
+.lynx-gallery__group:where(:first-child) { margin-top: 0; }
+.lynx-gallery__item {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    margin: 0;
+    padding: .5rem .75rem;
+    font: inherit;
+    line-height: 1.375rem;
+    color: inherit;
+    text-align: start;
+    background: none;
+    border: 0;
+    border-radius: var(--lynx-radius);
+    cursor: pointer;
+    transition: background-color var(--lynx-speed);
+}
+.lynx-gallery__item > :where(small) { font-size: .8125rem; line-height: 1.125rem; color: var(--lynx-muted); }
+.lynx-gallery__item:where(:hover) { background: var(--lynx-hover); }
+.lynx-gallery__item:where([aria-current]) { background: var(--lynx-surface); box-shadow: inset 0 0 0 1px var(--lynx-line), inset .25rem 0 var(--lynx-accent); }
+.lynx-gallery__item:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: -2px; }
+.lynx-gallery__view { display: flex; flex-direction: column; gap: 1rem; min-width: 0; min-height: 0; }
+.lynx-gallery__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.lynx-gallery__send { display: flex; gap: .5rem; align-items: center; margin-left: auto; }
+.lynx-gallery__letter { flex: 1; min-height: 0; }
+
+/* The journal: a bar and a table as high as the page lets it. */
+.lynx-journal { display: flex; flex: 1; flex-direction: column; gap: 1rem; height: 100%; min-height: 20rem; }
+.lynx-journal__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.lynx-journal__search { flex: 0 1 20rem; }
+.lynx-journal__letter { display: flex; flex-direction: column; padding: .25rem 0; line-height: 1.25rem; }
+.lynx-journal__letter > :where(small) { max-width: 30rem; overflow: hidden; font-size: .8125rem; color: var(--lynx-muted); text-overflow: ellipsis; }
+.lynx-journal__letter > :where(small[data-problem]) { color: var(--lynx-danger); }
+
+/* One letter: its way beside it. */
+.lynx-email { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2rem; height: min(46rem, 72vh); }
+.lynx-route { min-height: 0; overflow-y: auto; font-size: .875rem; line-height: 1.25rem; }
+.lynx-route__line { margin: 1.25rem 0; padding: 0; list-style: none; }
+.lynx-route__stop { position: relative; display: flex; flex-direction: column; gap: .125rem; padding: 0 0 1.5rem 1.75rem; animation: lynx-fade-in calc(var(--lynx-speed) * 2) backwards; }
+.lynx-route__stop::before { content: ""; position: absolute; top: .25rem; left: 0; box-sizing: border-box; width: .8125rem; height: .8125rem; background: var(--lynx-tone); border: 2px solid var(--lynx-tone); border-radius: 50%; }
+.lynx-route__stop::after { content: ""; position: absolute; top: 1.3125rem; bottom: 0; left: .34375rem; width: 2px; background: var(--lynx-line); }
+.lynx-route__stop:where(:last-child)::after { content: none; }
+.lynx-route__stop:where([data-ahead])::before { background: none; }
+.lynx-route__stop:where(:nth-child(2)) { animation-delay: .06s; }
+.lynx-route__stop:where(:nth-child(3)) { animation-delay: .12s; }
+.lynx-route__stop:where(:nth-child(n + 4)) { animation-delay: .18s; }
+.lynx-route__stop > :where(time) { color: var(--lynx-muted); font-variant-numeric: tabular-nums; }
+.lynx-route__stop > :where(span) { color: var(--lynx-tone); overflow-wrap: anywhere; }
+.lynx-route__facts { color: var(--lynx-muted); }
+.lynx-route__facts > :where(p) { margin: 0 0 .75rem; }
+.lynx-route__facts :where(code) { font-size: .75rem; overflow-wrap: anywhere; }
+
+@media (max-width: 60rem) {
+    .lynx-gallery, .lynx-email { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .lynx-gallery__list { max-height: 14rem; }
+    .lynx-letter { height: 38rem; }
+    .lynx-gallery__send { flex: 1; margin-left: 0; }
+}

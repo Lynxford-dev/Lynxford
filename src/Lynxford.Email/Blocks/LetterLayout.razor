@@ -1,0 +1,38 @@
+@namespace Lynxford.Email
+<!doctype html>
+<html lang="@Language">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <title>@Title</title>
+</head>
+<body style="margin:0;padding:0;background:@Theme.Paper;">
+<HtmlOnly>
+    @if (Preheader is not null)
+    {
+        @* The invisible tail keeps the mail program from adding the letter's first words to the preview. *@
+        <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:@Theme.Paper;">@Preheader@((MarkupString)Tail)</div>
+    }
+</HtmlOnly>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="@Theme.Paper" style="background:@Theme.Paper;"><tr><td align="center" style="padding:32px 12px;">
+    <table role="presentation" width="@Theme.Width" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:@(Theme.Width)px;">
+        @if (Header is not null)
+        {
+            <tr><td style="padding:0 4px 16px;font-family:@Theme.Font;font-size:15px;line-height:24px;color:@Theme.Text;">@Header<TextOnly><br /></TextOnly></td></tr>
+        }
+        <tr><td bgcolor="@Theme.Surface" style="padding:32px 32px 12px;background:@Theme.Surface;border:1px solid @Theme.Line;border-radius:@(Theme.Radius)px;">
+            @if (Title is not null)
+            {
+                <LetterBlock Space="12"><h1 style="margin:0;font-size:22px;line-height:30px;font-weight:700;color:@Theme.Text;">@Title</h1></LetterBlock>
+            }
+            @ChildContent
+        </td></tr>
+        @if (Footer is not null)
+        {
+            <tr><td align="center" style="padding:20px 24px 0;font-family:@Theme.Font;font-size:12px;line-height:19px;color:@Theme.Muted;"><TextOnly>—<br /></TextOnly>@Footer</td></tr>
+        }
+    </table>
+</td></tr></table>
+</body>
+</html>

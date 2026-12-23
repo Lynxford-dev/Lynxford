@@ -1,0 +1,149 @@
+# Lynxford.Email
+
+Letters written as `.razor` components, sent in the background with retries, every one in a journal. The reasons are in
+[0040](decisions/0040-a-letter-is-a-razor-component.md)–[0044](decisions/0044-mail-pages-are-a-separate-package.md); a working app is
+`samples/Lynxford.Email.Demo` (`dotnet run`, no Docker needed).
+
+## Set-up
+
+```csharp
+builder.Services.AddDbContextFactory<AppDbContext>((sp, o) => o.UseSqlServer(…).UseDomainEvents(sp), ServiceLifetime.Scoped);
+builder.Services.AddHangfire(o => o.UseSqlServerStorage(…));
+builder.Services.AddHangfireServer();
+builder.Services.AddDataProtection().PersistKeysToFileSystem(new("/keys"));   // or a database, a vault; keep them
+
+builder.Services.InstallServices(builder.Configuration, typeof(Program).Assembly);   // finds MailSettings, below
+builder.Services.AddLynxfordEmail<AppDbContext>(o => o.Theme = new() { … }, typeof(Program).Assembly);   // where the letters are
+builder.Services.AddTransient<IEmailTransport, SmtpTransport>();             // your class, below
+```
+
+The addresses come from the configuration, through a class of yours that implements `IEmailSettings`
+([0054](decisions/0054-settings-are-found-and-checked-at-startup.md)); what your transport needs may live in the same class:
+
+```csharp
+internal sealed class MailSettings : ISettings, IEmailSettings, ISmtpSettings
+{
+    public static string Section => "Mail";
+    public required string From { get; init; }          // "The Shop <no-reply@example.com>"
+    public string? RedirectAllTo { get; init; }         // everywhere except production
+    public required string Host { get; init; }          // ISmtpSettings: your own interface
+}
+```
+
+In the context: `modelBuilder.ApplyLynxfordEmail();`, then a migration. It adds three tables in the schema `email`. If something is
+missing (a transport, the sender's address, the tables, domain events, a letter's view) the app says so at its start.
+
+| `IEmailSettings` | Default |
+|---|---|
+| `From` | required |
+| `ReplyTo` | the sender |
+| `RedirectAllTo` | none: letters go to their real addresses. Outside of production the app does not start without it |
+| `AllowRealAddresses` | `false`; `true` lets an app outside of production write to real people |
+
+| Option of `AddLynxfordEmail` | Default |
+|---|---|
+| `KeepFor` | 90 days |
+| `RetryDelays` | 1 min, 5 min, 15 min, 1 h, 3 h, 8 h |
+| `Theme` | colours, font and corner radius of the letters |
+
+Where test letters go, in `appsettings.Development.json` or the user secrets: `{ "Mail": { "RedirectAllTo": "me@example.com" } }`. The real
+address is put into the subject. A letter keeps the address it was queued with.
+
+## A letter
+
+Two files in `Letters/`. The folder is a habit: letters are found by type in the assemblies given above.
+
+```csharp
+[Display(Name = "The bike is ready", Description = "A mechanic closes the repair", GroupName = "Repairs")]
+public sealed record RepairReady(string Customer, string Bike, string Link) : ILetter<RepairReady>
+{
+    public static IReadOnlyList<RepairReady> Samples { get; } = [new("Olena", "Trek Domane", "https://example.com/repairs/1042")];
+
+    public string Subject => $"{Bike} is ready to ride";
+}
+```
+
+```razor
+@inherits LetterView<RepairReady>
+
+<LetterLayout Title="@($"{Letter.Bike} is ready")" Preheader="Pick it up today">
+    <LetterText>Hello, @Letter.Customer.</LetterText>
+    <LetterButton Url="@Letter.Link">See the repair</LetterButton>
+</LetterLayout>
+```
+
+Two more properties when they are needed: `ValidFor` (after this time it is not sent: a code, a link) and `Cooldown` (the same letter to
+the same address not more often than this).
+
+Blocks: `LetterLayout`, `LetterText`, `LetterButton`, `LetterLink`, `LetterCode`, `LetterRows` / `LetterRow`, `LetterImage`; `HtmlOnly` and
+`TextOnly` for what belongs to one part only. Put the logo and the address into a frame of your own once, as the demo's
+`WorkshopLetter.razor` does.
+
+## Sending
+
+```csharp
+var queued = await letters.SendAsync(user.Email, new RepairReady(…));     // on its own
+
+db.Repairs.Add(repair);                                                   // together with the data
+var queued = await letters.SendWithSaveAsync(db, user.Email, new RepairReady(…));
+if (!queued.IsSuccess) return queued.Failure;
+await db.SaveChangesAsync(ct);
+```
+
+`Result` says no when the address is not one, or the cooldown has not passed (`EmailFailureCodes.TooSoon`). On a page anybody can open
+("forgot the password?") do not show that: it tells whether the account exists.
+
+## The mail service
+
+Return the service's id when it took the letter, a `Failure` when it never will, and let everything else throw: it is tried again.
+
+**SMTP**: the whole class is `samples/Lynxford.Email.Demo/Mail/SmtpTransport.cs`.
+
+**Azure Communication Services** (a sketch, not run here; check it against the SDK you install):
+
+```csharp
+internal sealed class AzureTransport(EmailClient client) : IEmailTransport
+{
+    public async Task<Result<string>> SendAsync(OutgoingEmail email, CancellationToken ct)
+    {
+        var message = new EmailMessage(email.From.Address, email.To, new EmailContent(email.Subject) { Html = email.Html, PlainText = email.Text });
+        foreach (var p in email.Pictures)
+            message.Attachments.Add(new EmailAttachment(p.Id, p.ContentType, BinaryData.FromBytes(p.Content)) { ContentId = p.Id });
+        var sent = await client.SendAsync(WaitUntil.Started, message, ct);
+        return sent.Id;
+    }
+}
+```
+
+A service that reports deliveries (a webhook) calls `IEmailJournal.ReportAsync(providerId, delivered, details)`; without it a letter
+stays `Sent`.
+
+## The admin pages
+
+`Lynxford.Email.Blazor`, on top of [Lynxford.Blazor](blazor.md):
+
+```csharp
+builder.Services.AddLynxfordEmailBlazor(t => t.SendAgain = "Надіслати ще раз");   // the texts are yours
+```
+
+```html
+<link rel="stylesheet" href="@Assets["_content/Lynxford.Email.Blazor/lynx-email.css"]" />   <!-- after lynx.css -->
+```
+
+```razor
+<div style="height: 80vh"><LynxLetterGallery SampleAddress="@myAddress" /></div>
+<div style="height: 80vh"><LynxEmailJournal /></div>
+```
+
+They ask `IPermissionChecker` for `EmailPermissions.Read` and `EmailPermissions.Send`. **Reading is as good as access to every account**: the
+journal shows sign-in codes and reset links. Give it to the administrator only.
+
+## A test for every letter
+
+```csharp
+foreach (var letter in catalog.Letters)
+    for (var i = 0; i < letter.Samples; i++)
+        Assert.True((await catalog.RenderSampleAsync(letter.Key, i)).IsSuccess, letter.Key);
+```
+
+`catalog` is `ILetterCatalog` from the app's services.
