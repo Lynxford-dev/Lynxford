@@ -21,6 +21,7 @@ Chrome 109, and it has no Popover API.
 - **A click beside a dialog does not close it once something was typed.** Escape and ✕ do.
 - **What closes fades away in the browser alone.** Blazor takes the block off the page at once; the script puts it back for
   the 0.18 s of the animation, deaf to clicks. The server knows nothing of it, and `--lynx-speed: 0s` switches it off.
+- **The way out stands on the left**, what the dialog does on the right: nobody presses Save when they meant Cancel.
 - **A dialog that throws is closed** by its own error boundary; the page and the connection live on.
 
 ## Rejected

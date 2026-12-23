@@ -68,12 +68,12 @@ public sealed class LynxSchedulerTests : BunitContext
         // The week of 26 January has only a Sunday in February: it is not drawn.
         Assert.Equal("2026-02-02", page.Find("td").GetAttribute("data-day"));
         Assert.Equal(20, page.FindAll("td").Count);
-        Assert.Equal("Weekends · 1", page.Find("[aria-pressed]").TextContent.Trim());
+        Assert.Equal("Weekends · 1", page.Find(".lynx-check").TextContent.Trim());
 
-        await page.Find("[aria-pressed]").ClickAsync(new());
+        await page.Find("[role=switch]").ChangeAsync(new() { Value = true });
         Assert.Equal(35, page.FindAll("td").Count);
         Assert.Equal(2, page.FindAll(".lynx-event").Count);
-        Assert.Equal("Weekends", page.Find("[aria-pressed]").TextContent.Trim());
+        Assert.Equal("Weekends", page.Find(".lynx-check").TextContent.Trim());
     }
 
     [Fact]
@@ -84,6 +84,16 @@ public sealed class LynxSchedulerTests : BunitContext
         await page.Find("[aria-label=Later]").ClickAsync(new());
 
         Assert.Equal("Monday 9 February 2026", Title(page).Replace(",", "", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("en-GB", "2 – 8 February 2026")]
+    [InlineData("en-US", "February 1 – February 7 2026")]
+    public void A_week_is_named_by_its_first_and_last_day(string culture, string title)
+    {
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+
+        Assert.Equal(title, Title(Show([], p => p.Add(x => x.View, LynxSchedulerView.Week))));
     }
 
     [Fact]

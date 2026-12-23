@@ -22,6 +22,8 @@ table of their own, a query object of their own and a reload call after every ch
 - **Ticked rows are compared by `Key`**, not by reference: a reload brings new objects. "Select all" sends the same operation
   for all the rows.
 - **`LynxBoard` uses the browser's own dragging.** A dropped card stands in its new column while the page saves.
+- **The scroll bar starts under the header.** The header is stuck to the top of the box that scrolls, so the browser would draw
+  the bar beside it too; the stylesheet moves its track down. Firefox cannot do that and shows a thin bar of the full height.
 
 ## Rejected
 

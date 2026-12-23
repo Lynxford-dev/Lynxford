@@ -57,7 +57,7 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
     [Parameter] public EventCallback<DateOnly?> DateChanged { get; set; }
 
     /// <summary>
-    /// Whether Saturday and Sunday are shown: <c>@bind-Weekends</c>. Without them the other days are wider, and the user's button
+    /// Whether Saturday and Sunday are shown: <c>@bind-Weekends</c>. Without them the other days are wider, and the user's switch
     /// that brings them back says how many tasks they hold.
     /// </summary>
     [Parameter] public bool Weekends { get; set; } = true;
@@ -118,7 +118,9 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
             if (view == LynxSchedulerView.Month) return LynxCalendar.TitleOf(date);
             if (view == LynxSchedulerView.Day) return date.ToString("D", CultureInfo.CurrentCulture);
             var days = Days();
-            return string.Create(CultureInfo.CurrentCulture, $"{days[0]:M} – {days[^1]:M} {days[^1]:yyyy}");
+            // "21 – 25 December" where the day comes first, and in one month.
+            var from = days[0].Month == days[^1].Month && Format.MonthDayPattern.StartsWith('d') ? "%d" : "M";
+            return $"{days[0].ToString(from, CultureInfo.CurrentCulture)} – {days[^1].ToString("M", CultureInfo.CurrentCulture)} {days[^1].Year}";
         }
     }
 
@@ -213,11 +215,11 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
         return ViewChanged.InvokeAsync(to);
     }
 
-    private Task ToggleWeekendsAsync()
+    private Task ToggleWeekendsAsync(bool shown)
     {
         turn = 0;
-        weekends = !weekends;
-        return WeekendsChanged.InvokeAsync(weekends);
+        weekends = shown;
+        return WeekendsChanged.InvokeAsync(shown);
     }
 
     private async Task DropAsync(DateOnly day, TimeOnly? hour)

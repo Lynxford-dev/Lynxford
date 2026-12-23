@@ -12,7 +12,7 @@ until no text was left. Its look was changed by overriding the styles of its inn
 
 - **An HTML table of equal columns.** A cell is a day, or an hour of it. Tasks in a cell stand one under the other and the row
   grows, so every task keeps the whole width of its day.
-- **The weekend can be left out**, by the page or by the user. The button says how many tasks are hidden: a deadline on a
+- **The weekend can be left out**, by the page or by the user. The switch says how many tasks are hidden: a deadline on a
   Saturday must not be lost silently. For the same reason a task out of the usual hours adds its hour.
 - **It asks an operation for the days in sight**, as a table asks for its rows ([0030](0030-own-table-in-markup.md)), through `LynxLoad`.
 - **A task has a day and maybe an hour**, nothing more.

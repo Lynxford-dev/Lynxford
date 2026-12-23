@@ -97,6 +97,7 @@ A dialog is a component whose markup is a `LynxDialog`. A form goes around it, s
 
 - Five toasts are shown at a time, the rest wait their turn, the first come first: `<LynxHost MaxToasts="3" />`. Good news stays
   5 seconds, bad news 10.
+- In `Actions` the way out comes first: a first button that is not `Primary` or `Danger` stands on the left, the rest on the right.
 - A dialog that saves and stays open sets `Dialog.Saved = true`: the opener gets true however it is closed later.
 - It does not close while its form is saving. Going to another page closes it. One that throws is closed, logged, and says so.
 - `LynxMenu` with `LynxMenuItem`s (`Danger`, `Href`, `disabled`, `<hr />` between them); without a `Trigger` it is three dots.
@@ -114,6 +115,8 @@ Why so: [0029](decisions/0029-a-page-loads-in-parts.md).
 ```
 
 - It loads again when the operation changes: another `Id`, another page, another filter. After a change call `ReloadAsync()`.
+- The first time a `LynxLoader` stands there. The app's own animated pictures, one at random each time:
+  `builder.Services.AddLynxLoaders("img/wave.svg", "img/flip.svg")`. Another text: `<Waiting><LynxLoader Text="Opening the client…" /></Waiting>`.
 - Something the user types into must stand outside of it, or it is drawn anew with every answer.
 
 ```csharp
@@ -177,7 +180,7 @@ await order.ReloadAsync();                                              // in bo
 </LynxScheduler>
 ```
 
-- A month, a week or a day by hours. `Weekends="false"` leaves five wide days; the button in the bar brings the other two back
+- A month, a week or a day by hours. `Weekends="false"` leaves five wide days; the switch in the bar brings the other two back
   and says how many tasks they hold. The first day of the week comes from the culture.
 - The operation is asked for the days in sight and answers with an `IReadOnlyList<T>`. Tasks the page already has: `Items`.
 - `MoveAsync` saves (`LynxActions`) and calls `scheduler.ReloadAsync()`; until then the task stands where it was dropped.

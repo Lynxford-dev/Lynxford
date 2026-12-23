@@ -5,15 +5,15 @@
 
 <div class="lynx-scheduler @Class">
     <div class="lynx-scheduler__bar">
-        <button type="button" class="lynx-close" aria-label="@Texts.Earlier" @onclick="() => TurnAsync(-1)"><LynxIcon Icon="@Icons.Left" /></button>
-        <button type="button" class="lynx-close" aria-label="@Texts.Later" @onclick="() => TurnAsync(1)"><LynxIcon Icon="@Icons.Right" /></button>
-        <LynxButton Class="lynx-dense" OnClick="TodayAsync">@Texts.Today</LynxButton>
+        <div class="lynx-scheduler__nav">
+            <button type="button" aria-label="@Texts.Earlier" @onclick="() => TurnAsync(-1)"><LynxIcon Icon="@Icons.Left" /></button>
+            <button type="button" @onclick="TodayAsync">@Texts.Today</button>
+            <button type="button" aria-label="@Texts.Later" @onclick="() => TurnAsync(1)"><LynxIcon Icon="@Icons.Right" /></button>
+        </div>
         <div class="lynx-scheduler__title" aria-live="polite">@Title</div>
         @if (view != LynxSchedulerView.Day)
         {
-            <LynxButton Class="lynx-dense" aria-pressed="@(weekends ? "true" : "false")" OnClick="ToggleWeekendsAsync">
-                @Texts.Weekends@(HiddenCount() is > 0 and var hidden ? $" · {hidden}" : "")
-            </LynxButton>
+            <LynxCheckbox Class="lynx-dense" Switch Value="weekends" ValueChanged="ToggleWeekendsAsync" Label="@(HiddenCount() is > 0 and var hidden ? $"{Texts.Weekends} · {hidden}" : Texts.Weekends)" />
         }
         <LynxChoice T="LynxSchedulerView" Class="lynx-dense" Value="view" ValueChanged="LookAsync"
                     Options="[new(LynxSchedulerView.Month, Texts.Month), new(LynxSchedulerView.Week, Texts.Week), new(LynxSchedulerView.Day, Texts.Day)]" />
@@ -35,8 +35,8 @@
     private RenderFragment Sheet => __builder =>
     {
         var tasks = shown.OrderBy(i => PlaceOf(i).Time).ToLookup(i => PlaceOf(i).Day);
-        <div class="lynx-scheduler__box">
-            <table @key="@((view, Range.From, weekends))" data-view="@view" data-turn="@turn">
+        <div class="lynx-scheduler__box" data-view="@view">
+            <table @key="@((view, Range.From, weekends))" data-turn="@turn">
                 @if (view == LynxSchedulerView.Month)
                 {
                     <thead>
@@ -66,7 +66,11 @@
                             <th class="lynx-scheduler__hour"></th>
                             @foreach (var day in Days())
                             {
-                                <th scope="col">@DayButton(day, day.ToString("ddd d", CultureInfo.CurrentCulture))</th>
+                                <th scope="col">
+                                    <button type="button" class="lynx-slot__date" aria-label="@day.ToString("D", CultureInfo.CurrentCulture)" aria-current="@(day == today ? "date" : null)" @onclick="() => OpenDayAsync(day)">
+                                        <span>@Format.AbbreviatedDayNames[(int)day.DayOfWeek]</span><b>@day.Day</b>
+                                    </button>
+                                </th>
                             }
                         </tr>
                     </thead>
@@ -99,12 +103,13 @@
     {
         var month = view == LynxSchedulerView.Month;
         var folded = month && tasks.Count > MaxItems && unfolded != day;
-        <td @key="day" class="lynx-slot" data-day="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-weekend="@LynxCalendar.Weekend(day)" data-other="@Outside(day)"
+        <td @key="day" class="lynx-slot" data-day="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-weekend="@LynxCalendar.Weekend(day)" data-other="@Outside(day)" data-today="@(day == today)"
             data-click="@OnSlot.HasDelegate" data-lynx-drop="@OnMoved.HasDelegate" @onclick="() => OnSlot.InvokeAsync((day, hour))"
             @ondragover:preventDefault="OnMoved.HasDelegate" @ondrop="() => DropAsync(day, hour)" @ondrop:preventDefault="OnMoved.HasDelegate">
             @if (month)
             {
-                @DayButton(day, day.Day.ToString(CultureInfo.CurrentCulture))
+                <button type="button" class="lynx-slot__day" aria-label="@day.ToString("D", CultureInfo.CurrentCulture)" aria-current="@(day == today ? "date" : null)"
+                        @onclick="() => OpenDayAsync(day)" @onclick:stopPropagation="true">@day.Day</button>
             }
             @foreach (var item in folded ? tasks.Take(MaxItems) : tasks)
             {
@@ -124,8 +129,4 @@
             }
         </td>
     };
-
-    private RenderFragment DayButton(DateOnly day, string text) =>
-        @<button type="button" class="lynx-slot__day" aria-label="@day.ToString("D", CultureInfo.CurrentCulture)" aria-current="@(day == today ? "date" : null)"
-                 @onclick="() => OpenDayAsync(day)" @onclick:stopPropagation="true">@text</button>;
 }
