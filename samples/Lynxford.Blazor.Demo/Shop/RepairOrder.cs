@@ -11,6 +11,8 @@ public sealed record RepairOrder
     public Jobs Jobs { get; init; }
     public int? MechanicId { get; init; }
     public DateOnly? DueDate { get; init; }
+    /// <summary>When the customer comes for it, if an hour was agreed.</summary>
+    public TimeOnly? DueTime { get; init; }
     public decimal? Price { get; init; }
     public bool Urgent { get; init; }
     public string? Notes { get; init; }

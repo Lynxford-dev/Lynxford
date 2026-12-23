@@ -23,16 +23,25 @@ function start(blazor) {
     document.addEventListener('keydown', e => { if (e.target.matches?.('[data-lynx-calendar] [data-day]')) walk(e); });
     new MutationObserver(leave).observe(document.body, { childList: true, subtree: true });
     // A place to drop files lights up while a file is held over it. The drop itself is the browser's: it lands on the input.
-    for (const event of ['dragenter', 'dragleave', 'drop'])
-        document.addEventListener(event, e => e.target.closest?.('[data-lynx-drop]')?.toggleAttribute('data-over', event === 'dragenter'));
+    let over;
+    const mark = place => {
+        if (place === over) return;
+        over?.removeAttribute('data-over');
+        place?.setAttribute('data-over', '');
+        over = place;
+    };
+    document.addEventListener('dragover', e => mark(e.target.closest?.('[data-lynx-drop]')));
+    for (const event of ['drop', 'dragend']) document.addEventListener(event, () => mark());
+    // Out of the window.
+    document.addEventListener('dragleave', e => { if (!e.relatedTarget && !e.clientX && !e.clientY) mark(); });
     // Firefox drags only what carries something.
     document.addEventListener('dragstart', e => { if (e.target.matches?.('[data-lynx-card]')) e.dataTransfer.setData('text/plain', ''); });
     // Safari does not focus a button that is clicked, and a closed dialog would not know where to give the focus back.
     document.addEventListener('click', e => {
         if (document.activeElement === document.body) e.target.closest?.('button')?.focus({ preventScroll: true });
     }, true);
-    // Enter on a row is a click on it.
-    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr[data-lynx-row]')) e.target.click(); });
+    // Enter on a row, or on an event of a scheduler, is a click on it.
+    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr[data-lynx-row], .lynx-event')) e.target.click(); });
     // Arrows move along the tabs and open them, Tab goes into the open one.
     document.addEventListener('keydown', e => {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];

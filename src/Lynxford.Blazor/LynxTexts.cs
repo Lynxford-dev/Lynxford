@@ -126,6 +126,30 @@ public sealed class LynxTexts
     /// <summary>The same, when the calendar shows a year.</summary>
     public string NextYear { get; set; } = "Next year";
 
+    /// <summary>What a screen reader says on the scheduler's arrow back.</summary>
+    public string Earlier { get; set; } = "Earlier";
+
+    /// <summary>What a screen reader says on the scheduler's arrow forward.</summary>
+    public string Later { get; set; } = "Later";
+
+    /// <summary>The scheduler shows a month.</summary>
+    public string Month { get; set; } = "Month";
+
+    /// <summary>The scheduler shows a week.</summary>
+    public string Week { get; set; } = "Week";
+
+    /// <summary>The scheduler shows a day.</summary>
+    public string Day { get; set; } = "Day";
+
+    /// <summary>In the scheduler, beside what has no hour.</summary>
+    public string AllDay { get; set; } = "All day";
+
+    /// <summary>The scheduler's button that shows Saturday and Sunday.</summary>
+    public string Weekends { get; set; } = "Weekends";
+
+    /// <summary>Under a full day of the scheduler; {0} is how many are not shown.</summary>
+    public string MoreItems { get; set; } = "+{0} more";
+
     /// <summary>What a screen reader says on the funnel in a header, before what it filters.</summary>
     public string Filter { get; set; } = "Filter";
 }

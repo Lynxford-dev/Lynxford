@@ -40,3 +40,4 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0030](0030-own-table-in-markup.md) | A table asks an operation for its rows | Accepted |
 | [0031](0031-a-date-is-typed-as-text.md) | A date is typed as text and picked from our own calendar | Accepted |
 | [0032](0032-a-theme-is-a-record-of-colours.md) | A theme is a record of colours | Accepted |
+| [0033](0033-own-scheduler.md) | A scheduler of our own, drawn as a table | Accepted |

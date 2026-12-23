@@ -153,7 +153,8 @@ await order.ReloadAsync();                                              // in bo
 
 - The operation answers with a `PagedList<OrderRow>`. Rows already in memory: `Rows="orders"` instead of `Operation`.
 - A changed filter needs no call; after a save or a delete, `table.ReloadAsync()`.
-- Pages of 50 (`PageSize`), or `Virtual`: one long list that draws only the rows in sight.
+- Pages of 50 (`PageSize`), or `Virtual`: one long list that draws only the rows in sight. A row on its way has a grey bar in
+  every cell.
 - `Highlight` marks each word of the search in the columns with a `Value`; in a cell of your own use `<LynxHighlight Text="…" Find="@search" />`.
 - The height is `--lynx-table-height` (70% of the window). `Class="lynx-fill"` makes the table, or a board, as high as its
   parent, which needs a height or is a flex column. `PinFirst` keeps the first column in sight.
@@ -165,3 +166,22 @@ await order.ReloadAsync();                                              // in bo
     @context.Bike
 </LynxBoard>
 ```
+
+## Scheduler
+
+```razor
+<LynxScheduler T="TaskRow" @ref="scheduler" Operation="q => new ListTasks(q.From, q.To, assignee)" Day="t => t.DueDate" Time="t => t.DueTime"
+               @bind-View="view" @bind-Weekends="weekends" ItemClass="Tone" OnOpen="OpenAsync"
+               OnSlot="s => CreateAsync(s.Day, s.Time)" OnMoved="m => MoveAsync(m.Item, m.Day, m.Time)">
+    @context.Title
+</LynxScheduler>
+```
+
+- A month, a week or a day by hours. `Weekends="false"` leaves five wide days; the button in the bar brings the other two back
+  and says how many tasks they hold. The first day of the week comes from the culture.
+- The operation is asked for the days in sight and answers with an `IReadOnlyList<T>`. Tasks the page already has: `Items`.
+- `MoveAsync` saves (`LynxActions`) and calls `scheduler.ReloadAsync()`; until then the task stands where it was dropped.
+- Two tasks at one hour stand one under the other and the hour grows. `FromHour`, `ToHour`: 8 and 20; an earlier or later task
+  adds its own hour. `MaxItems`: how many a day of a month shows before "+3 more".
+- Dragging needs a mouse: the day must also be a field in what `OnOpen` opens.
+- Why so: [0033](decisions/0033-own-scheduler.md).

@@ -30,6 +30,9 @@ public sealed partial class LynxLoad<T> : ComponentBase, IDisposable
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>What stands under the spinner the first time: an empty shape of what will come.</summary>
+    [Parameter] public RenderFragment? Waiting { get; set; }
+
     /// <summary>What to show when it has come.</summary>
     [Parameter] public RenderFragment<T>? ChildContent { get; set; }
 

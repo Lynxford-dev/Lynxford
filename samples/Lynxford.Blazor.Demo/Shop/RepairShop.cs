@@ -21,6 +21,7 @@ public sealed class RepairShop
             Jobs = (Jobs)(1 + i % 15),
             MechanicId = i % 5 == 0 ? null : 1 + i % Mechanics.Count,
             DueDate = today.AddDays(i % 30 - 5),
+            DueTime = i / 13 % 3 == 0 ? null : new TimeOnly(8 + i / 7 % 10, i % 2 * 30),
             Price = 25 + i * 37 % 400,
             Urgent = i % 11 == 0,
         });

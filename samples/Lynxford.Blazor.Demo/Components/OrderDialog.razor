@@ -8,6 +8,7 @@
             <LynxFlags @bind-Value="command.Jobs" Label="Jobs" Options="Labels.Jobs" Required />
             <div class="demo-grid">
                 <LynxDateField @bind-Value="command.DueDate" Label="Ready by" Required />
+                <LynxDateField @bind-Value="command.DueTime" Label="At" />
                 <LynxNumberField @bind-Value="command.Price" Label="Price" Format="N2" />
                 <LynxSelect @bind-Value="command.Status" Label="Status" Options="Labels.Statuses" />
                 <LynxPick @bind-Value="command.MechanicId" Label="Mechanic" Options="Labels.Mechanics" />
@@ -30,10 +31,14 @@
     /// <summary>Null for a new one.</summary>
     [Parameter] public RepairOrder? Order { get; set; }
 
-    protected override void OnInitialized()
-    {
-        if (Order is not null) command = SaveOrder.From(Order);
-    }
+    /// <summary>The day a new one is for.</summary>
+    [Parameter] public DateOnly? Due { get; set; }
+
+    /// <summary>And its hour.</summary>
+    [Parameter] public TimeOnly? DueTime { get; set; }
+
+    protected override void OnInitialized() =>
+        command = Order is not null ? SaveOrder.From(Order) : new() { DueDate = Due, DueTime = DueTime, Urgent = Due is not null };
 
     private async Task<IReadOnlyList<LynxOption<string?>>> FindCustomersAsync(string text, CancellationToken ct) =>
         (await Sender.Send(new FindCustomers(text), ct)).Value ?? [];

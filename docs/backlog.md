@@ -113,7 +113,15 @@ Each waits for a page that moves onto `LynxTable` and needs it ([0030](decisions
 - Editing in the cells.
 - Ticking a range of rows with Shift.
 - Dragging a card with a finger.
+- Rows of a `Virtual` table kept for scrolling back: now they are asked for again.
 
 ## Left out of the date field
 
 - A range of dates in one field, several months side by side. Two fields with `Min` and `Max` do for now.
+
+## Left out of the scheduler
+
+Each waits for an app that needs it ([0033](decisions/0033-own-scheduler.md)):
+
+- Tasks with a length, and over several days.
+- Holidays marked in the days, beside the weekend.

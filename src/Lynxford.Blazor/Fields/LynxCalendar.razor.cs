@@ -38,20 +38,19 @@ public sealed partial class LynxCalendar : ComponentBase
 
     private static DateTimeFormatInfo Format => CultureInfo.CurrentCulture.DateTimeFormat;
 
-    private string Title
-    {
-        get
-        {
-            var title = Format.MonthNames[month.Month - 1];
-            return $"{char.ToUpper(title[0], CultureInfo.CurrentCulture)}{title[1..]} {month.Year}";
-        }
-    }
+    private string Title => TitleOf(month);
 
     /// <summary>The day Tab stops at.</summary>
     private DateOnly Focus => Value is { } v && InMonth(v) ? v : InMonth(today) ? today : month;
 
     /// <summary>Saturday or Sunday; for <see cref="Off"/>.</summary>
     public static bool Weekend(DateOnly day) => day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+    internal static string TitleOf(DateOnly month)
+    {
+        var title = Format.MonthNames[month.Month - 1];
+        return $"{char.ToUpper(title[0], CultureInfo.CurrentCulture)}{title[1..]} {month.Year}";
+    }
 
     internal static bool CanPick(DateOnly day, DateOnly? min, DateOnly? max, Func<DateOnly, bool>? off) =>
         !(day < min) && !(day > max) && off?.Invoke(day) != true;
@@ -71,7 +70,7 @@ public sealed partial class LynxCalendar : ComponentBase
         if (Value is { } value) month = FirstOf(value);
     }
 
-    private static DateOnly FirstOf(DateOnly day) => new(day.Year, day.Month, 1);
+    internal static DateOnly FirstOf(DateOnly day) => new(day.Year, day.Month, 1);
 
     private bool InMonth(DateOnly day) => FirstOf(day) == month;
 

@@ -388,9 +388,11 @@
 .lynx-table :where(.lynx-table__actions) { width: 1px; padding-block: 0; }
 .lynx-table__actions > span { display: flex; align-items: center; justify-content: flex-end; }
 .lynx-table :where(.lynx-table__none) { height: 6rem; text-align: center; color: var(--lynx-muted); }
-.lynx-table__wait span { display: block; width: 40%; height: .625rem; background: var(--lynx-line); border-radius: 1rem; }
+.lynx-table__wait span { display: block; width: 80%; min-width: 1.125rem; height: .875rem; background: linear-gradient(90deg, var(--lynx-line) 25%, var(--lynx-hover) 50%, var(--lynx-line) 75%) 0 / 50rem 100%; border-radius: .25rem; animation: lynx-shimmer 1.4s linear infinite; }
+.lynx-table__wait :where(.lynx-end) > span { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .lynx-table__wait span { animation: none; } }
 .lynx-table__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; padding: .5rem .75rem; font-size: .875rem; color: var(--lynx-muted); }
-.lynx-table:where([aria-busy]) :where(tbody) { opacity: 0.6; transition: opacity .1s .3s; }
+.lynx-table:where([aria-busy]) :where(tbody > tr:not(.lynx-table__wait)) { opacity: 0.6; transition: opacity .1s .3s; }
 
 .lynx-table--pin :where(tr > :first-child) { position: sticky; left: 0; z-index: 1; }
 .lynx-table--pin :where(thead tr > :first-child) { z-index: 3; }
@@ -420,6 +422,44 @@
 .lynx-board__card:where([draggable=true]:hover) { box-shadow: 0 2px 10px rgb(20 30 45 / 14%); }
 .lynx-board__card:where([draggable=true]) { cursor: grab; }
 .lynx-board__card:where([aria-busy]) { opacity: .6; }
+
+/* ---- Scheduler ---- */
+
+.lynx-scheduler { display: flex; flex-direction: column; min-width: 0; color: var(--lynx-text); }
+.lynx-scheduler__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+.lynx-scheduler__bar > :where(.lynx-close) { margin: 0; }
+.lynx-scheduler__title { margin: 0 auto 0 .25rem; font-size: 1.125rem; font-weight: 600; }
+.lynx-scheduler__box { min-height: 0; overflow: auto; background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
+.lynx-scheduler:where(.lynx-fill) > .lynx-scheduler__load { flex: 1; min-height: 0; }
+.lynx-scheduler:where(.lynx-fill) > .lynx-scheduler__box, .lynx-scheduler:where(.lynx-fill) > .lynx-scheduler__load > .lynx-scheduler__box { box-sizing: border-box; flex: 1; height: 100%; }
+/* Days of one width, whatever is in them; on a phone the box scrolls sideways. */
+.lynx-scheduler table { width: 100%; min-width: 44rem; height: 100%; table-layout: fixed; border-spacing: 0; }
+.lynx-scheduler :where(table[data-view=Day]) { min-width: 0; }
+.lynx-scheduler :where(table[data-turn="1"]) { animation: lynx-from-right var(--lynx-speed); }
+.lynx-scheduler :where(table[data-turn="-1"]) { animation: lynx-from-left var(--lynx-speed); }
+.lynx-scheduler :where(table[data-turn="0"]) { animation: lynx-fade-in var(--lynx-speed); }
+.lynx-scheduler :where(th) { padding: .375rem .5rem; font-size: .8125rem; font-weight: 600; color: var(--lynx-muted); text-align: start; background: var(--lynx-surface); border-bottom: 1px solid var(--lynx-line); }
+.lynx-scheduler :where(thead th) { position: sticky; top: 0; z-index: 2; height: 1.25rem; }
+.lynx-scheduler__hour { width: 4.5rem; vertical-align: top; font-weight: 400; }
+.lynx-slot { height: 2.25rem; padding: .1875rem; vertical-align: top; border-bottom: 1px solid var(--lynx-line); border-left: 1px solid var(--lynx-line); transition: background-color var(--lynx-speed); }
+:where(table[data-view=Month]) .lynx-slot { height: 6rem; }
+:where(table[data-view=Month]) .lynx-slot:where(:first-child) { border-left: 0; }
+:where(tbody tr:last-child) > .lynx-slot { border-bottom: 0; }
+.lynx-slot:where([data-weekend], [data-other]) { background: var(--lynx-paper); }
+.lynx-slot:where([data-other]) > * { opacity: .6; }
+.lynx-slot:where([data-click]) { cursor: pointer; }
+.lynx-slot:where([data-click]:hover) { background: var(--lynx-hover); }
+.lynx-slot:where([data-over]) { background: var(--lynx-hover); box-shadow: inset 0 0 0 2px var(--lynx-accent); }
+.lynx-slot__day, .lynx-slot__more { margin: 0; padding: 0 .375rem; font: inherit; font-size: .8125rem; line-height: 1.375rem; color: var(--lynx-muted); background: none; border: 0; border-radius: .25rem; cursor: pointer; }
+.lynx-slot__day:where(:hover), .lynx-slot__more:where(:hover) { color: var(--lynx-accent); text-decoration: underline; }
+.lynx-slot__day:where([aria-current]) { font-weight: 700; color: var(--lynx-on-accent); background: var(--lynx-accent); }
+.lynx-slot__day:where(:focus-visible), .lynx-slot__more:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: 1px; }
+.lynx-event { box-sizing: border-box; max-width: 100%; margin: .125rem 0; padding: .125rem .375rem; overflow: hidden; font-size: .8125rem; line-height: 1.125rem; text-overflow: ellipsis; white-space: nowrap; background: var(--lynx-hover); border-left: .1875rem solid var(--lynx-tone, var(--lynx-accent)); border-radius: .25rem; animation: lynx-zoom var(--lynx-speed); transition: box-shadow var(--lynx-speed); }
+.lynx-event > :where(time) { margin-right: .25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lynx-event:where([role=button]) { cursor: pointer; }
+.lynx-event:where([role=button], [draggable=true]):where(:hover) { box-shadow: 0 1px 6px rgb(20 30 45 / 22%); }
+.lynx-event:where(:focus-visible) { outline: 2px solid var(--lynx-accent); }
+.lynx-event:where([aria-busy]) { opacity: .6; }
 
 /* ---- Messages ---- */
 
@@ -571,6 +611,7 @@
 .lynx-leaving { pointer-events: none; animation: lynx-fade-in var(--lynx-speed) reverse forwards; }
 .lynx-leaving > :where(.lynx-dialog) { animation: lynx-rise var(--lynx-speed) reverse forwards; }
 
+@keyframes lynx-shimmer { from { background-position: -25rem 0; } to { background-position: 25rem 0; } }
 @keyframes lynx-fade-in { from { opacity: 0; } }
 @keyframes lynx-rise { from { opacity: 0; transform: translateY(1rem) scale(.97); } }
 @keyframes lynx-drop { from { opacity: 0; transform: translateY(-.25rem); } }

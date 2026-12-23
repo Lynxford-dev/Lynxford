@@ -19,6 +19,7 @@ public sealed record SaveOrder : IOperation<Result<int>>
     public Jobs Jobs { get; set; }
     public int? MechanicId { get; set; }
     public DateOnly? DueDate { get; set; }
+    public TimeOnly? DueTime { get; set; }
     public decimal? Price { get; set; }
     public bool Urgent { get; set; }
     public string? Notes { get; set; }
@@ -34,6 +35,7 @@ public sealed record SaveOrder : IOperation<Result<int>>
         Jobs = o.Jobs,
         MechanicId = o.MechanicId,
         DueDate = o.DueDate,
+        DueTime = o.DueTime,
         Price = o.Price,
         Urgent = o.Urgent,
         Notes = o.Notes,
@@ -48,6 +50,7 @@ public sealed record SaveOrder : IOperation<Result<int>>
         Jobs = Jobs,
         MechanicId = MechanicId,
         DueDate = DueDate,
+        DueTime = DueTime,
         Price = Price,
         Urgent = Urgent,
         Notes = Notes,

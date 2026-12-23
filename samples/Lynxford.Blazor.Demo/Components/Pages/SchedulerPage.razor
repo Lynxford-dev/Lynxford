@@ -1,0 +1,48 @@
+@page "/scheduler"
+@inject LynxDialogs Dialogs
+@inject LynxActions Actions
+@inject LynxToasts Toasts
+
+<PageTitle>Scheduler</PageTitle>
+<h1>Scheduler</h1>
+<p class="demo-lead">Urgent orders by the day they are due. Drag one to another day or hour, click one to open it, click an empty place for a new one. The server refuses Sundays.</p>
+
+<div class="demo-full">
+<div class="demo-filters">
+    <LynxPick @bind-Value="mechanic" Options="Labels.Mechanics" placeholder="All mechanics" aria-label="Mechanic" Class="demo-search" />
+</div>
+<LynxScheduler T="RepairOrder" @ref="scheduler" Class="lynx-fill" Operation="q => new ListDue(q.From, q.To, mechanic)" Day="o => o.DueDate!.Value" Time="o => o.DueTime"
+               Weekends="false" ItemClass="Tone" OnOpen="OpenAsync" OnSlot="slot => CreateAsync(slot.Day, slot.Time)" OnMoved="m => MoveAsync(m.Item, m.Day, m.Time)">
+    <span title="@($"{context.Bike}, {context.Customer}")">@context.Customer</span>
+</LynxScheduler>
+</div>
+
+@code {
+    private LynxScheduler<RepairOrder> scheduler = default!;
+    private int? mechanic;
+
+    private static string Tone(RepairOrder order) => order.Status switch
+    {
+        OrderStatus.Ready => "lynx-tone--success",
+        OrderStatus.WaitsForParts => "lynx-tone--warning",
+        OrderStatus.New => "lynx-tone--danger",
+        _ => "lynx-tone--info",
+    };
+
+    private async Task MoveAsync(RepairOrder order, DateOnly day, TimeOnly? time)
+    {
+        await Actions.RunAsync(new MoveDue(order.Id, order.Version, day, time));
+        await scheduler.ReloadAsync();
+    }
+
+    private Task OpenAsync(RepairOrder order) => ShowAsync(new() { { d => d.Order, order } });
+
+    private Task CreateAsync(DateOnly day, TimeOnly? time) => ShowAsync(new() { { d => d.Due, day }, { d => d.DueTime, time } });
+
+    private async Task ShowAsync(LynxParameters<OrderDialog> parameters)
+    {
+        if (!await Dialogs.ShowAsync(parameters)) return;
+        Toasts.Success("The order is saved.");
+        await scheduler.ReloadAsync();
+    }
+}

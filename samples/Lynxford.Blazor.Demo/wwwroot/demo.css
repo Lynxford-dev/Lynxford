@@ -56,6 +56,7 @@ body { margin: 0; }
 .demo-end { margin-left: auto; }
 .demo-row > .lynx-field:has(.lynx-switch) { flex: none; align-self: center; }
 .demo-row + .lynx-list { margin-top: 1rem; }
+.demo-filters { margin-bottom: 1rem; }
 .demo-urgent > td:first-child { box-shadow: inset 3px 0 var(--lynx-danger); }
 .demo-card { display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .demo-card > span { grid-column: 1 / -1; font-size: .875rem; color: var(--lynx-muted); }
