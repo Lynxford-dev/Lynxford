@@ -1,0 +1,6 @@
+@namespace Lynxford.Email
+@* A table, because Outlook on Windows knows no other way to keep a distance between two things. *@
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td align="@(Center ? "center" : "left")" style="padding:0 0 @(Space)px;font-family:@Theme.Font;font-size:15px;line-height:24px;color:@Theme.Text;@Style">@ChildContent</td>
+</tr></table>
+<TextOnly><br /></TextOnly>

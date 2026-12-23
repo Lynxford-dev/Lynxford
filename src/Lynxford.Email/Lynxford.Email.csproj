@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>Letters written as .razor components, sent by Hangfire with retries, saved together with the data they are about, and kept in a journal. Any mail service: the app gives the transport.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Hangfire.Core" />
+    <!-- Only to lift the version Hangfire.Core brings, which has a known vulnerability. -->
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lynxford.Data\Lynxford.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lynxford.Email.Tests" />
+  </ItemGroup>
+
+</Project>

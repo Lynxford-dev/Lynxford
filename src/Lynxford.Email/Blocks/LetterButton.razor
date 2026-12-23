@@ -1,0 +1,10 @@
+@namespace Lynxford.Email
+<LetterBlock Center="Center">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td align="center" bgcolor="@Theme.Accent" style="background:@Theme.Accent;border-radius:@(Theme.Radius)px;"><a href="@Url" style="display:inline-block;padding:13px 28px;font-family:@Theme.Font;font-size:15px;line-height:20px;font-weight:600;color:@Theme.OnAccent;text-decoration:none;">@ChildContent</a></td>
+    </tr></table>
+    @if (Fallback is not null)
+    {
+        <HtmlOnly><div style="padding:12px 0 0;font-size:12px;line-height:18px;color:@Theme.Muted;">@Fallback<br /><a href="@Url" style="color:@Theme.Accent;word-break:break-all;">@Url</a></div></HtmlOnly>
+    }
+</LetterBlock>

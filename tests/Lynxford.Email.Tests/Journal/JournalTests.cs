@@ -1,0 +1,104 @@
+using Lynxford.Email.Tests.Model;
+
+namespace Lynxford.Email.Tests.Journal;
+
+public class JournalTests
+{
+    [Fact]
+    public async Task The_journal_finds_letters_by_address_kind_and_status()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await app.SendAsync("olena@example.com", Receipt.Samples[0]);
+        await app.RunJobsAsync();
+        app.Time.Now = app.Time.Now.AddMinutes(1);
+        await app.SendAsync("bob@example.com", SignInCode.Samples[0]);
+
+        Assert.Equal(["bob@example.com", "olena@example.com"], await FindAsync(app, new()));
+        Assert.Equal(["olena@example.com"], await FindAsync(app, new() { To = "lena" }));
+        Assert.Equal(["bob@example.com"], await FindAsync(app, new() { Letters = [nameof(SignInCode)] }));
+        Assert.Equal(["olena@example.com"], await FindAsync(app, new() { Statuses = [EmailStatus.Sent, EmailStatus.Failed] }));
+    }
+
+    [Fact]
+    public async Task A_page_of_the_journal_says_how_many_letters_there_are()
+    {
+        await using var app = await TestApp.CreateAsync();
+        for (var i = 0; i < 3; i++) await app.SendAsync($"n{i}@example.com", Receipt.Samples[0]);
+
+        var page = await app.AskAsync<IEmailJournal, PagedList<EmailSummary>>(j => j.FindAsync(new() { Skip = 2, Take = 2 }));
+        Assert.Equal((1, 3), (page.Items.Count, page.Total));
+    }
+
+    [Fact]
+    public async Task A_sent_letter_is_shown_exactly_as_it_went_out()
+    {
+        await using var app = await TestApp.CreateAsync();
+        var id = (await app.SendAsync("olena@example.com", Receipt.Samples[0])).Value;
+        await app.RunJobsAsync();
+
+        var email = await app.ReadAsync(id);
+        Assert.Equal("Receipt", email.Summary.LetterName);
+        Assert.Equal(app.Mail.Taken[0].Html, email.Content!.MailHtml);
+        Assert.Contains("data:image/png;base64,", email.Content.Html, StringComparison.Ordinal);
+        Assert.Equal($"provider-{id}", email.ProviderId);
+    }
+
+    [Fact]
+    public async Task Sending_again_adds_a_letter_that_points_to_the_first()
+    {
+        await using var app = await TestApp.CreateAsync();
+        var id = (await app.SendAsync("olena@example.com", Receipt.Samples[0])).Value;
+        Assert.False((await AgainAsync(app, id)).IsSuccess);
+        await app.RunJobsAsync();
+
+        var again = await AgainAsync(app, id);
+        await app.RunJobsAsync();
+        Assert.Equal(2, app.Mail.Taken.Count);
+        Assert.Equal(app.Mail.Taken[0].Html, app.Mail.Taken[1].Html);
+        Assert.Equal(id, (await app.ReadAsync(again.Value)).RepeatOf);
+    }
+
+    [Fact]
+    public async Task A_dead_code_is_not_sent_again()
+    {
+        await using var app = await TestApp.CreateAsync();
+        var id = (await app.SendAsync("olena@example.com", SignInCode.Samples[0])).Value;
+        await app.RunJobsAsync();
+        app.Time.Now = app.Time.Now.AddMinutes(11);
+
+        Assert.Equal(EmailFailureCodes.Expired, (await AgainAsync(app, id)).Failure!.Code);
+    }
+
+    [Theory]
+    [InlineData(true, EmailStatus.Delivered)]
+    [InlineData(false, EmailStatus.Bounced)]
+    public async Task A_report_of_the_mail_service_changes_the_status(bool delivered, EmailStatus status)
+    {
+        await using var app = await TestApp.CreateAsync();
+        var id = (await app.SendAsync("olena@example.com", Receipt.Samples[0])).Value;
+        await app.RunJobsAsync();
+
+        Assert.True(await app.AskAsync<IEmailJournal, bool>(j => j.ReportAsync($"provider-{id}", delivered, "Said the service")));
+        Assert.False(await app.AskAsync<IEmailJournal, bool>(j => j.ReportAsync("unknown", delivered)));
+        var email = await app.ReadAsync(id);
+        Assert.Equal((status, "Said the service"), (email.Summary.Status, email.Summary.Problem));
+    }
+
+    [Fact]
+    public async Task Old_letters_are_deleted_with_their_attempts_and_logos()
+    {
+        await using var app = await TestApp.CreateAsync(o => o.KeepFor = TimeSpan.FromDays(30));
+        await app.SendAsync("old@example.com", Receipt.Samples[0]);
+        await app.RunJobsAsync();
+        app.Time.Now = app.Time.Now.AddDays(33);
+        await app.SendAsync("new@example.com", SignInCode.Samples[0]);
+        await app.DoAsync<EmailUpkeep>(u => u.DeleteOldAsync(CancellationToken.None));
+
+        Assert.Equal(["new@example.com"], await FindAsync(app, new()));
+    }
+
+    private static Task<Result<Guid>> AgainAsync(TestApp app, Guid id) => app.AskAsync<IEmailJournal, Result<Guid>>(j => j.SendAgainAsync(id));
+
+    private static Task<List<string>> FindAsync(TestApp app, EmailFilter filter) =>
+        app.AskAsync<IEmailJournal, List<string>>(async j => [.. (await j.FindAsync(filter)).Items.Select(e => e.To)]);
+}

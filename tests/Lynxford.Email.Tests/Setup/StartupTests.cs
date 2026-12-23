@@ -1,0 +1,71 @@
+using Hangfire;
+using Hangfire.Common;
+using Lynxford.Data;
+using Lynxford.Email.Tests.Model;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace Lynxford.Email.Tests.Setup;
+
+public class StartupTests
+{
+    [Fact]
+    public async Task A_complete_app_starts_and_gets_its_recurring_jobs()
+    {
+        var jobs = await StartAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true);
+
+        Assert.Equal(["lynxford-emails-forgotten", "lynxford-emails-old"], jobs.Added);
+    }
+
+    [Fact]
+    public async Task Without_a_transport_the_app_does_not_start() =>
+        Assert.Contains(nameof(IEmailTransport), await RefusalAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: false), StringComparison.Ordinal);
+
+    [Fact]
+    public async Task Without_the_tables_the_app_does_not_start() =>
+        Assert.Contains("ApplyLynxfordEmail", await RefusalAsync<BareDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true), StringComparison.Ordinal);
+
+    [Fact]
+    public async Task Without_domain_events_the_app_does_not_start() =>
+        Assert.Contains("UseDomainEvents", await RefusalAsync<ShopDbContext>((_, _) => { }, withTransport: true), StringComparison.Ordinal);
+
+    [Fact]
+    public void Without_a_sender_the_letters_are_not_registered() =>
+        Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddLynxfordEmail<ShopDbContext>(_ => { }));
+
+    private static async Task<string> RefusalAsync<TContext>(Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport)
+        where TContext : DbContext =>
+        (await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync<TContext>(context, withTransport))).Message;
+
+    private static async Task<RecurringJobs> StartAsync<TContext>(Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport)
+        where TContext : DbContext
+    {
+        var jobs = new RecurringJobs();
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IBackgroundJobClient, FakeJobs>()
+            .AddSingleton<IRecurringJobManager>(jobs)
+            .AddDbContextFactory<TContext>((sp, o) => context(sp, o.UseSqlServer("Server=nowhere")), ServiceLifetime.Scoped)
+            .AddLynxfordEmail<TContext>(o => o.From = new("shop@example.com"), typeof(Receipt).Assembly);
+        if (withTransport) services.AddSingleton<IEmailTransport, FakeTransport>();
+        await using var app = services.BuildServiceProvider(validateScopes: true);
+        await app.GetServices<IHostedService>().OfType<EmailStartup>().Single().StartAsync(CancellationToken.None);
+        return jobs;
+    }
+
+    private sealed class RecurringJobs : IRecurringJobManager
+    {
+        public List<string> Added { get; } = [];
+
+        public void AddOrUpdate(string recurringJobId, Job job, string cronExpression, RecurringJobOptions options) => Added.Add(recurringJobId);
+
+        public void Trigger(string recurringJobId)
+        {
+        }
+
+        public void RemoveIfExists(string recurringJobId)
+        {
+        }
+    }
+}
