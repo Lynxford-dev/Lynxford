@@ -81,17 +81,8 @@
 /* One letter: its way beside it. */
 .lynx-email { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2rem; height: min(46rem, 72vh); }
 .lynx-route { min-height: 0; overflow-y: auto; font-size: .875rem; line-height: 1.25rem; }
-.lynx-route__line { margin: 1.25rem 0; padding: 0; list-style: none; }
-.lynx-route__stop { position: relative; display: flex; flex-direction: column; gap: .125rem; padding: 0 0 1.5rem 1.75rem; animation: lynx-fade-in calc(var(--lynx-speed) * 2) backwards; }
-.lynx-route__stop::before { content: ""; position: absolute; top: .25rem; left: 0; box-sizing: border-box; width: .8125rem; height: .8125rem; background: var(--lynx-tone); border: 2px solid var(--lynx-tone); border-radius: 50%; }
-.lynx-route__stop::after { content: ""; position: absolute; top: 1.3125rem; bottom: 0; left: .34375rem; width: 2px; background: var(--lynx-line); }
-.lynx-route__stop:where(:last-child)::after { content: none; }
-.lynx-route__stop:where([data-ahead])::before { background: none; }
-.lynx-route__stop:where(:nth-child(2)) { animation-delay: .06s; }
-.lynx-route__stop:where(:nth-child(3)) { animation-delay: .12s; }
-.lynx-route__stop:where(:nth-child(n + 4)) { animation-delay: .18s; }
-.lynx-route__stop > :where(time) { color: var(--lynx-muted); font-variant-numeric: tabular-nums; }
-.lynx-route__stop > :where(span) { color: var(--lynx-tone); overflow-wrap: anywhere; }
+.lynx-route__line { margin: 1.25rem 0; }
+.lynx-route__problem { color: var(--lynx-danger); }
 .lynx-route__facts { color: var(--lynx-muted); }
 .lynx-route__facts > :where(p) { margin: 0 0 .75rem; }
 .lynx-route__facts :where(code) { font-size: .75rem; overflow-wrap: anywhere; }

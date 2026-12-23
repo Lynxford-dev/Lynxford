@@ -3,22 +3,17 @@
 
 <aside class="lynx-route">
     <LynxEmailStatus Status="Email.Summary.Status" />
-    <ol class="lynx-route__line">
+    <LynxTimeline Class="lynx-route__line">
         @foreach (var stop in Stops())
         {
-            <li class="lynx-route__stop @stop.Tone" data-ahead="@stop.Ahead">
-                <strong>@stop.Title</strong>
-                @if (stop.At is { } at)
+            <LynxTimelineItem Title="@stop.Title" Time="@stop.Time" Tone="stop.Tone" Ahead="stop.Ahead">
+                @if (stop.Problem is not null)
                 {
-                    <time datetime="@(at.ToString("O", CultureInfo.InvariantCulture))">@Texts.Local(at).ToString("G", CultureInfo.CurrentCulture)</time>
+                    <span class="lynx-route__problem">@stop.Problem</span>
                 }
-                @if (stop.Details is not null)
-                {
-                    <span>@stop.Details</span>
-                }
-            </li>
+            </LynxTimelineItem>
         }
-    </ol>
+    </LynxTimeline>
     <div class="lynx-route__facts">
         @if (Email.RedirectedTo is not null)
         {

@@ -81,5 +81,5 @@ public sealed class LynxEmailJournalTests : PageTest
     }
 
     private IEnumerable<string> Stops(EmailDetails email) =>
-        Render<EmailRoute>(p => p.Add(r => r.Email, email)).FindAll(".lynx-route__stop > strong").Select(s => s.TextContent);
+        Render<EmailRoute>(p => p.Add(r => r.Email, email)).FindAll(".lynx-timeline__item > strong").Select(s => s.TextContent);
 }
