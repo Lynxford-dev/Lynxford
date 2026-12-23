@@ -113,22 +113,44 @@ public sealed class OverlayTests : BunitContext
     }
 
     [Fact]
-    public async Task A_toast_goes_away_by_itself_and_the_same_text_is_shown_once()
+    public async Task A_toast_goes_away_by_itself_and_bad_news_later()
     {
         await page.InvokeAsync(() =>
         {
             Toasts.Error("No connection");
-            Toasts.Error("No connection");
             Toasts.Success("Saved");
         });
-        Assert.Equal(["No connection", "Saved"], page.FindAll(".lynx-toast span").Select(t => t.TextContent));
+        Assert.Equal(["No connection", "Saved"], Shown());
 
         time.Pass(TimeSpan.FromSeconds(6));
-        await page.WaitForAssertionAsync(() => Assert.Equal("No connection", Assert.Single(page.FindAll(".lynx-toast span")).TextContent));
+        await page.WaitForAssertionAsync(() => Assert.Equal(["No connection"], Shown()));
 
         time.Pass(TimeSpan.FromSeconds(6));
-        await page.WaitForAssertionAsync(() => Assert.Empty(page.FindAll(".lynx-toast")));
+        await page.WaitForAssertionAsync(() => Assert.Empty(Shown()));
     }
+
+    [Fact]
+    public async Task Five_toasts_are_shown_and_the_rest_wait_their_turn_the_same_text_too()
+    {
+        await page.InvokeAsync(() =>
+        {
+            for (var i = 0; i < 5; i++) Toasts.Success("Saved");
+            Toasts.Info("Sixth");
+            Toasts.Info("Seventh");
+        });
+        Assert.Equal(Enumerable.Repeat("Saved", 5), Shown());
+
+        await page.Find(".lynx-toast button").ClickAsync(new());
+        Assert.Equal(["Saved", "Saved", "Saved", "Saved", "Sixth"], Shown());
+
+        // The sixth has been on the screen for less than its time when the first ones go.
+        time.Pass(TimeSpan.FromSeconds(3));
+        await page.Find(".lynx-toast button").ClickAsync(new());
+        time.Pass(TimeSpan.FromSeconds(3));
+        await page.WaitForAssertionAsync(() => Assert.Equal(["Seventh"], Shown()));
+    }
+
+    private IEnumerable<string> Shown() => page.FindAll(".lynx-toast span").Select(t => t.TextContent);
 
     [Fact]
     public async Task A_menu_closes_before_its_action_runs()

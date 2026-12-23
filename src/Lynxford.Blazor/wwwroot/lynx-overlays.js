@@ -29,7 +29,9 @@ export function openDialog(owner, layer) {
     const onInput = () => { typed = true; };
 
     dialogs.push(layer);
-    document.documentElement.classList.add('lynx-still');
+    // Only a page that has a scroll bar keeps the place for it, so the page never jumps sideways.
+    const page = document.documentElement;
+    if (page.scrollHeight > page.clientHeight) page.classList.add('lynx-still');
     document.addEventListener('keydown', onKey);
     layer.addEventListener('pointerdown', onPress);
     layer.addEventListener('click', onClick);

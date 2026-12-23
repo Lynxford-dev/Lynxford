@@ -191,7 +191,7 @@ public sealed class LynxFormTests : BunitContext
         var (page, host, save) = await ConflictedAsync();
 
         Assert.Equal("Plan", Input(page, "Title").GetAttribute("value"));
-        Assert.Contains("Someone else has changed this record.", host.Find("[role=dialog]").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Someone else has changed this record", host.Find("[role=dialog]").TextContent, StringComparison.Ordinal);
         Assert.False(save.IsCompleted);
         Assert.Single(server.Received);
     }

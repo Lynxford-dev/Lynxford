@@ -140,14 +140,20 @@ function walk(e) {
     })();
 }
 
+const leaving = '.lynx-dialog-layer, .lynx-popup, .lynx-toast';
+const came = new WeakMap();
+
 // Blazor takes a closed dialog, popup or message off the page at once. It is put back to fade away, deaf to clicks and keys.
 function leave(changes) {
+    for (const { addedNodes } of changes)
+        for (const node of addedNodes) if (node.matches?.(leaving)) came.set(node, performance.now());
     for (const { target, removedNodes, nextSibling } of changes)
         for (const node of removedNodes) {
             // Still there: Blazor has only moved it.
-            if (node.isConnected || !node.matches?.('.lynx-dialog-layer, .lynx-popup, .lynx-toast') || node.classList.contains('lynx-leaving') || !target.isConnected) continue;
+            if (node.isConnected || !node.matches?.(leaving) || node.classList.contains('lynx-leaving') || !target.isConnected) continue;
             const speed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lynx-speed')) * 1000;
-            if (!speed) continue;
+            // Gone before it was fully there: fading out from full strength would be a flash of the dark layer.
+            if (!speed || performance.now() - came.get(node) < speed) continue;
             node.classList.add('lynx-leaving');
             node.inert = true;
             node.removeAttribute('id');

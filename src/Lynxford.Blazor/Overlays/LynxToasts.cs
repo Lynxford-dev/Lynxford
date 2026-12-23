@@ -2,7 +2,7 @@ namespace Lynxford.Blazor;
 
 /// <summary>
 /// Short messages in the corner that go away by themselves: <c>Toasts.Success("Saved")</c>. What the user has to act on belongs on
-/// the page (<see cref="LynxAlert"/>). Needs a <see cref="LynxHost"/> in the layout.
+/// the page (<see cref="LynxAlert"/>). A few are shown at a time (<see cref="LynxHost.MaxToasts"/>), the rest wait their turn. Needs a <see cref="LynxHost"/> in the layout.
 /// </summary>
 public sealed class LynxToasts : IDisposable
 {
@@ -10,11 +10,14 @@ public sealed class LynxToasts : IDisposable
     private readonly CancellationTokenSource ended = new();
     private readonly Lock gate = new();
     private readonly List<Toast> shown = [];
+    private readonly Queue<Toast> waiting = [];
 
     /// <summary>Created by the container.</summary>
     public LynxToasts(TimeProvider time) => this.time = time;
 
     internal event Action? Changed;
+
+    internal int Max { get; set; } = 5;
 
     internal IReadOnlyList<Toast> Shown
     {
@@ -39,7 +42,7 @@ public sealed class LynxToasts : IDisposable
     internal void Close(Toast toast)
     {
         lock (gate) shown.Remove(toast);
-        Changed?.Invoke();
+        ShowNext();
     }
 
     /// <inheritdoc />
@@ -51,15 +54,22 @@ public sealed class LynxToasts : IDisposable
 
     private void Show(string text, LynxTone tone)
     {
-        var toast = new Toast(text, tone);
+        lock (gate) waiting.Enqueue(new(text, tone));
+        ShowNext();
+    }
+
+    private void ShowNext()
+    {
         lock (gate)
         {
-            // The same message again (five clicks, five failures) replaces the first one.
-            shown.RemoveAll(t => t.Text == text);
-            shown.Add(toast);
+            while (shown.Count < Max && waiting.TryDequeue(out var next))
+            {
+                shown.Add(next);
+                // Its time starts now, not when it joined the queue.
+                _ = CloseLaterAsync(next);
+            }
         }
         Changed?.Invoke();
-        _ = CloseLaterAsync(toast);
     }
 
     private async Task CloseLaterAsync(Toast toast)

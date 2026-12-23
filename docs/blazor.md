@@ -95,6 +95,8 @@ A dialog is a component whose markup is a `LynxDialog`. A form goes around it, s
 @code { [CascadingParameter] private LynxDialogHandle Dialog { get; set; } = default!; }
 ```
 
+- Five toasts are shown at a time, the rest wait their turn, the first come first: `<LynxHost MaxToasts="3" />`. Good news stays
+  5 seconds, bad news 10.
 - A dialog that saves and stays open sets `Dialog.Saved = true`: the opener gets true however it is closed later.
 - It does not close while its form is saving. Going to another page closes it. One that throws is closed, logged, and says so.
 - `LynxMenu` with `LynxMenuItem`s (`Danger`, `Href`, `disabled`, `<hr />` between them); without a `Trigger` it is three dots.
@@ -152,7 +154,7 @@ await order.ReloadAsync();                                              // in bo
 - The operation answers with a `PagedList<OrderRow>`. Rows already in memory: `Rows="orders"` instead of `Operation`.
 - A changed filter needs no call; after a save or a delete, `table.ReloadAsync()`.
 - Pages of 50 (`PageSize`), or `Virtual`: one long list that draws only the rows in sight.
-- `Highlight` marks the text in the columns with a `Value`; in a cell of your own use `<LynxHighlight Text="…" Find="@search" />`.
+- `Highlight` marks each word of the search in the columns with a `Value`; in a cell of your own use `<LynxHighlight Text="…" Find="@search" />`.
 - The height is `--lynx-table-height` (70% of the window). `Class="lynx-fill"` makes the table, or a board, as high as its
   parent, which needs a height or is a flex column. `PinFirst` keeps the first column in sight.
 - Why so: [0030](decisions/0030-own-table-in-markup.md).

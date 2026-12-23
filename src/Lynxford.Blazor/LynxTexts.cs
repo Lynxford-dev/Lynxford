@@ -7,10 +7,13 @@ public sealed class LynxTexts
     public string CheckFields { get; set; } = "Check:";
 
     /// <summary>Someone else saved the record while the user was editing it.</summary>
-    public string Conflict { get; set; } = "Someone else has changed this record.";
+    public string Conflict { get; set; } = "Someone else has changed this record";
 
-    /// <summary>What happened and what to do, in the dialog after a conflict.</summary>
-    public string ConflictHelp { get; set; } = "It was saved while you were editing, so yours is not saved yet. Which version should stay?";
+    /// <summary>What happened, in the dialog after a conflict.</summary>
+    public string ConflictHelp { get; set; } = "It was saved while you were editing, so your version is not saved yet.";
+
+    /// <summary>The question above the two answers.</summary>
+    public string ConflictQuestion { get; set; } = "Which version should stay?";
 
     /// <summary>Replaces what the user typed with the saved record.</summary>
     public string TakeFresh { get; set; } = "Take their version";

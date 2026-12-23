@@ -9,6 +9,12 @@ namespace Lynxford.Blazor;
 /// </summary>
 public sealed partial class LynxHost : ComponentBase
 {
+    /// <summary>How many toasts are shown at a time; the rest wait their turn.</summary>
+    [Parameter] public int MaxToasts { get; set; } = 5;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet() => Toasts.Max = MaxToasts;
+
     /// <inheritdoc />
     protected override void OnInitialized()
     {

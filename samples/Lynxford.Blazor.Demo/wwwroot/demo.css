@@ -59,9 +59,10 @@ body { margin: 0; }
 .demo-urgent > td:first-child { box-shadow: inset 3px 0 var(--lynx-danger); }
 .demo-card { display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .demo-card > span { grid-column: 1 / -1; font-size: .875rem; color: var(--lynx-muted); }
-.demo-colors { display: grid; gap: .5rem; font-size: .875rem; }
+.demo-colors { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .5rem; font-size: .8125rem; }
+.demo-colors label:last-child { grid-column: 1 / -1; }
 .demo-colors label { display: flex; align-items: center; gap: .625rem; }
 .demo-colors input { flex: none; box-sizing: border-box; width: 5rem; }
-.demo-colors input[type=color] { width: 2.25rem; height: 1.75rem; padding: 0; background: none; border: 0; }
+.demo-colors input[type=color] { width: 1.75rem; height: 1.5rem; padding: 0; background: none; border: 0; }
 .demo-main:has(> .demo-full) { display: flex; flex-direction: column; max-width: none; height: 100vh; padding-bottom: 1.5rem; }
 .demo-full { display: flex; flex: 1; flex-direction: column; min-height: 20rem; }
