@@ -30,9 +30,11 @@ public sealed partial class LynxAvatar : ComponentBase
     private string Style => string.Create(CultureInfo.InvariantCulture, $"--lynx-avatar:{Size / 16.0}rem;--lynx-hue:{Hue}");
 
     private string Initials => string.Concat((Name ?? "")
-        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Split(' ')
+        .Select(word => word.FirstOrDefault(char.IsLetterOrDigit))
+        .Where(letter => letter != default)
         .Take(2)
-        .Select(word => StringInfo.GetNextTextElement(word).ToUpper(CultureInfo.CurrentCulture)));
+        .Select(char.ToUpperInvariant));
 
     // Not GetHashCode: it differs after every start of the app, and so would the colours.
     private int Hue => (Name ?? "").Aggregate(0, (hue, letter) => (hue * 31 + letter) % 360);

@@ -8,6 +8,7 @@ public sealed class LynxAvatarTests : BunitContext
     [InlineData("iris novak", "IN")]
     [InlineData("  Iris  Maria Novak ", "IM")]
     [InlineData("Їжак", "Ї")]
+    [InlineData("ТОВ «Колесо»", "ТК")]
     [InlineData(null, "")]
     public void Without_a_photo_it_shows_the_initials(string? name, string initials) =>
         Assert.Equal(initials, Render<LynxAvatar>(p => p.Add(x => x.Name, name)).Find("span").TextContent);
