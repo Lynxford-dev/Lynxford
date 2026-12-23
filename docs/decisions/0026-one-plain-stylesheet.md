@@ -10,8 +10,8 @@ alike. With MudBlazor every change was a fight: deep selectors, `!important`, a 
 ## Decision
 
 - **One file, `lynx.css`**, linked by the app before its own: `<link href="_content/Lynxford.Blazor/lynx.css" />`.
-- **Colours and sizes are variables** (`--lynx-accent`, `--lynx-border`, `--lynx-height`, …). A theme, dark included, is a few
-  lines that set them.
+- **Colours and sizes are variables** (`--lynx-accent`, `--lynx-border`, `--lynx-height`, …). An app with one look sets them in
+  its stylesheet; themes to choose from are in [0032](0032-a-theme-is-a-record-of-colours.md).
 - **Every rule is one class strong.** States are written inside `:where()`, which adds no weight:
   `.lynx-control:where([aria-invalid])`. So one class of the app, loaded later, always wins, and a reset that styles bare
   tags (`button { … }`) does not break a component.
@@ -25,7 +25,6 @@ alike. With MudBlazor every change was a fight: deep selectors, `!important`, a 
   reach a child component without `::deep`. The first form used it. *Wins when* a component is not meant to be restyled.
 - **`@layer`.** Everything outside a layer beats everything in it, so the app's bare-tag reset would undress the buttons.
   *Wins when* the app has no global tag styles, or keeps them in a layer below.
-- **A theme object in C#.** A second language for what CSS variables do. *Wins when* a theme is edited by users at run time.
 - **Tailwind or a design-system package.** A build step and a dependency for every app. *Wins when* the app has it anyway.
 
 ## Consequences

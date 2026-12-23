@@ -9,11 +9,26 @@ public sealed class LynxTexts
     /// <summary>Someone else saved the record while the user was editing it.</summary>
     public string Conflict { get; set; } = "Someone else has changed this record.";
 
-    /// <summary>The button that replaces what the user typed with the saved record.</summary>
-    public string TakeFresh { get; set; } = "Show their version";
+    /// <summary>What happened and what to do, in the dialog after a conflict.</summary>
+    public string ConflictHelp { get; set; } = "It was saved while you were editing, so yours is not saved yet. Which version should stay?";
 
-    /// <summary>The button that keeps what the user typed; the next save replaces the other person's version.</summary>
-    public string KeepMine { get; set; } = "Keep mine";
+    /// <summary>Replaces what the user typed with the saved record.</summary>
+    public string TakeFresh { get; set; } = "Take their version";
+
+    /// <summary>What becomes of the user's own changes then.</summary>
+    public string TakeFreshHelp { get; set; } = "The form will show what they saved. What you typed is lost.";
+
+    /// <summary>Saves what the user typed over the other person's version.</summary>
+    public string KeepMine { get; set; } = "Save mine";
+
+    /// <summary>What becomes of the other person's changes then.</summary>
+    public string KeepMineHelp { get; set; } = "Yours is saved at once and replaces what they saved.";
+
+    /// <summary>Closes that dialog without a decision.</summary>
+    public string BackToForm { get; set; } = "Back to the form";
+
+    /// <summary>In the form, while the user has not decided yet.</summary>
+    public string NotSaved { get; set; } = "Not saved: someone else has changed this record. Save again to choose whose version stays.";
 
     /// <summary>Under a number field, when what was typed is not a number.</summary>
     public string NotANumber { get; set; } = "Enter a number.";
@@ -83,4 +98,31 @@ public sealed class LynxTexts
 
     /// <summary>Under a search field when the form is sent with a text that names no option.</summary>
     public string NotOnTheList { get; set; } = "Choose one from the list.";
+
+    /// <summary>Under a date field, when the day is too early, too late or a day off.</summary>
+    public string DayIsOff { get; set; } = "This day cannot be chosen.";
+
+    /// <summary>One letter each for day, month and year, shown in an empty date field: <c>дмг</c>.</summary>
+    public string DayMonthYear { get; set; } = "dmy";
+
+    /// <summary>What a screen reader says on the button of a date field.</summary>
+    public string OpenCalendar { get; set; } = "Open the calendar";
+
+    /// <summary>The calendar's button for today.</summary>
+    public string Today { get; set; } = "Today";
+
+    /// <summary>What a screen reader says on the calendar's arrow back.</summary>
+    public string PreviousMonth { get; set; } = "Previous month";
+
+    /// <summary>What a screen reader says on the calendar's arrow forward.</summary>
+    public string NextMonth { get; set; } = "Next month";
+
+    /// <summary>The same, when the calendar shows a year.</summary>
+    public string PreviousYear { get; set; } = "Previous year";
+
+    /// <summary>The same, when the calendar shows a year.</summary>
+    public string NextYear { get; set; } = "Next year";
+
+    /// <summary>What a screen reader says on the funnel in a header, before what it filters.</summary>
+    public string Filter { get; set; } = "Filter";
 }

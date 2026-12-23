@@ -19,11 +19,18 @@ function start(blazor) {
     document.addEventListener('change', e => {
         if (e.target.hasAttribute?.('data-lynx-date')) hold(e.target, 'lynxdate', 400);
     });
+    document.addEventListener('input', e => { if (e.target.hasAttribute?.('data-lynx-mask')) mask(e); });
+    document.addEventListener('keydown', e => { if (e.target.matches?.('[data-lynx-calendar] [data-day]')) walk(e); });
+    new MutationObserver(leave).observe(document.body, { childList: true, subtree: true });
     // A place to drop files lights up while a file is held over it. The drop itself is the browser's: it lands on the input.
     for (const event of ['dragenter', 'dragleave', 'drop'])
         document.addEventListener(event, e => e.target.closest?.('[data-lynx-drop]')?.toggleAttribute('data-over', event === 'dragenter'));
     // Firefox drags only what carries something.
     document.addEventListener('dragstart', e => { if (e.target.matches?.('[data-lynx-card]')) e.dataTransfer.setData('text/plain', ''); });
+    // Safari does not focus a button that is clicked, and a closed dialog would not know where to give the focus back.
+    document.addEventListener('click', e => {
+        if (document.activeElement === document.body) e.target.closest?.('button')?.focus({ preventScroll: true });
+    }, true);
     // Enter on a row is a click on it.
     document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr[data-lynx-row]')) e.target.click(); });
     // Arrows move along the tabs and open them, Tab goes into the open one.
@@ -36,7 +43,7 @@ function start(blazor) {
         next.click();
     });
     // Leaving the field or pressing Enter ends the wait, so a click on Save never overtakes the value.
-    const finish = e => { release(e.target); reportHalf(e.target); };
+    const finish = e => { release(e.target); reportHalf(e.target); reportMasked(e.target); };
     document.addEventListener('focusout', finish, true);
     document.addEventListener('keydown', e => { if (e.key === 'Enter') finish(e); }, true);
 }
@@ -66,4 +73,85 @@ function release(input, leaving = true) {
     clearTimeout(held.timer);
     waiting.delete(input);
     input.dispatchEvent(new Event(held.event, { bubbles: true }));
+}
+
+// Puts the separators of a date while it is typed: 23 becomes 23., 4 becomes 04. (there is no 40th), "2." becomes 02.
+// Only at the end of the text: a correction in the middle, a deletion or a paste is left as it is, the server reads it anyway.
+function mask(e) {
+    const input = e.target, pattern = input.dataset.lynxMask;
+    if (!e.inputType?.startsWith('insertText') || input.selectionStart !== input.value.length) return;
+    const separator = pattern.match(/[^dMy]/)[0], parts = pattern.split(separator);
+    const most = { d: 3, M: 1 };
+    const done = [];
+    let now = '';
+    for (const c of input.value) {
+        const part = parts[done.length];
+        if (!part) break;
+        const digit = c >= '0' && c <= '9';
+        if (!digit && !now) continue;
+        if (digit) now += c;
+        const last = done.length === parts.length - 1;
+        if (now.length === part.length || !last && (!digit || now > (most[part[0]] ?? 9999))) {
+            done.push(now.padStart(part.length, '0'));
+            now = '';
+        }
+    }
+    const whole = done.length === parts.length;
+    input.value = done.join(separator) + (whole || !done.length ? '' : separator) + now;
+    // A whole date is reported at once, so that its error or the calendar does not wait for leaving the field.
+    if (whole) masked.delete(input); else masked.add(input);
+    if (whole) input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+const masked = new WeakSet();
+
+// Safari reports no change for a text that a script was the last to touch.
+function reportMasked(input) {
+    if (masked.delete(input)) input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+let turning = false;
+
+// The arrows in a calendar. The day may be in another month: turn the page, and wait until Blazor has drawn it.
+function walk(e) {
+    const days = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    const months = { PageUp: -1, PageDown: 1 }[e.key];
+    if (!days && !months) return;
+    e.preventDefault();
+    if (turning) return;
+    const calendar = e.target.closest('[data-lynx-calendar]');
+    const day = new Date(e.target.dataset.day + 'T00:00Z');
+    if (days) day.setUTCDate(day.getUTCDate() + days);
+    else {
+        const date = day.getUTCDate();
+        day.setUTCDate(1);
+        day.setUTCMonth(day.getUTCMonth() + months);
+        day.setUTCDate(Math.min(date, new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).getUTCDate()));
+    }
+    const wanted = () => calendar.querySelector(`[data-day="${day.toISOString().slice(0, 10)}"]:not([data-other])`);
+    if (wanted()) { wanted().focus(); return; }
+    calendar.querySelector(`[data-step="${Math.sign(days ?? months)}"]`).click();
+    turning = true;
+    const until = Date.now() + 3000;
+    (function wait() {
+        if (!wanted() && calendar.isConnected && Date.now() < until) { requestAnimationFrame(wait); return; }
+        wanted()?.focus();
+        turning = false;
+    })();
+}
+
+// Blazor takes a closed dialog, popup or message off the page at once. It is put back to fade away, deaf to clicks and keys.
+function leave(changes) {
+    for (const { target, removedNodes, nextSibling } of changes)
+        for (const node of removedNodes) {
+            // Still there: Blazor has only moved it.
+            if (node.isConnected || !node.matches?.('.lynx-dialog-layer, .lynx-popup, .lynx-toast') || node.classList.contains('lynx-leaving') || !target.isConnected) continue;
+            const speed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lynx-speed')) * 1000;
+            if (!speed) continue;
+            node.classList.add('lynx-leaving');
+            node.inert = true;
+            node.removeAttribute('id');
+            target.insertBefore(node, nextSibling?.parentNode === target ? nextSibling : null);
+            setTimeout(() => node.remove(), speed);
+        }
 }

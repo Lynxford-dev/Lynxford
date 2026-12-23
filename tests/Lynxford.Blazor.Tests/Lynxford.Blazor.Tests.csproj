@@ -11,4 +11,7 @@
     <ProjectReference Include="..\..\src\Lynxford.Blazor\Lynxford.Blazor.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../src/Lynxford.Blazor/wwwroot/lynx.css" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -19,6 +19,8 @@ Chrome 109, and it has no Popover API.
 - **The keyboard is the browser's work** (`lynx-overlays.js`): the place of a popup, the arrows, Tab kept inside, the focus
   given back. Only "close" and "picked" travel to the server.
 - **A click beside a dialog does not close it once something was typed.** Escape and ✕ do.
+- **What closes fades away in the browser alone.** Blazor takes the block off the page at once; the script puts it back for
+  the 0.18 s of the animation, deaf to clicks. The server knows nothing of it, and `--lynx-speed: 0s` switches it off.
 - **A dialog that throws is closed** by its own error boundary; the page and the connection live on.
 
 ## Rejected
@@ -30,6 +32,8 @@ Chrome 109, and it has no Popover API.
   the page scrolls but the page.
 - **`IsOpen` flags in the markup** instead of a service. The page then keeps a flag, the chosen record and a callback for
   every dialog. *Wins when* the dialog must be a part of the page's own state.
+- **Closing in two steps in C#** ("closing", a pause, "closed"). Every dialog, popup and toast gets one more state and a timer
+  on the server. *Wins when* the app itself has to act at the end of the animation.
 
 ## Consequences
 

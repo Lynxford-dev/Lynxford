@@ -1,7 +1,8 @@
 // The browser's half of dialogs and popups. Each function returns an object whose close() undoes everything it did.
 const focusable = 'a[href], button:not(:disabled), input:not(:disabled):not([type=hidden]), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]';
 const seen = e => e.getClientRects().length > 0;
-const inside = box => [...box.querySelectorAll(focusable)].filter(seen);
+// tabindex -1: a day of the calendar, reached with the arrows and not with Tab.
+const inside = box => [...box.querySelectorAll(focusable)].filter(e => seen(e) && e.tabIndex >= 0);
 
 const dialogs = [];
 
@@ -86,17 +87,19 @@ export function openPopup(owner, popup, anchorId, kind) {
     const onPress = e => { if (!popup.contains(e.target) && !anchor.contains(e.target)) close(); };
 
     const place = () => {
+        if (!popup.isConnected) return;
         const gap = 4, edge = 8;
         const at = anchor.getBoundingClientRect();
         const below = innerHeight - at.bottom - gap - edge, above = at.top - gap - edge;
         const up = below < Math.min(popup.scrollHeight, 200) && above > below;
-        popup.style.maxHeight = `min(22rem, ${up ? above : below}px)`;
+        popup.style.maxHeight = `min(26rem, ${up ? above : below}px)`;
         if (kind !== 'Panel') popup.style.minWidth = `${at.width}px`;
         const width = popup.offsetWidth, height = popup.offsetHeight;
         const left = at.left + width > innerWidth - edge ? at.right - width : at.left;
         popup.style.left = `${Math.max(edge, left)}px`;
         popup.style.top = `${up ? at.top - gap - height : at.bottom + gap}px`;
         popup.style.visibility = 'visible';
+        if (!popup.dataset.open) popup.dataset.open = up ? 'up' : 'down';
     };
 
     // What was found changes the popup's size; the page may scroll under it.
@@ -107,7 +110,7 @@ export function openPopup(owner, popup, anchorId, kind) {
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('pointerdown', onPress, true);
     place();
-    if (kind !== 'List') (inside(popup)[0] ?? popup).focus({ preventScroll: true });
+    if (kind !== 'List') (popup.querySelector('[autofocus]') ?? inside(popup)[0] ?? popup).focus({ preventScroll: true });
 
     return {
         close() {
@@ -117,7 +120,8 @@ export function openPopup(owner, popup, anchorId, kind) {
             document.removeEventListener('keydown', onKey, true);
             document.removeEventListener('pointerdown', onPress, true);
             anchor.removeAttribute('aria-activedescendant');
-            if (loses(popup)) anchor.focus({ preventScroll: true });
+            // The anchor of a date is the box around its input: the focus goes to the button, or a phone would show its keyboard.
+            if (loses(popup)) (anchor.matches(focusable) ? anchor : inside(anchor).at(-1))?.focus({ preventScroll: true });
         },
     };
 }
