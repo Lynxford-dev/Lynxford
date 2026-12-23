@@ -36,6 +36,20 @@ public sealed class LynxThemeTests : BunitContext
     }
 
     [Fact]
+    public void Every_rule_of_the_stylesheet_is_one_class_strong()
+    {
+        var css = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "lynx.css"));
+        css = Regex.Replace(css, @"/\*.*?\*/", "", RegexOptions.Singleline);
+        // Neither :where() with all that is in it nor the name of a pseudo-element makes a rule stronger here.
+        css = Regex.Replace(css, @":where\((?>[^()]+|\((?<open>)|\)(?<-open>))*(?(open)(?!))\)|::[\w-]+(\([^)]*\))?", "");
+        var selectors = Regex.Matches(css, @"(?<=^|[{};])[^{};]+(?=\{)").SelectMany(m => m.Value.Split(',')).Select(s => s.Trim())
+            .Where(s => s.StartsWith('.')).ToList();
+
+        Assert.True(selectors.Count > 100);
+        Assert.DoesNotContain(selectors, s => Regex.Count(s, @"[.:\[]") > 1 || Regex.IsMatch(s, @"[ >+~][a-z]"));
+    }
+
+    [Fact]
     public void A_users_theme_can_be_kept_as_json()
     {
         var theme = LynxTheme.Dark with { Accent = "#7a3ea8", Radius = 14 };
