@@ -30,12 +30,9 @@ builder.Services.AddDbContextFactory<WorkshopDbContext>((sp, o) =>
 builder.Services.AddHangfire(o => o.UseInMemoryStorage());
 builder.Services.AddHangfireServer(o => o.SchedulePollingInterval = TimeSpan.FromSeconds(1));
 
+builder.Services.InstallServices(builder.Configuration, typeof(Program).Assembly);   // finds MailSettings
 builder.Services.AddLynxfordEmail<WorkshopDbContext>(o =>
 {
-    o.From = new("hello@velo.example", "Velo Workshop");
-    o.RedirectAllTo = builder.Configuration["Mail:RedirectAllTo"];
-    // Without a mail server nothing leaves this process. With one, the demo asks for the address above.
-    o.AllowRealAddresses = string.IsNullOrEmpty(builder.Configuration["Mail:Host"]);
     o.Theme = new() { Accent = "#c8421b", Text = "#221c17", Muted = "#73685d", Paper = "#f4efe6", Line = "#e2d9ca", Radius = 6, Font = "Georgia,'Times New Roman',serif" };
     // Seconds, so that the retries can be watched. An app leaves the defaults: minutes and hours.
     o.RetryDelays = [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30)];
@@ -44,10 +41,10 @@ builder.Services.AddLynxfordEmailBlazor();
 
 // With a mail server in the settings the letters really go there; without one they stay in this process.
 builder.Services.AddSingleton<MailServiceSwitch>();
-if (builder.Configuration["Mail:Host"] is { Length: > 0 })
-    builder.Services.AddTransient<IEmailTransport, SmtpTransport>();
-else
-    builder.Services.AddTransient<IEmailTransport, NowhereTransport>();
+builder.Services.AddTransient<SmtpTransport>();
+builder.Services.AddTransient<NowhereTransport>();
+builder.Services.AddTransient<IEmailTransport>(sp => string.IsNullOrEmpty(sp.GetRequiredService<ISmtpSettings>().Host)
+    ? sp.GetRequiredService<NowhereTransport>() : sp.GetRequiredService<SmtpTransport>());
 
 var app = builder.Build();
 

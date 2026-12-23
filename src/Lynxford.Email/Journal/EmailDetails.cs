@@ -12,7 +12,7 @@ public sealed record EmailDetails
     /// <summary>Every attempt, the first one first.</summary>
     public required IReadOnlyList<EmailTry> Tries { get; init; }
 
-    /// <summary>Where it really went (<see cref="LynxfordEmailOptions.RedirectAllTo"/>).</summary>
+    /// <summary>Where it really went (<see cref="IEmailSettings.RedirectAllTo"/>).</summary>
     public required string? RedirectedTo { get; init; }
 
     /// <summary>After this it makes no sense, UTC.</summary>

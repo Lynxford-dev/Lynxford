@@ -11,12 +11,12 @@ public static class LynxfordEmailExtensions
 {
     /// <summary>
     /// Registers <see cref="ILetterSender"/>, <see cref="ILetterCatalog"/> and <see cref="IEmailJournal"/>. The app also needs
-    /// Hangfire (<c>AddHangfire</c>, <c>AddHangfireServer</c>), its own <see cref="IEmailTransport"/>, <c>ApplyLynxfordEmail</c> in the
+    /// Hangfire (<c>AddHangfire</c>, <c>AddHangfireServer</c>), its own <see cref="IEmailTransport"/> and <see cref="IEmailSettings"/>, <c>ApplyLynxfordEmail</c> in the
     /// model and <c>UseLynxford</c> or <c>UseDomainEvents</c> on the context; what is missing stops the app at startup.
     /// </summary>
     /// <typeparam name="TContext">The context that holds the letters, registered with <c>AddDbContextFactory</c>.</typeparam>
     /// <param name="services">The services.</param>
-    /// <param name="configure">Who the letters are from, and the rest.</param>
+    /// <param name="configure">How they look, how long they are kept and retried.</param>
     /// <param name="assemblies">Where the letters and their views are.</param>
     public static IServiceCollection AddLynxfordEmail<TContext>(
         this IServiceCollection services, Action<LynxfordEmailOptions> configure, params Assembly[] assemblies) where TContext : DbContext
@@ -24,12 +24,11 @@ public static class LynxfordEmailExtensions
         ArgumentNullException.ThrowIfNull(configure);
         var options = new LynxfordEmailOptions();
         configure(options);
-        if (options.From is null)
-            throw new InvalidOperationException($"Say who the letters are from: {nameof(LynxfordEmailOptions)}.{nameof(options.From)}.");
 
         services.AddDataProtection();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(options);
+        services.AddSingleton<EmailAddresses>();
         services.AddSingleton(new LetterRegistry(assemblies));
         services.AddSingleton<EmailSeal>();
         services.AddScoped<EmailDatabase, EmailDatabase<TContext>>();

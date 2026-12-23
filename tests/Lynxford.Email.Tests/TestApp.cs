@@ -23,7 +23,7 @@ internal sealed class TestApp : IAsyncDisposable
 
     public FakeJobs Jobs { get; }
 
-    public static async Task<TestApp> CreateAsync(Action<LynxfordEmailOptions>? configure = null)
+    public static async Task<TestApp> CreateAsync(Action<LynxfordEmailOptions>? configure = null, TestSettings? settings = null)
     {
         var connectionString = await SqlServer.NewDatabaseAsync();
         var (time, mail, jobs) = (new FixedTime(), new FakeTransport(), new FakeJobs());
@@ -31,14 +31,11 @@ internal sealed class TestApp : IAsyncDisposable
             .AddLogging()
             .AddSingleton<TimeProvider>(time)
             .AddSingleton<IEmailTransport>(mail)
+            .AddSingleton<IEmailSettings>(settings ?? new())
             .AddSingleton<IBackgroundJobClient>(jobs)
             .AddDbContextFactory<ShopDbContext>((sp, o) =>
                 o.UseSqlServer(connectionString).UseExceptionProcessor().UseDomainEvents(sp), ServiceLifetime.Scoped)
-            .AddLynxfordEmail<ShopDbContext>(o =>
-            {
-                o.From = new("shop@example.com", "The Shop");
-                configure?.Invoke(o);
-            }, typeof(TestApp).Assembly);
+            .AddLynxfordEmail<ShopDbContext>(o => configure?.Invoke(o), typeof(TestApp).Assembly);
         var created = new TestApp(services.BuildServiceProvider(validateScopes: true), time, mail, jobs);
         await created.DoAsync<IDbContextFactory<ShopDbContext>>(async f =>
         {

@@ -1,4 +1,3 @@
-using System.Net.Mail;
 using Hangfire;
 using Lynxford.Data;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -9,18 +8,20 @@ namespace Lynxford.Email;
 
 // Checks at startup what would otherwise lose letters without a word, and sets up the recurring jobs.
 internal sealed class EmailStartup(
-    IServiceScopeFactory scopes, IRecurringJobManager jobs, LynxfordEmailOptions options, IHostEnvironment environment) : IHostedService
+    IServiceScopeFactory scopes, IRecurringJobManager jobs, IHostEnvironment environment) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (options.RedirectAllTo is null && !options.AllowRealAddresses && !environment.IsProduction())
-            throw new InvalidOperationException(
-                $"This is {environment.EnvironmentName}, and its letters would go to real people: set {nameof(options.RedirectAllTo)} to your own " +
-                $"address, or {nameof(options.AllowRealAddresses)} if that is what you want.");
-        if (options.RedirectAllTo is { } address && !MailAddress.TryCreate(address, out _))
-            throw new InvalidOperationException($"{nameof(options.RedirectAllTo)} is not an email address: \"{address}\".");
-
         await using var scope = scopes.CreateAsyncScope();
+        // Asked for here, not in the constructor: the app's own check of its settings comes first and names them all.
+        var settings = scope.ServiceProvider.GetService<IEmailSettings>()
+            ?? throw new InvalidOperationException($"Nobody says who the letters are from: the app's settings class must implement {nameof(IEmailSettings)}.");
+        var addresses = scope.ServiceProvider.GetRequiredService<EmailAddresses>();
+        if (addresses.RedirectAllTo is null && !settings.AllowRealAddresses && !environment.IsProduction())
+            throw new InvalidOperationException(
+                $"This is {environment.EnvironmentName}, and its letters would go to real people: set {nameof(settings.RedirectAllTo)} to your own " +
+                $"address, or {nameof(settings.AllowRealAddresses)} if that is what you want.");
+
         if (scope.ServiceProvider.GetService<IEmailTransport>() is null)
             throw new InvalidOperationException($"Nothing sends the letters: register an {nameof(IEmailTransport)}.");
 

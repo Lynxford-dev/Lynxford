@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Lynxford.Email;
 
 internal sealed class EmailJournal(
-    EmailDatabase database, LetterRegistry registry, EmailSeal seal, LynxfordEmailOptions options, TimeProvider time)
+    EmailDatabase database, LetterRegistry registry, EmailSeal seal, EmailAddresses addresses, TimeProvider time)
     : IEmailJournal
 {
     private static readonly Failure NoLetter = Failure.NotFound("There is no such letter in the journal.");
@@ -65,7 +65,7 @@ internal sealed class EmailJournal(
 
         var again = new EmailRecord
         {
-            To = email.To, RedirectedTo = options.RedirectAllTo, Letter = email.Letter, Subject = email.Subject, Body = email.Body,
+            To = email.To, RedirectedTo = addresses.RedirectAllTo, Letter = email.Letter, Subject = email.Subject, Body = email.Body,
             QueuedAt = now, NextAttemptAt = now, ExpiresAt = email.ExpiresAt, RepeatOf = email.Id,
         };
         again.DomainEvents.Add(new EmailQueued(again));

@@ -36,31 +36,34 @@ public class StartupTests
     [InlineData("Staging", " ")]
     public async Task Outside_of_production_the_app_does_not_start_when_letters_would_reach_real_people(string environment, string? redirect) =>
         Assert.Contains("RedirectAllTo", await RefusalAsync<ShopDbContext>(
-            (sp, o) => o.UseDomainEvents(sp), withTransport: true, environment, o => o.RedirectAllTo = redirect), StringComparison.Ordinal);
+            (sp, o) => o.UseDomainEvents(sp), withTransport: true, environment, new() { RedirectAllTo = redirect }), StringComparison.Ordinal);
 
     [Fact]
     public async Task Outside_of_production_it_starts_with_an_address_for_all_letters_or_with_permission()
     {
-        await StartAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true, "Development", o => o.RedirectAllTo = "me@example.com");
-        await StartAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true, "Development", o => o.AllowRealAddresses = true);
+        await StartAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true, "Development", new() { RedirectAllTo = "me@example.com" });
+        await StartAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true, "Development", new() { AllowRealAddresses = true });
     }
 
     [Fact]
     public async Task A_misspelt_address_for_all_letters_stops_the_app() =>
         Assert.Contains("not an email address", await RefusalAsync<ShopDbContext>(
-            (sp, o) => o.UseDomainEvents(sp), withTransport: true, "Development", o => o.RedirectAllTo = "me"), StringComparison.Ordinal);
+            (sp, o) => o.UseDomainEvents(sp), withTransport: true, "Development", new() { RedirectAllTo = "me" }), StringComparison.Ordinal);
 
-    [Fact]
-    public void Without_a_sender_the_letters_are_not_registered() =>
-        Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddLynxfordEmail<ShopDbContext>(_ => { }));
+    [Theory]
+    [InlineData("")]
+    [InlineData("The Shop")]
+    public async Task Without_a_sender_the_app_does_not_start(string from) =>
+        Assert.Contains("From", await RefusalAsync<ShopDbContext>(
+            (sp, o) => o.UseDomainEvents(sp), withTransport: true, settings: new() { From = from }), StringComparison.Ordinal);
 
     private static async Task<string> RefusalAsync<TContext>(
-        Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport, string environment = "Production", Action<LynxfordEmailOptions>? configure = null)
+        Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport, string environment = "Production", TestSettings? settings = null)
         where TContext : DbContext =>
-        (await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync<TContext>(context, withTransport, environment, configure))).Message;
+        (await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync<TContext>(context, withTransport, environment, settings))).Message;
 
     private static async Task<RecurringJobs> StartAsync<TContext>(
-        Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport, string environment = "Production", Action<LynxfordEmailOptions>? configure = null)
+        Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport, string environment = "Production", TestSettings? settings = null)
         where TContext : DbContext
     {
         var jobs = new RecurringJobs();
@@ -70,11 +73,8 @@ public class StartupTests
             .AddSingleton<IBackgroundJobClient, FakeJobs>()
             .AddSingleton<IRecurringJobManager>(jobs)
             .AddDbContextFactory<TContext>((sp, o) => context(sp, o.UseSqlServer("Server=nowhere")), ServiceLifetime.Scoped)
-            .AddLynxfordEmail<TContext>(o =>
-            {
-                o.From = new("shop@example.com");
-                configure?.Invoke(o);
-            }, typeof(Receipt).Assembly);
+            .AddSingleton<IEmailSettings>(settings ?? new())
+            .AddLynxfordEmail<TContext>(_ => { }, typeof(Receipt).Assembly);
         if (withTransport) services.AddSingleton<IEmailTransport, FakeTransport>();
         await using var app = services.BuildServiceProvider(validateScopes: true);
         await app.GetServices<IHostedService>().OfType<EmailStartup>().Single().StartAsync(CancellationToken.None);

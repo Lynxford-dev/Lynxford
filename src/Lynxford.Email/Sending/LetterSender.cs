@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Lynxford.Email;
 
 internal sealed class LetterSender(
-    EmailDatabase database, LetterRenderer renderer, PictureStore pictures, EmailSeal seal, LynxfordEmailOptions options, TimeProvider time)
+    EmailDatabase database, LetterRenderer renderer, PictureStore pictures, EmailSeal seal, EmailAddresses addresses, TimeProvider time)
     : ILetterSender
 {
     public Task<Result<Guid>> SendAsync(string address, ILetter letter, CancellationToken ct = default) =>
@@ -48,7 +48,7 @@ internal sealed class LetterSender(
         var email = new EmailRecord
         {
             To = address,
-            RedirectedTo = options.RedirectAllTo,
+            RedirectedTo = addresses.RedirectAllTo,
             Letter = name,
             Subject = seal.Close(drawn.Subject),
             Body = seal.Close(new EmailBody(drawn.MailHtml, drawn.Text)),

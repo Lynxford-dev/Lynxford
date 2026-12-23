@@ -75,7 +75,7 @@ public class SendingTests
     [Fact]
     public async Task Outside_of_production_every_letter_goes_to_one_address()
     {
-        await using var app = await TestApp.CreateAsync(o => o.RedirectAllTo = "dev@example.com");
+        await using var app = await TestApp.CreateAsync(settings: new() { RedirectAllTo = "dev@example.com" });
         await app.SendAsync("customer@example.com", Receipt.Samples[1]);
         await app.RunJobsAsync();
 

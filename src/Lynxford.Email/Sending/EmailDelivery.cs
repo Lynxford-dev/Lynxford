@@ -9,7 +9,7 @@ namespace Lynxford.Email;
 // tried again by our own schedule; Hangfire's retries are for what is not expected, such as the database being away.
 internal sealed partial class EmailDelivery(
     EmailDatabase database, IEmailTransport transport, EmailSeal seal, IBackgroundJobClient jobs,
-    LynxfordEmailOptions options, TimeProvider time, ILogger<EmailDelivery> logger)
+    LynxfordEmailOptions options, EmailAddresses addresses, TimeProvider time, ILogger<EmailDelivery> logger)
 {
     // Longer than an attempt can last, so a letter is free again only when its worker is surely dead.
     private static readonly TimeSpan Lease = TimeSpan.FromMinutes(10);
@@ -92,8 +92,8 @@ internal sealed partial class EmailDelivery(
         return new()
         {
             Id = email.Id,
-            From = options.From!,
-            ReplyTo = options.ReplyTo,
+            From = addresses.From,
+            ReplyTo = addresses.ReplyTo,
             To = email.RedirectedTo ?? email.To,
             Subject = email.RedirectedTo is null ? subject : $"[{email.To}] {subject}",
             Html = body.Html,

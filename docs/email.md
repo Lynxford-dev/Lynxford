@@ -12,23 +12,38 @@ builder.Services.AddHangfire(o => o.UseSqlServerStorage(…));
 builder.Services.AddHangfireServer();
 builder.Services.AddDataProtection().PersistKeysToFileSystem(new("/keys"));   // or a database, a vault; keep them
 
-builder.Services.AddLynxfordEmail<AppDbContext>(o =>
-{
-    o.From = new("no-reply@example.com", "The Shop");
-    o.RedirectAllTo = builder.Configuration["Mail:RedirectAllTo"];            // everywhere except production
-}, typeof(Program).Assembly);                                                // where the letters are
+builder.Services.InstallServices(builder.Configuration, typeof(Program).Assembly);   // finds MailSettings, below
+builder.Services.AddLynxfordEmail<AppDbContext>(o => o.Theme = new() { … }, typeof(Program).Assembly);   // where the letters are
 builder.Services.AddTransient<IEmailTransport, SmtpTransport>();             // your class, below
 ```
 
-In the context: `modelBuilder.ApplyLynxfordEmail();`, then a migration. It adds three tables in the schema `email`. If something is
-missing (a transport, the tables, domain events, a letter's view) the app says so at its start.
+The addresses come from the configuration, through a class of yours that implements `IEmailSettings`
+([0054](decisions/0054-settings-are-found-and-checked-at-startup.md)); what your transport needs may live in the same class:
 
-| Option | Default |
+```csharp
+internal sealed class MailSettings : ISettings, IEmailSettings, ISmtpSettings
+{
+    public static string Section => "Mail";
+    public required string From { get; init; }          // "The Shop <no-reply@example.com>"
+    public string? RedirectAllTo { get; init; }         // everywhere except production
+    public required string Host { get; init; }          // ISmtpSettings: your own interface
+}
+```
+
+In the context: `modelBuilder.ApplyLynxfordEmail();`, then a migration. It adds three tables in the schema `email`. If something is
+missing (a transport, the sender's address, the tables, domain events, a letter's view) the app says so at its start.
+
+| `IEmailSettings` | Default |
+|---|---|
+| `From` | required |
+| `ReplyTo` | the sender |
+| `RedirectAllTo` | none: letters go to their real addresses. Outside of production the app does not start without it |
+| `AllowRealAddresses` | `false`; `true` lets an app outside of production write to real people |
+
+| Option of `AddLynxfordEmail` | Default |
 |---|---|
 | `KeepFor` | 90 days |
 | `RetryDelays` | 1 min, 5 min, 15 min, 1 h, 3 h, 8 h |
-| `RedirectAllTo` | none: letters go to their real addresses. Outside of production the app does not start without it |
-| `AllowRealAddresses` | `false`; `true` lets an app outside of production write to real people |
 | `Theme` | colours, font and corner radius of the letters |
 
 Where test letters go, in `appsettings.Development.json` or the user secrets: `{ "Mail": { "RedirectAllTo": "me@example.com" } }`. The real
