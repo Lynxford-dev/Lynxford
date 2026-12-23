@@ -18,6 +18,9 @@ public sealed partial class LynxDialog : ComponentBase
     /// <summary>A line under the title: whose record it is.</summary>
     [Parameter] public string? Subtitle { get; set; }
 
+    /// <summary>What stands before the title: an icon, the photo of the person it is about.</summary>
+    [Parameter] public RenderFragment? Start { get; set; }
+
     /// <summary>A CSS width: <c>48rem</c>. The dialog is never wider than the window.</summary>
     [Parameter] public string? Width { get; set; }
 

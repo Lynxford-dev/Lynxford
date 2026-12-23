@@ -525,6 +525,23 @@
     border-radius: var(--lynx-radius);
 }
 
+/* ---- Avatar ---- */
+
+.lynx-avatar { display: inline-grid; flex: none; place-items: center; box-sizing: border-box; width: var(--lynx-avatar); height: var(--lynx-avatar); overflow: hidden; color: hsl(var(--lynx-hue) 50% 28%); background: hsl(var(--lynx-hue) 70% 90%); border-radius: 50%; font-size: calc(var(--lynx-avatar) * .4); font-weight: 700; line-height: 1; vertical-align: middle; object-fit: cover; user-select: none; }
+.lynx-chip > :where(.lynx-avatar) { margin-left: -.375rem; }
+
+/* ---- Timeline ---- */
+
+.lynx-timeline { margin: 0; padding: 0; list-style: none; color: var(--lynx-text); line-height: 1.5rem; }
+.lynx-timeline__item { position: relative; padding: 0 0 1.25rem 1.75rem; overflow-wrap: anywhere; }
+.lynx-timeline__item:where(:last-child) { padding-bottom: 0; }
+.lynx-timeline__item::before { content: ""; position: absolute; top: .34375rem; left: 0; box-sizing: border-box; width: .8125rem; height: .8125rem; background: var(--lynx-tone, var(--lynx-border)); border: 2px solid var(--lynx-tone, var(--lynx-border)); border-radius: 50%; }
+.lynx-timeline__item:where([data-ahead])::before { background: none; }
+.lynx-timeline__item::after { content: ""; position: absolute; top: 1.40625rem; bottom: -.09375rem; left: .34375rem; width: 2px; background: var(--lynx-line); }
+.lynx-timeline__item:where(:last-child)::after { content: none; }
+.lynx-timeline__item > :where(strong) { display: block; font-weight: 600; }
+.lynx-timeline__time { display: block; color: var(--lynx-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+
 /* ---- Over the page: dialogs, popups, toasts ---- */
 
 /* The page under a dialog does not scroll. */
@@ -555,6 +572,7 @@
     animation: lynx-rise calc(var(--lynx-speed) * 1.3) cubic-bezier(.2, .9, .3, 1.1);
 }
 .lynx-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem .75rem; }
+.lynx-dialog__names { flex: 1; align-self: center; min-width: 0; }
 .lynx-dialog__title { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.75rem; }
 .lynx-dialog__subtitle { margin: .125rem 0 0; font-size: .9375rem; line-height: 1.375rem; color: var(--lynx-muted); }
 .lynx-dialog__body { display: flex; flex-direction: column; gap: .5rem; min-height: 0; padding: .25rem 1.5rem 1rem; overflow: auto; }

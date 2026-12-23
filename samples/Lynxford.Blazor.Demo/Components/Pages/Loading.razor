@@ -27,6 +27,23 @@
     <LynxLoaderGallery />
 </Sample>
 
+<Sample Title="Timeline" Text="What happened to an order, and what is still ahead.">
+    <LynxTimeline>
+        <LynxTimelineItem Title="Taken in" Time="21.12.2026 10:15" />
+        <LynxTimelineItem Title="Waits for parts" Time="21.12.2026 16:40" Tone="LynxTone.Warning">
+            The chain is out of stock, the supplier sends it in two days.
+        </LynxTimelineItem>
+        <LynxTimelineItem Title="Repaired" Time="23.12.2026 12:05" Tone="LynxTone.Success">
+            <div class="demo-note">
+                <LynxAvatar Name="Iris Novak" Image="@Labels.Photo(1)" Size="40" />
+                <span><b>Iris Novak</b><br />New chain, gears set.</span>
+                <LynxButton Class="lynx-dense">Undo</LynxButton>
+            </div>
+        </LynxTimelineItem>
+        <LynxTimelineItem Title="Picked up" Time="24.12.2026" Ahead />
+    </LynxTimeline>
+</Sample>
+
 <Sample Title="Tabs, a list and its pages" Text="A closed tab loads nothing. A deleted order disappears; deleting order 13 breaks, and the page says so.">
     <LynxTabs @bind-Active="tab">
         @foreach (var status in Labels.Statuses)

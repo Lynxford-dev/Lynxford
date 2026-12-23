@@ -2,6 +2,12 @@
 
 <LynxForm Operation="() => command with { Version = Order?.Version ?? 0 }" OnSaved="r => Dialog.Done(((Result<int>)r).Value)">
     <LynxDialog Title="@(Order is null ? "New order" : $"Order {Order.Id}")" Subtitle="@Order?.Customer">
+        <Start>
+            @if (command.MechanicId is { } id)
+            {
+                <LynxAvatar Name="@Labels.Mechanic(id)" Image="@Labels.Photo(id)" Size="44" Title="@Labels.Mechanic(id)" />
+            }
+        </Start>
         <ChildContent>
             <LynxPick @bind-Value="command.Customer" Label="Customer" Required Search="FindCustomersAsync" Other="name => name" Hint="A known one, or type a new name" />
             <LynxTextField @bind-Value="command.Bike" Label="Bike" Required />
@@ -11,7 +17,9 @@
                 <LynxDateField @bind-Value="command.DueTime" Label="At" />
                 <LynxNumberField @bind-Value="command.Price" Label="Price" Format="N2" />
                 <LynxSelect @bind-Value="command.Status" Label="Status" Options="Labels.Statuses" />
-                <LynxPick @bind-Value="command.MechanicId" Label="Mechanic" Options="Labels.Mechanics" />
+                <LynxPick @bind-Value="command.MechanicId" Label="Mechanic" Options="Labels.Mechanics">
+                    <OptionContent Context="person"><LynxAvatar Name="@person.Text" Image="@Labels.Photo(person.Value)" Size="28" />@person.Text</OptionContent>
+                </LynxPick>
             </div>
             <LynxTextField @bind-Value="command.Notes" Label="Notes" Lines="3" />
         </ChildContent>

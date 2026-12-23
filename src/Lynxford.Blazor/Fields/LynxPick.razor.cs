@@ -27,6 +27,9 @@ public sealed partial class LynxPick<T> : LynxInput<T>
     /// <summary>With <see cref="Search"/>: what the field shows for the value it was opened with, before anything is searched.</summary>
     [Parameter] public string? Text { get; set; }
 
+    /// <summary>What an option of the list looks like, when a text is not enough: a person with a photo. The field shows the text.</summary>
+    [Parameter] public RenderFragment<LynxOption<T>>? OptionContent { get; set; }
+
     /// <summary>
     /// Makes a value of a text that is not on the list: <c>Other="code => code"</c>. Without it only an option can be chosen,
     /// and a text left unfinished gives way to the value.

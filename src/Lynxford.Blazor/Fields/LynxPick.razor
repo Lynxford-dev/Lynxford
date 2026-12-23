@@ -13,10 +13,17 @@
             @* mousedown keeps the focus in the input: leaving it means the user has given up. *@
             <div @key="option" class="lynx-item" role="option" id="@($"{Id}-{i}")" data-lynx-item aria-selected="@(Same(option.Value, Value) ? "true" : "false")"
                  @onmousedown:preventDefault="true" @onclick="() => PickAsync(option)">
-                <span>@option.Text</span>
-                @if (option.Hint is not null)
+                @if (OptionContent is not null)
                 {
-                    <small>@option.Hint</small>
+                    @OptionContent(option)
+                }
+                else
+                {
+                    <span>@option.Text</span>
+                    @if (option.Hint is not null)
+                    {
+                        <small>@option.Hint</small>
+                    }
                 }
             </div>
         }
