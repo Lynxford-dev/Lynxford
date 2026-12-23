@@ -14,9 +14,10 @@ public sealed record ListOrders(string? Search, IReadOnlyList<OrderStatus> Statu
         {
             await shop.WaitAsync(cancellationToken);
             if (query.Search == "break") return Failure.Business("The search is closed for today.");
+            var words = (query.Search ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var found = shop.All()
                 .Where(o => query.Statuses.Count == 0 || query.Statuses.Contains(o.Status))
-                .Where(o => $"{o.Id} {o.Customer} {o.Bike}".Contains(query.Search ?? "", StringComparison.CurrentCultureIgnoreCase))
+                .Where(o => words.All(w => $"{o.Id} {o.Customer} {o.Bike}".Contains(w, StringComparison.CurrentCultureIgnoreCase)))
                 .ToList();
             Func<RepairOrder, object?> by = query.Sort switch
             {

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 
@@ -12,31 +13,31 @@ public sealed class LynxHighlight : ComponentBase
     /// <summary>The text.</summary>
     [Parameter, EditorRequired] public string? Text { get; set; }
 
-    /// <summary>What to mark, wherever it occurs, in capitals or not.</summary>
+    /// <summary>What to mark: each word of it, wherever it occurs, in capitals or not.</summary>
     [Parameter, EditorRequired] public string? Find { get; set; }
 
     /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        var find = Find?.Trim();
-        if (string.IsNullOrEmpty(Text) || string.IsNullOrEmpty(find))
+        var words = Find?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        if (string.IsNullOrEmpty(Text) || words.Length == 0)
         {
             builder.AddContent(0, Text);
             return;
         }
+        // The longer word first, or "an" would take a part of "anna".
+        var any = string.Join('|', words.OrderByDescending(w => w.Length).Select(Regex.Escape));
         var from = 0;
-        for (var at = Next(from); at >= 0; at = Next(from))
+        foreach (var found in Regex.EnumerateMatches(Text, any, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
         {
-            builder.AddContent(1, Text[from..at]);
+            builder.AddContent(1, Text[from..found.Index]);
             builder.OpenElement(2, "mark");
             builder.AddAttribute(3, "class", "lynx-mark");
-            builder.AddContent(4, Text.Substring(at, find.Length));
+            from = found.Index + found.Length;
+            builder.AddContent(4, Text[found.Index..from]);
             builder.CloseElement();
-            from = at + find.Length;
         }
         builder.AddContent(5, Text[from..]);
-
-        int Next(int start) => Text.IndexOf(find, start, StringComparison.OrdinalIgnoreCase);
     }
 }
