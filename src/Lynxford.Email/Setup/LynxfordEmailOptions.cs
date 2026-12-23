@@ -12,10 +12,13 @@ public sealed class LynxfordEmailOptions
     public MailAddress? ReplyTo { get; set; }
 
     /// <summary>
-    /// Every letter goes to this address instead, with the real one in the subject. Set it everywhere except production, and a
-    /// test cannot write to a customer.
+    /// Every letter goes to this address instead, with the real one in the subject, so a test cannot write to a customer.
+    /// Outside of production the app does not start without it.
     /// </summary>
-    public string? RedirectAllTo { get; set; }
+    public string? RedirectAllTo { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value; }
+
+    /// <summary>Lets an app outside of production write to real addresses.</summary>
+    public bool AllowRealAddresses { get; set; }
 
     /// <summary>How long the journal keeps a letter.</summary>
     public TimeSpan KeepFor { get; set; } = TimeSpan.FromDays(90);

@@ -5,6 +5,7 @@ using Lynxford.Email.Tests.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 
 namespace Lynxford.Email.Tests.Setup;
 
@@ -30,24 +31,50 @@ public class StartupTests
     public async Task Without_domain_events_the_app_does_not_start() =>
         Assert.Contains("UseDomainEvents", await RefusalAsync<ShopDbContext>((_, _) => { }, withTransport: true), StringComparison.Ordinal);
 
+    [Theory]
+    [InlineData("Development", null)]
+    [InlineData("Staging", " ")]
+    public async Task Outside_of_production_the_app_does_not_start_when_letters_would_reach_real_people(string environment, string? redirect) =>
+        Assert.Contains("RedirectAllTo", await RefusalAsync<ShopDbContext>(
+            (sp, o) => o.UseDomainEvents(sp), withTransport: true, environment, o => o.RedirectAllTo = redirect), StringComparison.Ordinal);
+
+    [Fact]
+    public async Task Outside_of_production_it_starts_with_an_address_for_all_letters_or_with_permission()
+    {
+        await StartAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true, "Development", o => o.RedirectAllTo = "me@example.com");
+        await StartAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true, "Development", o => o.AllowRealAddresses = true);
+    }
+
+    [Fact]
+    public async Task A_misspelt_address_for_all_letters_stops_the_app() =>
+        Assert.Contains("not an email address", await RefusalAsync<ShopDbContext>(
+            (sp, o) => o.UseDomainEvents(sp), withTransport: true, "Development", o => o.RedirectAllTo = "me"), StringComparison.Ordinal);
+
     [Fact]
     public void Without_a_sender_the_letters_are_not_registered() =>
         Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddLynxfordEmail<ShopDbContext>(_ => { }));
 
-    private static async Task<string> RefusalAsync<TContext>(Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport)
+    private static async Task<string> RefusalAsync<TContext>(
+        Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport, string environment = "Production", Action<LynxfordEmailOptions>? configure = null)
         where TContext : DbContext =>
-        (await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync<TContext>(context, withTransport))).Message;
+        (await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync<TContext>(context, withTransport, environment, configure))).Message;
 
-    private static async Task<RecurringJobs> StartAsync<TContext>(Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport)
+    private static async Task<RecurringJobs> StartAsync<TContext>(
+        Action<IServiceProvider, DbContextOptionsBuilder> context, bool withTransport, string environment = "Production", Action<LynxfordEmailOptions>? configure = null)
         where TContext : DbContext
     {
         var jobs = new RecurringJobs();
         var services = new ServiceCollection()
             .AddLogging()
+            .AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = environment })
             .AddSingleton<IBackgroundJobClient, FakeJobs>()
             .AddSingleton<IRecurringJobManager>(jobs)
             .AddDbContextFactory<TContext>((sp, o) => context(sp, o.UseSqlServer("Server=nowhere")), ServiceLifetime.Scoped)
-            .AddLynxfordEmail<TContext>(o => o.From = new("shop@example.com"), typeof(Receipt).Assembly);
+            .AddLynxfordEmail<TContext>(o =>
+            {
+                o.From = new("shop@example.com");
+                configure?.Invoke(o);
+            }, typeof(Receipt).Assembly);
         if (withTransport) services.AddSingleton<IEmailTransport, FakeTransport>();
         await using var app = services.BuildServiceProvider(validateScopes: true);
         await app.GetServices<IHostedService>().OfType<EmailStartup>().Single().StartAsync(CancellationToken.None);

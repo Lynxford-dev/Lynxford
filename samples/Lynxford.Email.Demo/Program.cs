@@ -34,6 +34,8 @@ builder.Services.AddLynxfordEmail<WorkshopDbContext>(o =>
 {
     o.From = new("hello@velo.example", "Velo Workshop");
     o.RedirectAllTo = builder.Configuration["Mail:RedirectAllTo"];
+    // Without a mail server nothing leaves this process. With one, the demo asks for the address above.
+    o.AllowRealAddresses = string.IsNullOrEmpty(builder.Configuration["Mail:Host"]);
     o.Theme = new() { Accent = "#c8421b", Text = "#221c17", Muted = "#73685d", Paper = "#f4efe6", Line = "#e2d9ca", Radius = 6, Font = "Georgia,'Times New Roman',serif" };
     // Seconds, so that the retries can be watched. An app leaves the defaults: minutes and hours.
     o.RetryDelays = [TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30)];

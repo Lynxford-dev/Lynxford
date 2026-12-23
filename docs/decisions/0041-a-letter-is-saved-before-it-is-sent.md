@@ -21,6 +21,8 @@ question support hears most, "did they get the letter?", has no answer.
 - **Subject and body are encrypted** (Data Protection): they hold sign-in codes and reset links, and a copy of the database
   must not open accounts. The address stays readable for the search.
 - **Kept for 90 days** (`KeepFor`), then deleted: long enough for a complaint, not a personal-data store for ever.
+- **Outside of production the app does not start** until it is told where its letters go (`RedirectAllTo`) or that real people may get
+  them (`AllowRealAddresses`). A copy of the production database on a developer's machine is full of customers' addresses.
 
 ## Rejected
 

@@ -27,8 +27,12 @@ missing (a transport, the tables, domain events, a letter's view) the app says s
 |---|---|
 | `KeepFor` | 90 days |
 | `RetryDelays` | 1 min, 5 min, 15 min, 1 h, 3 h, 8 h |
-| `RedirectAllTo` | nobody; the real address is then put into the subject |
+| `RedirectAllTo` | none: letters go to their real addresses. Outside of production the app does not start without it |
+| `AllowRealAddresses` | `false`; `true` lets an app outside of production write to real people |
 | `Theme` | colours, font and corner radius of the letters |
+
+Where test letters go, in `appsettings.Development.json` or the user secrets: `{ "Mail": { "RedirectAllTo": "me@example.com" } }`. The real
+address is put into the subject. A letter keeps the address it was queued with.
 
 ## A letter
 
