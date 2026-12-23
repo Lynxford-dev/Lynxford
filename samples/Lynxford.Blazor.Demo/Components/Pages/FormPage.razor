@@ -8,25 +8,26 @@
 
 <div class="demo-sheet">
     <LynxForm @ref="form" Operation="() => command with { Version = order.Version }" OnSaved="SavedAsync" Reload="ReloadAsync" Reset="() => command = SaveOrder.From(order)">
-        <LynxChoice @bind-Value="tab" PageOnly Options="Tabs" aria-label="Part of the form" />
-        <LynxFormSection Visible="tab == 0" OnReveal="() => tab = 0">
-            <div class="demo-grid">
-                <LynxTextField @bind-Value="command.Customer" Label="Customer" Required Hint="“Nobody” is refused by the server" />
-                <LynxTextField @bind-Value="command.Phone" Label="Phone" type="tel" />
-                <LynxTextField @bind-Value="command.Bike" Label="Bike" Required />
-                <LynxDateField @bind-Value="command.DueDate" Label="Ready by" Required />
-            </div>
-            <LynxFlags @bind-Value="command.Jobs" Label="Jobs" Options="Labels.Jobs" Required />
-        </LynxFormSection>
-        <LynxFormSection Visible="tab == 1" OnReveal="() => tab = 1">
-            <LynxChoice @bind-Value="command.Status" Label="Status" Options="Labels.Statuses" />
-            <div class="demo-grid">
-                <LynxSelect @bind-Value="command.MechanicId" Label="Mechanic" Options="Labels.Mechanics" Empty="Not assigned" />
-                <LynxNumberField @bind-Value="command.Price" Label="Price" Format="N2" />
-            </div>
-            <LynxTextField @bind-Value="command.Notes" Label="Notes" Lines="3" />
-            <LynxCheckbox @bind-Value="command.Urgent" Label="Urgent" />
-        </LynxFormSection>
+        <LynxTabs>
+            <LynxTab Title="The bike">
+                <div class="demo-grid">
+                    <LynxTextField @bind-Value="command.Customer" Label="Customer" Required Hint="“Nobody” is refused by the server" />
+                    <LynxTextField @bind-Value="command.Phone" Label="Phone" type="tel" />
+                    <LynxTextField @bind-Value="command.Bike" Label="Bike" Required />
+                    <LynxDateField @bind-Value="command.DueDate" Label="Ready by" Required />
+                </div>
+                <LynxFlags @bind-Value="command.Jobs" Label="Jobs" Options="Labels.Jobs" Required />
+            </LynxTab>
+            <LynxTab Title="The work">
+                <LynxChoice @bind-Value="command.Status" Label="Status" Options="Labels.Statuses" />
+                <div class="demo-grid">
+                    <LynxSelect @bind-Value="command.MechanicId" Label="Mechanic" Options="Labels.Mechanics" Empty="Not assigned" />
+                    <LynxNumberField @bind-Value="command.Price" Label="Price" Format="N2" />
+                </div>
+                <LynxTextField @bind-Value="command.Notes" Label="Notes" Lines="3" />
+                <LynxCheckbox @bind-Value="command.Urgent" Label="Urgent" />
+            </LynxTab>
+        </LynxTabs>
         <LynxFormErrors />
         <div class="demo-actions">
             <LynxSubmit>Save</LynxSubmit>
@@ -37,17 +38,14 @@
 </div>
 
 @code {
-    private static readonly LynxOption<int>[] Tabs = [new(0, "The bike"), new(1, "The work")];
-
     private LynxForm form = default!;
     private RepairOrder order = default!;
     private SaveOrder command = default!;
-    private int tab;
     private string? said;
 
     protected override void OnInitialized()
     {
-        order = Shop.Find(1)! with { Customer = "", DueDate = null };
+        order = Shop.All()[0] with { Customer = "", DueDate = null };
         command = SaveOrder.From(order);
         command.Jobs = Jobs.None;
     }
@@ -63,8 +61,8 @@
 
     private void ChangeBehindTheBack()
     {
-        var now = Shop.Find(1)!;
-        Shop.Update(1, now.Version, o => o with { Customer = "Changed by Iris" });
+        var now = Shop.Find(order.Id)!;
+        Shop.Update(order.Id, now.Version, o => o with { Customer = "Changed by Iris" });
         said = "Iris has just saved another customer name. Now press Save.";
     }
 }

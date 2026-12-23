@@ -160,13 +160,14 @@ public sealed class LynxFormTests : BunitContext
     }
 
     [Fact]
-    public async Task An_exception_leaves_the_form_ready_for_another_try()
+    public async Task An_exception_is_told_in_plain_words_and_the_form_is_ready_for_another_try()
     {
         server.Answer = _ => throw new InvalidOperationException("The database is away");
         var page = Render<NoteForm>();
         await FillAsync(page);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => page.InvokeAsync(page.Instance.Form.SaveAsync));
+        Assert.Null(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+        Assert.Equal("Something went wrong. Try again.", page.Find(".lynx-form-errors p").TextContent);
         server.Answer = _ => Task.FromResult(Result.Ok());
 
         Assert.NotNull(await page.InvokeAsync(page.Instance.Form.SaveAsync));

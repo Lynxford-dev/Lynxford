@@ -10,7 +10,7 @@
 <Sample Title="A form in a dialog" Text="Escape and ✕ close it. A click beside it does too, unless something was typed.">
     <div class="demo-row">
         <LynxButton Variant="LynxButtonVariant.Primary" OnClick="NewAsync">New order</LynxButton>
-        <LynxButton OnClick="EditAsync">Change order 7</LynxButton>
+        <LynxButton OnClick="EditAsync">Change the first order</LynxButton>
     </div>
     <output id="dialog-out">@said</output>
 </Sample>
@@ -96,8 +96,8 @@
 
     private async Task EditAsync()
     {
-        var done = await Dialogs.ShowAsync<OrderDialog>(new() { { d => d.Order, Shop.Find(7) } });
-        said = done ? "Changed order 7" : "Given up";
+        var done = await Dialogs.ShowAsync<OrderDialog>(new() { { d => d.Order, Shop.All()[0] } });
+        said = done ? "Changed" : "Given up";
     }
 
     private async Task AskAsync()

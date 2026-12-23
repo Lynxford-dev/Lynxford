@@ -1,0 +1,15 @@
+@namespace Lynxford.Blazor
+
+@if (Form is not null || Open)
+{
+    <div class="lynx-tab-panel" role="tabpanel" id="@($"{Id}-panel")" aria-labelledby="@Id" hidden="@(!Open)">
+        @if (Form is not null)
+        {
+            <LynxFormSection Visible="Open" OnReveal="() => Tabs.OpenAsync(this)">@ChildContent</LynxFormSection>
+        }
+        else
+        {
+            @ChildContent
+        }
+    </div>
+}

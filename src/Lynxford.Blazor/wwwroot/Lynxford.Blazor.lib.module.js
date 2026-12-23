@@ -19,6 +19,18 @@ function start(blazor) {
     document.addEventListener('change', e => {
         if (e.target.hasAttribute?.('data-lynx-date')) hold(e.target, 'lynxdate', 400);
     });
+    // A place to drop files lights up while a file is held over it. The drop itself is the browser's: it lands on the input.
+    for (const event of ['dragenter', 'dragleave', 'drop'])
+        document.addEventListener(event, e => e.target.closest?.('[data-lynx-drop]')?.toggleAttribute('data-over', event === 'dragenter'));
+    // Arrows move along the tabs and open them, Tab goes into the open one.
+    document.addEventListener('keydown', e => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step || !e.target.matches?.('.lynx-tab')) return;
+        const tabs = [...e.target.parentElement.querySelectorAll('.lynx-tab:not(:disabled)')];
+        const next = tabs[(tabs.indexOf(e.target) + step + tabs.length) % tabs.length];
+        next.focus();
+        next.click();
+    });
     // Leaving the field or pressing Enter ends the wait, so a click on Save never overtakes the value.
     const finish = e => { release(e.target); reportHalf(e.target); };
     document.addEventListener('focusout', finish, true);

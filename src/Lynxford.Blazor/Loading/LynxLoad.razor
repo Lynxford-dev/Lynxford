@@ -1,0 +1,20 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@inject LynxTexts Texts
+
+@if (failure is not null)
+{
+    <LynxAlert Tone="LynxTone.Danger" Class="@Class">
+        <span>@failure.Message</span>
+        <button type="button" class="lynx-link" @onclick="ReloadAsync">@Texts.TryAgain</button>
+    </LynxAlert>
+}
+else
+{
+    <div class="lynx-load @Class" aria-busy="@(loading ? "true" : null)">
+        @if (loaded is { IsSuccess: true })
+        {
+            @ChildContent?.Invoke(loaded.Value)
+        }
+    </div>
+}

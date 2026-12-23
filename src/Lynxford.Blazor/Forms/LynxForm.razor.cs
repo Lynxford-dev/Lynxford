@@ -23,7 +23,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     private IJSObjectReference? module;
 
     [CascadingParameter] private LynxDialogHandle? Dialog { get; set; }
-    [Inject] private ISender Sender { get; set; } = default!;
+    [Inject] private SafeSender Sender { get; set; } = default!;
     [Inject] private OperationChecker Checker { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
@@ -80,7 +80,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
             await CheckAsync(operation);
             if (requestErrors.Count == 0 && !fields.Exists(f => f.Unreadable is not null))
             {
-                var result = (Result)(await Sender.Send((object)operation))!;
+                var result = await Sender.SendAsync(operation);
                 if (result.IsSuccess)
                 {
                     submitted = false;

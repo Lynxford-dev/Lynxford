@@ -34,6 +34,7 @@ Restyle in two steps ([0026](decisions/0026-one-plain-stylesheet.md)): set varia
 | `LynxChips` | `IReadOnlyList<T>` | any of a few |
 | `LynxFlags` | a `[Flags]` enum | the same, for an enum |
 | `LynxCheckbox` | `bool` | a tick, or `Switch` |
+| `LynxFiles` | hands files to `OnFiles` | drop or choose; `Accept`, `MaxMegabytes`, `MaxCount` |
 
 - Common to all: `Label`, `Hint`, `Required` (only marks the label), `Class`. HTML attributes go to the input.
 - Lists take `LynxOption<T>`: `new(OrderStatus.Ready, "Ready", "The customer can come")`.
@@ -90,3 +91,33 @@ A dialog is a component whose markup is a `LynxDialog`. A form goes around it, s
 - `LynxMenu` with `LynxMenuItem`s (`Danger`, `Href`, `disabled`, `<hr />` between them); without a `Trigger` it is three dots.
 - `LynxFilter` ticks the values to filter a list by; `LynxDropdown` is a button with a panel that holds anything.
 - `LynxPopup` is what they are built on, for the app's own. Values cascaded by the page do not reach its content.
+
+## Loading and actions
+
+Why so: [0029](decisions/0029-a-page-loads-in-parts.md).
+
+```razor
+<LynxLoad @ref="order" Operation="new GetOrder(Id)" Context="o" OnLoaded="o => command = SaveOrder.From(o)">
+    <h2>@o.Customer</h2>
+</LynxLoad>
+```
+
+- It loads again when the operation changes: another `Id`, another page, another filter. After a change call `ReloadAsync()`.
+- Something the user types into must stand outside of it, or it is drawn anew with every answer.
+
+```csharp
+await Actions.RunAsync(new DeleteOrder(id), "The order is deleted.");   // LynxActions; tells the user when it failed
+await order.ReloadAsync();                                              // in both cases
+```
+
+## Tabs and pages
+
+```razor
+<LynxTabs @bind-Active="tab">
+    <LynxTab Title="Files" Name="files" Count="3">…</LynxTab>
+</LynxTabs>
+<LynxPager @bind-Page="page" PageSize="50" Total="found.Total" />
+```
+
+- Outside a form a closed tab does not exist, so it loads nothing. Inside a form it is only hidden, and the form opens the
+  one with a field to correct.

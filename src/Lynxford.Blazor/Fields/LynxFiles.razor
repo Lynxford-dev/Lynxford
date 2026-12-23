@@ -1,0 +1,10 @@
+@namespace Lynxford.Blazor
+@inherits LynxField
+
+<LynxFieldFrame Field="this">
+    <div class="lynx-files" data-lynx-drop aria-busy="@(busy ? "true" : null)">
+        <InputFile AdditionalAttributes="Input" OnChange="PickAsync" />
+        <LynxIcon Icon="@Icons.Upload" />
+        <span>@(ChildContent is null ? Texts.DropFiles : ChildContent)</span>
+    </div>
+</LynxFieldFrame>

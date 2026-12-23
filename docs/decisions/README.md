@@ -36,3 +36,4 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0026](0026-one-plain-stylesheet.md) | Components are styled by one plain stylesheet, one class per rule | Accepted |
 | [0027](0027-fields-are-native-inputs.md) | A field is the browser's own input in one common frame | Accepted |
 | [0028](0028-overlays-in-one-host.md) | Dialogs, popups and toasts are drawn in one host | Accepted |
+| [0029](0029-a-page-loads-in-parts.md) | A page loads in parts, and an exception stops at the page's edge | Accepted |

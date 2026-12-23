@@ -39,8 +39,8 @@ What it has to do:
 - Today a `Conflict` is shown as text plus «close the window and open it again»; the user reopens it by hand.
 - Wanted: the dialog itself reloads the fresh record on `Conflict` and says someone else changed it, keeping what the
   user typed visible, so they decide. Never reload silently: that throws away their input.
-- Done for a form: `LynxForm` with `Reload` and `Reset` ([0025](decisions/0025-a-form-sends-an-operation.md)). Still open: an action
-  without a form (a card dragged on a board), where the data reloads and the user is only told.
+- Done: a form asks whose version to keep ([0025](decisions/0025-a-form-sends-an-operation.md)); an action without a form tells the user
+  and the page reloads ([0029](decisions/0029-a-page-loads-in-parts.md)).
 - Meaningful once the entity is `IVersioned` and the update calls `ExpectVersion`; without a row version the last save
   wins and no conflict is raised.
 
