@@ -22,10 +22,17 @@ public sealed class CacheBehavior<TMessage, TResponse>(OperationCache cache) : I
         Activity.Current?.SetTag("operation.cached", remembered is not null);
         if (remembered is not null) return remembered;
 
-        var asked = cache.Drops;
-        var answer = await next(message, cancellationToken);
-        // Only a success: after a failure the next call asks again.
-        if (answer.IsSuccess) cache.Keep(message, answer, TMessage.CacheFor, asked);
-        return answer;
+        var question = cache.Ask(message);
+        try
+        {
+            var answer = await next(message, cancellationToken);
+            // Only a success: after a failure the next call asks again.
+            if (answer.IsSuccess) cache.Keep(question, message, answer, TMessage.CacheFor);
+            return answer;
+        }
+        finally
+        {
+            cache.EndAsking(question);
+        }
     }
 }

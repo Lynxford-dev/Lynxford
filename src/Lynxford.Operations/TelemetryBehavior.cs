@@ -33,7 +33,8 @@ public sealed partial class TelemetryBehavior<TMessage, TResponse>(
             outcome = response.IsSuccess ? "ok" : response.Failure.Kind.ToString();
             return response;
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        // Any exception: SQL Server's client often ends a cancelled query with one of its own.
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
             outcome = "cancelled"; // the caller left: nothing broke
             throw;

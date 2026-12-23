@@ -75,15 +75,18 @@ public sealed class TelemetryBehaviorTests : IDisposable
         Assert.DoesNotContain(broken.TagObjects, t => t.Value is string text && text.Contains("Olena", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task An_operation_its_caller_cancelled_is_not_an_error()
+    // SQL Server's client answers a cancelled query with a SqlException as often as with a cancellation.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_operation_its_caller_cancelled_is_not_an_error(bool saysSo)
     {
         using var gone = new CancellationTokenSource();
 
         var cancelled = await ActivityOfAsync(() =>
         {
             gone.Cancel();
-            throw new OperationCanceledException(gone.Token);
+            throw saysSo ? new OperationCanceledException(gone.Token) : new InvalidOperationException("The query was ended");
         }, gone.Token);
 
         Assert.Equal("cancelled", cancelled.GetTagItem("operation.outcome"));

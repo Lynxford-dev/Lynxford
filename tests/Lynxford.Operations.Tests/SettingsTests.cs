@@ -38,6 +38,41 @@ public class SettingsTests
     }
 
     [Fact]
+    public async Task What_is_wrong_inside_a_list_or_a_class_of_the_settings_stops_the_start_too()
+    {
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(new()
+        {
+            ["Post:Ports:0"] = "80", ["Post:Ports:1"] = "abc",
+            ["Post:Server:Retries"] = "3",
+            ["Post:Limits:day"] = "many",
+        }, typeof(PostSettings<int>)));
+        Assert.Contains("Post:Ports:1 is not a valid Int32", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Post:Server:Host is missing", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Post:Limits:day is not a valid Int32", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("abc", error.ToString(), StringComparison.Ordinal);
+
+        error = await Assert.ThrowsAsync<InvalidOperationException>(() => StartAsync(
+            new() { ["Post:Server:Host"] = "mail", ["Post:Server:Retries"] = "99", ["Post:Backups:0:Host"] = "spare", ["Post:Backups:0:Retries"] = "-1" },
+            typeof(PostSettings<int>)));
+        Assert.Contains("Post:Server: The field Retries", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Post:Backups: The field Retries", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Lists_and_classes_in_the_settings_are_filled()
+    {
+        using var host = await StartAsync(new()
+        {
+            ["Post:Ports:0"] = "80", ["Post:Ports:1"] = "443", ["Post:Server:Host"] = "mail", ["Post:Server:Retries"] = "3",
+            ["Post:Backups:0:Host"] = "spare", ["Post:Limits:day"] = "5", ["Post:Names:0"] = "a", ["Post:Start"] = "08:30", ["Post:Site"] = "https://a.example",
+        }, typeof(PostSettings<int>));
+
+        var post = host.Services.GetRequiredService<IPostSettings>();
+        Assert.Equal([80, 443], post.Ports);
+        Assert.Equal(("mail", "spare", 5), (post.Server!.Host, post.Backups[0].Host, post.Limits["day"]));
+    }
+
+    [Fact]
     public async Task A_test_puts_its_own_settings_in_place_of_the_real_ones()
     {
         using var host = await StartAsync([], [typeof(TaxSettings)], s => s.AddSingleton<ITaxSettings>(new CrookedTax()));
@@ -111,6 +146,32 @@ public class SettingsTests
     {
         public static string Section => "Shop";
         [Range(0, 100)] public required int Discount { get; init; }
+    }
+
+    internal interface IPostSettings
+    {
+        IReadOnlyList<int> Ports { get; }
+        PostServer? Server { get; }
+        IReadOnlyList<PostServer> Backups { get; }
+        Dictionary<string, int> Limits { get; }
+    }
+
+    internal sealed class PostSettings<T> : ISettings, IPostSettings
+    {
+        public static string Section => "Post";
+        public IReadOnlyList<int> Ports { get; init; } = [];
+        public PostServer? Server { get; init; }
+        public IReadOnlyList<PostServer> Backups { get; init; } = [];
+        public Dictionary<string, int> Limits { get; init; } = [];
+        public string[] Names { get; init; } = [];
+        public TimeOnly Start { get; init; }
+        public Uri? Site { get; init; }
+    }
+
+    internal sealed class PostServer
+    {
+        public required string Host { get; init; }
+        [Range(0, 10)] public int Retries { get; init; }
     }
 
     // Generic only so that the tests which scan this assembly do not meet it.

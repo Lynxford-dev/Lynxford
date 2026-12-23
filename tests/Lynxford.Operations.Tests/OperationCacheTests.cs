@@ -97,6 +97,19 @@ public sealed class OperationCacheTests : IDisposable
     }
 
     [Fact]
+    public async Task A_drop_about_another_client_does_not_touch_an_answer_that_is_loading()
+    {
+        await new CacheBehavior<GetBalance, Result<int>>(cache).Handle(new GetBalance(1, 2026), (_, _) =>
+        {
+            cache.Drop<IAboutClient>(r => r.ClientId == 2);
+            return ValueTask.FromResult(Result.Ok(100));
+        }, default);
+
+        Assert.Equal(100, (await AskAsync(new GetBalance(1, 2026))).Value);
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
     public async Task An_answer_is_forgotten_when_its_time_ends()
     {
         await AskAsync(new GetRate(1));

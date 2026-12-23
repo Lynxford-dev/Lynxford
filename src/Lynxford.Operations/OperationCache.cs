@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace Lynxford.Operations;
@@ -11,9 +12,8 @@ public sealed class OperationCache : IDisposable
     // The key is the operation itself, every argument included. Counts answers, not bytes: enough while they are small.
     private readonly MemoryCache answers = new(new MemoryCacheOptions { SizeLimit = 10_000 });
 
-    private int drops;
-
-    internal int Drops => Volatile.Read(ref drops);
+    // The requests whose answers are on their way. A drop takes out those it is about.
+    private readonly ConcurrentDictionary<object, object> loading = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
     /// Forgets every answer of an operation, whoever it is about: <c>cache.Drop&lt;GetPayments&gt;()</c>. An interface
@@ -27,7 +27,11 @@ public sealed class OperationCache : IDisposable
     /// </summary>
     public void Drop<TOperation>(Func<TOperation, bool> matches)
     {
-        Interlocked.Increment(ref drops);
+        foreach (var (question, request) in loading)
+        {
+            if (request is TOperation operation && matches(operation)) loading.TryRemove(question, out _);
+        }
+
         foreach (var request in answers.Keys.OfType<TOperation>().Where(matches))
             answers.Remove(request!);
     }
@@ -40,11 +44,21 @@ public sealed class OperationCache : IDisposable
 
     internal TResponse? Find<TResponse>(object request) where TResponse : Result => answers.Get<TResponse>(request);
 
-    // askedAt: Drops when the answer was asked for. Something dropped since, so the answer may be older than the change:
-    // it is not kept. Checked after Set, so no drop slips in between.
-    internal void Keep(object request, Result answer, TimeSpan lifetime, int askedAt)
+    // Two equal requests may be on their way at once, so each question is a thing of its own.
+    internal object Ask(object request)
+    {
+        var question = new object();
+        loading[question] = request;
+        return question;
+    }
+
+    internal void EndAsking(object question) => loading.TryRemove(question, out _);
+
+    // Dropped while it was loading: the answer may be older than the change, so it is not kept. Checked after Set, so no drop
+    // slips in between.
+    internal void Keep(object question, object request, Result answer, TimeSpan lifetime)
     {
         answers.Set(request, answer, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = lifetime, Size = 1 });
-        if (Drops != askedAt) answers.Remove(request);
+        if (!loading.ContainsKey(question)) answers.Remove(request);
     }
 }
