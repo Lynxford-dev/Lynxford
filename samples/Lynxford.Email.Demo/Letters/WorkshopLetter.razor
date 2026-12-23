@@ -1,0 +1,18 @@
+@namespace Lynxford.Email.Demo.Letters
+@* The workshop's own frame: the logo and the address once, every letter inside it. *@
+
+<LetterLayout Title="@Title" Preheader="@Preheader" Language="en">
+    <Header><LetterImage Picture="Logo" Alt="Velo Workshop" Width="110" Height="34" /></Header>
+    <ChildContent>@ChildContent</ChildContent>
+    <Footer>Velo Workshop, 12 Dniprovska St, Kyiv<br />Open Monday to Saturday, 9:00–19:00</Footer>
+</LetterLayout>
+
+@code {
+    private static readonly LetterPicture Logo = LetterPicture.FromResource(typeof(WorkshopLetter).Assembly, "logo.png");
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter] public string? Preheader { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

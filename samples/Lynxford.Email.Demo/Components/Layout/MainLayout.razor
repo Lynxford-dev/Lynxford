@@ -1,0 +1,23 @@
+@inherits LayoutComponentBase
+@inject MailServiceSwitch Mail
+
+<LynxThemeProvider Theme="@(dark ? LynxTheme.Dark : LynxTheme.Light)" />
+<div class="demo">
+    <header class="demo-top">
+        <a class="demo-brand" href="">Lynxford<b>.Email</b></a>
+        <nav>
+            <NavLink href="" Match="NavLinkMatch.All">Send</NavLink>
+            <NavLink href="gallery">Letters</NavLink>
+            <NavLink href="journal">Journal</NavLink>
+            <a href="hangfire" target="_blank">Hangfire</a>
+        </nav>
+        <LynxCheckbox @bind-Value="Mail.IsDown" Label="The mail service is down" Switch />
+        <LynxCheckbox @bind-Value="dark" Label="Dark" Switch />
+    </header>
+    <main class="demo-main">@Body</main>
+    <LynxHost />
+</div>
+
+@code {
+    private bool dark;
+}

@@ -1,0 +1,10 @@
+@namespace Lynxford.Email.Demo.Letters
+@inherits LetterView<ConfirmEmail>
+
+<WorkshopLetter Title="@($"Welcome, {Letter.Name}")" Preheader="Enter the code or press the button">
+    <LetterText>Enter this code on the page where you signed up:</LetterText>
+    <LetterCode Value="@Letter.Code" />
+    <LetterText>Or simply press the button:</LetterText>
+    <LetterButton Url="@Letter.Link" Fallback="Does the button not open? Use this link:">Confirm the address</LetterButton>
+    <LetterText Muted>Both work for 24 hours. If you did not sign up, do nothing: without the code there is no account.</LetterText>
+</WorkshopLetter>

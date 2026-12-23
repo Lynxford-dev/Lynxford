@@ -8,12 +8,14 @@
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Lynxford.Blazor.Demo/Lynxford.Blazor.Demo.csproj" />
+    <Project Path="samples/Lynxford.Email.Demo/Lynxford.Email.Demo.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Lynxford.Blazor/Lynxford.Blazor.csproj" />
     <Project Path="src/Lynxford.Conventions/Lynxford.Conventions.csproj" />
     <Project Path="src/Lynxford.Core/Lynxford.Core.csproj" />
     <Project Path="src/Lynxford.Data/Lynxford.Data.csproj" />
+    <Project Path="src/Lynxford.Email.Blazor/Lynxford.Email.Blazor.csproj" />
     <Project Path="src/Lynxford.Email/Lynxford.Email.csproj" />
     <Project Path="src/Lynxford.Identity/Lynxford.Identity.csproj" />
     <Project Path="src/Lynxford.Operations/Lynxford.Operations.csproj" />
@@ -24,6 +26,7 @@
     <Project Path="tests/Lynxford.Conventions.Tests/Lynxford.Conventions.Tests.csproj" />
     <Project Path="tests/Lynxford.Core.Tests/Lynxford.Core.Tests.csproj" />
     <Project Path="tests/Lynxford.Data.Tests/Lynxford.Data.Tests.csproj" />
+    <Project Path="tests/Lynxford.Email.Blazor.Tests/Lynxford.Email.Blazor.Tests.csproj" />
     <Project Path="tests/Lynxford.Email.Tests/Lynxford.Email.Tests.csproj" />
     <Project Path="tests/Lynxford.Identity.Tests/Lynxford.Identity.Tests.csproj" />
     <Project Path="tests/Lynxford.Operations.Tests/Lynxford.Operations.Tests.csproj" />
