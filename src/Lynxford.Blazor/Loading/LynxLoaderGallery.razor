@@ -1,0 +1,24 @@
+@namespace Lynxford.Blazor
+
+<div class="lynx-loaders @Class">
+    @if (Loaders.Images.Count == 0)
+    {
+        <figure><LynxLoader /></figure>
+    }
+    @foreach (var image in Loaders.Images)
+    {
+        <figure @key="image">
+            <LynxLoader Image="@image" Text="" />
+            <figcaption>
+                @if (ChildContent is null)
+                {
+                    @Path.GetFileNameWithoutExtension(image)
+                }
+                else
+                {
+                    @ChildContent(image)
+                }
+            </figcaption>
+        </figure>
+    }
+</div>

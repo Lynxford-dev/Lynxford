@@ -15,7 +15,7 @@ public sealed partial class LynxLoader : ComponentBase
 
     [Inject] private LynxLoaders Loaders { get; set; } = default!;
 
-    /// <summary>What the user waits for: "Opening the client…". Without it, <see cref="LynxTexts.Loading"/>.</summary>
+    /// <summary>What the user waits for: "Opening the client…". Without it, <see cref="LynxTexts.Loading"/>; <c>Text=""</c> shows the picture alone.</summary>
     [Parameter] public string? Text { get; set; }
 
     /// <summary>One low line, in a list or a side panel.</summary>

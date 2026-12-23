@@ -335,6 +335,8 @@
 .lynx-loader { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; min-height: 9rem; font-size: .875rem; color: var(--lynx-muted); animation: lynx-fade-in .3s .3s both; }
 .lynx-loader > :where(img) { width: var(--lynx-loader, 3.5rem); height: var(--lynx-loader, 3.5rem); }
 .lynx-loader__ring { box-sizing: border-box; width: 1.75rem; height: 1.75rem; border: .1875rem solid var(--lynx-accent); border-right-color: transparent; border-radius: 50%; animation: lynx-turn .8s linear infinite; }
+.lynx-loaders { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; }
+.lynx-loaders > figure { margin: 0; padding: 0 1rem 1rem; text-align: center; color: var(--lynx-text); background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
 .lynx-loader--line { flex-direction: row; justify-content: flex-start; gap: .5rem; min-height: 2rem; }
 .lynx-loader--line > :where(img, .lynx-loader__ring) { width: 1.125rem; height: 1.125rem; border-width: .125rem; }
 

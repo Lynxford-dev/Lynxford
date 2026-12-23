@@ -16,6 +16,30 @@ public sealed class LynxLoaderTests : BunitContext
         Assert.Single(loader.FindAll(".lynx-loader__ring"));
     }
 
+    [Fact]
+    public void Without_a_text_only_a_screen_reader_is_told()
+    {
+        Services.AddLynxfordBlazor();
+
+        var loader = Render<LynxLoader>(p => p.Add(x => x.Text, "")).Find("[role=status]");
+
+        Assert.Equal("", loader.TextContent.Trim());
+        Assert.Equal("Loading…", loader.GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void The_gallery_shows_every_picture_of_the_app()
+    {
+        Services.AddLynxfordBlazor().AddLynxLoaders("img/wave.svg", "img/flip.svg");
+
+        var gallery = Render<LynxLoaderGallery>();
+        Assert.Equal(["img/wave.svg", "img/flip.svg"], gallery.FindAll("img").Select(i => i.GetAttribute("src")));
+        Assert.Equal(["wave", "flip"], gallery.FindAll("figcaption").Select(c => c.TextContent.Trim()));
+
+        gallery.Render(p => p.Add(x => x.ChildContent, image => $"<b>{image.Length}</b>"));
+        Assert.Equal(["12", "12"], gallery.FindAll("figcaption b").Select(c => c.TextContent));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
