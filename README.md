@@ -77,7 +77,8 @@ handler, so pages never need their own `try`:
 |---|---|
 | Expected failure | `LynxForm`, `LynxLoad`, `LynxTable` show it in place, `LynxActions` as a message |
 | Exception in an operation | The same four: logged, the user reads "something went wrong", the page stays ([0029](docs/decisions/0029-a-page-loads-in-parts.md)) |
-| Exception while rendering, or in the page's own code | An `ErrorBoundary` the app puts around the page body; every dialog has its own |
+| Exception in the page's code after a click, a drop or a save | `LynxButton`, `LynxMenuItem`, `LynxForm`, `LynxTable`, `LynxFiles`, `LynxBoard`, `LynxScheduler`: logged, a message, and what was typed stays |
+| Exception while rendering, or in a plain `<button @onclick>` | `<LynxErrorBoundary>` around `@Body` in the layout: a message in place of the page; every dialog has its own |
 | Exception in an outside event (timer, signal) | `ComponentBase.DispatchExceptionAsync`, which routes it to the boundary |
 | JS interop | A local `catch (JSException)` — the one place a page catches |
 

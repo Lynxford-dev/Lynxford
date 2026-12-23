@@ -28,6 +28,7 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
     private int turn;
 
     [Inject] private TimeProvider Clock { get; set; } = default!;
+    [Inject] private PageGuard Guard { get; set; } = default!;
 
     /// <summary>The tasks, when the page has them.</summary>
     [Parameter] public IReadOnlyList<T>? Items { get; set; }
@@ -233,7 +234,7 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
         moving[item] = (day, time);
         try
         {
-            await OnMoved.InvokeAsync((item, day, time));
+            await Guard.RunAsync(() => OnMoved.InvokeAsync((item, day, time)), nameof(OnMoved));
         }
         finally
         {

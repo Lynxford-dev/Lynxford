@@ -192,6 +192,18 @@ public sealed class LynxFormTests : BunitContext
     }
 
     [Fact]
+    public async Task When_the_page_breaks_after_a_save_the_user_reads_that_it_is_saved()
+    {
+        var page = Render<SlowSavedForm>();
+        page.Instance.Reloaded.SetException(new InvalidOperationException("Server=secret"));
+
+        await SubmitAsync(page);
+
+        Assert.Equal(new LynxTexts().SavedButBroken, Assert.Single(Services.GetRequiredService<LynxToasts>().Shown).Text);
+        Assert.False(page.Find("button[type=submit]").HasAttribute("aria-busy"));
+    }
+
+    [Fact]
     public async Task A_file_still_being_read_is_waited_for()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;

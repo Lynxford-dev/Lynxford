@@ -14,7 +14,7 @@
         <LynxCheckbox @bind-Value="Mail.IsDown" Label="The mail service is down" Switch />
         <LynxCheckbox @bind-Value="dark" Label="Dark" Switch />
     </header>
-    <main class="demo-main">@Body</main>
+    <main class="demo-main"><LynxErrorBoundary>@Body</LynxErrorBoundary></main>
     <LynxHost />
 </div>
 

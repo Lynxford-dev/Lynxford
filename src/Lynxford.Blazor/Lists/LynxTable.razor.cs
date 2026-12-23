@@ -27,6 +27,7 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
     private int total;
 
     [Inject] private SafeSender Sender { get; set; } = default!;
+    [Inject] private PageGuard Guard { get; set; } = default!;
 
     /// <summary>All the rows, when they are in memory.</summary>
     [Parameter] public IReadOnlyList<T>? Rows { get; set; }

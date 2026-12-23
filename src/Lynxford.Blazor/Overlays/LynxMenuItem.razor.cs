@@ -6,6 +6,7 @@ namespace Lynxford.Blazor;
 public sealed partial class LynxMenuItem : ComponentBase
 {
     [CascadingParameter] private LynxMenu Menu { get; set; } = default!;
+    [Inject] private PageGuard Guard { get; set; } = default!;
 
     /// <summary>What it does.</summary>
     [Parameter] public EventCallback OnClick { get; set; }
@@ -25,9 +26,9 @@ public sealed partial class LynxMenuItem : ComponentBase
     /// <summary>HTML attributes, <c>disabled</c> among them.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private Task ClickAsync()
+    private async Task ClickAsync()
     {
         Menu.Close();
-        return OnClick.InvokeAsync();
+        await Guard.RunAsync(OnClick.InvokeAsync, nameof(OnClick));
     }
 }

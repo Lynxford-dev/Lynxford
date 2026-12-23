@@ -4,6 +4,8 @@ namespace Lynxford.Blazor.Tests;
 
 public sealed class LynxButtonTests : BunitContext
 {
+    public LynxButtonTests() => Services.AddLynxfordBlazor();
+
     [Fact]
     public async Task While_the_work_runs_the_button_is_busy_and_takes_no_second_click()
     {

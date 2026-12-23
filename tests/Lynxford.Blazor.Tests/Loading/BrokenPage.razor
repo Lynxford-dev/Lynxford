@@ -1,0 +1,15 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+@using Microsoft.AspNetCore.Components.Web
+
+@* The plain button and the drawing are the page's own code, past every component of ours. *@
+<input class="typed" @bind="typed" />
+<button class="plain" @onclick="Break">Plain</button>
+<LynxButton Class="ours" OnClick="Break">Ours</LynxButton>
+<LynxTable T="string" Rows="@(["row"])" Key="r => r" OnRowClick="_ => Break()"><LynxColumn T="string" Title="Name" Value="r => r" /></LynxTable>
+
+@code {
+    private string? typed;
+
+    private static void Break() => throw new InvalidOperationException("Server=secret");
+}

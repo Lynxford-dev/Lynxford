@@ -23,6 +23,8 @@ connection: the whole tab is lost with everything typed in it.
 - **An exception from an operation becomes a failure** with a plain text, in `LynxForm`, `LynxLoad` and `LynxActions` alike. It is
   logged as an error with the operation's name. [0001](0001-expected-failures-are-results.md) stands: code below the page
   still does not catch what it cannot handle.
+- **An exception in the page's own code after a click, a drop or a save** is caught by the component that called it: logged, a
+  message, nothing lost. Under that lies `LynxErrorBoundary` in the layout for what no component calls: drawing, a plain button.
 
 ## Rejected
 

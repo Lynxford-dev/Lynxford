@@ -9,6 +9,8 @@ public sealed class LynxBoardTests : BunitContext
     private readonly List<(string, int)> moved = [];
     private readonly SemaphoreSlim saving = new(0);
 
+    public LynxBoardTests() => Services.AddLynxfordBlazor();
+
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);

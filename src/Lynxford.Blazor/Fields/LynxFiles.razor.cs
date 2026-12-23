@@ -14,6 +14,7 @@ public sealed partial class LynxFiles : LynxField
     private TaskCompletionSource? reading;
 
     [Inject] private LynxTexts Texts { get; set; } = default!;
+    [Inject] private PageGuard Guard { get; set; } = default!;
 
     /// <summary>Takes the files. Read them here: <c>file.OpenReadStream(maxSize)</c>.</summary>
     [Parameter, EditorRequired] public EventCallback<IReadOnlyList<IBrowserFile>> OnFiles { get; set; }
@@ -51,7 +52,8 @@ public sealed partial class LynxFiles : LynxField
         reading = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
-            await OnFiles.InvokeAsync(e.GetMultipleFiles(MaxCount));
+            // Said at the field too, so the form is not saved without the file.
+            if (!await Guard.RunAsync(() => OnFiles.InvokeAsync(e.GetMultipleFiles(MaxCount)), nameof(OnFiles))) Unreadable = Texts.Failed;
         }
         finally
         {

@@ -14,6 +14,8 @@ public sealed partial class LynxBoard<T, TColumn> : ComponentBase where T : clas
     private readonly Dictionary<T, TColumn> moving = [];
     private T? held;
 
+    [Inject] private PageGuard Guard { get; set; } = default!;
+
     /// <summary>The cards of all the columns.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<T> Items { get; set; } = [];
 
@@ -55,7 +57,7 @@ public sealed partial class LynxBoard<T, TColumn> : ComponentBase where T : clas
         moving[item] = to;
         try
         {
-            await OnMoved.InvokeAsync((item, to));
+            await Guard.RunAsync(() => OnMoved.InvokeAsync((item, to)), nameof(OnMoved));
         }
         finally
         {

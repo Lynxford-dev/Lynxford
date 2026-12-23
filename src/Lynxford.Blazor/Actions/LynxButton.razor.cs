@@ -11,6 +11,8 @@ public sealed partial class LynxButton : ComponentBase
 {
     private bool running;
 
+    [Inject] private PageGuard Guard { get; set; } = default!;
+
     /// <summary>What the click does.</summary>
     [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
@@ -43,7 +45,7 @@ public sealed partial class LynxButton : ComponentBase
         running = true;
         try
         {
-            await OnClick.InvokeAsync(e);
+            await Guard.RunAsync(() => OnClick.InvokeAsync(e), nameof(OnClick));
         }
         finally
         {

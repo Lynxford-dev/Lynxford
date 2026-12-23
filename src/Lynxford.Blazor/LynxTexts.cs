@@ -71,6 +71,9 @@ public sealed class LynxTexts
     /// <summary>When an operation broke: no connection to the database, a bug. The details are in the log.</summary>
     public string Failed { get; set; } = "Something went wrong. Try again.";
 
+    /// <summary>A form was saved, and what the page did after that broke.</summary>
+    public string SavedButBroken { get; set; } = "It is saved, but the page could not go on. Reload it.";
+
     /// <summary>The button under a part of the page that did not load.</summary>
     public string TryAgain { get; set; } = "Try again";
 

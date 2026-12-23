@@ -24,6 +24,7 @@ public static class LynxfordBlazorExtensions
         services.TryAddScoped<LynxToasts>();
         services.TryAddScoped<PopupLayer>();
         services.TryAddScoped<SafeSender>();
+        services.TryAddScoped<PageGuard>();
         services.TryAddScoped(s => new LynxActions(s.GetRequiredService<SafeSender>(), s.GetRequiredService<LynxToasts>(), configured));
         return services;
     }

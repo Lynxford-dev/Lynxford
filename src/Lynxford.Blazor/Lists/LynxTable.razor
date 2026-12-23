@@ -128,7 +128,7 @@
 
     private RenderFragment Row(T row) =>
         @<tr @key="Key(row)" class="@RowClass?.Invoke(row)" data-lynx-row="@OnRowClick.HasDelegate" tabindex="@(OnRowClick.HasDelegate ? 0 : null)"
-             aria-selected="@(Has(row) ? "true" : null)" @onclick="() => OnRowClick.InvokeAsync(row)">
+             aria-selected="@(Has(row) ? "true" : null)" @onclick="() => Guard.RunAsync(() => OnRowClick.InvokeAsync(row), nameof(OnRowClick))">
             @if (SelectedChanged.HasDelegate)
             {
                 <td class="lynx-table__tick" @onclick:stopPropagation="true">

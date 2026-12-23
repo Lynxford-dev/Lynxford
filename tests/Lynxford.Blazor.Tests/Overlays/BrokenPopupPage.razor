@@ -4,11 +4,11 @@
 
 <ErrorBoundary>
     <ChildContent>
-        <LynxMenu>
-            <LynxMenuItem OnClick="@(() => throw new InvalidOperationException("Cannot do this"))">Do</LynxMenuItem>
-        </LynxMenu>
         <LynxDropdown><Trigger>Panel</Trigger><ChildContent><NameDialog Broken /></ChildContent></LynxDropdown>
     </ChildContent>
     <ErrorContent><p class="caught">@context.Message</p></ErrorContent>
 </ErrorBoundary>
+<LynxMenu>
+    <LynxMenuItem OnClick="@(() => throw new InvalidOperationException("Cannot do this"))">Do</LynxMenuItem>
+</LynxMenu>
 <LynxHost />

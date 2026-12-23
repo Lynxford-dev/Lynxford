@@ -23,6 +23,8 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
 
     [CascadingParameter] private LynxDialogHandle? Dialog { get; set; }
     [Inject] private SafeSender Sender { get; set; } = default!;
+    [Inject] private PageGuard Guard { get; set; } = default!;
+    [Inject] private LynxTexts Texts { get; set; } = default!;
     [Inject] private LynxDialogs Dialogs { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
@@ -212,7 +214,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         Notify();
         try
         {
-            await OnSaved.InvokeAsync(saved);
+            await Guard.RunAsync(() => OnSaved.InvokeAsync(saved), nameof(OnSaved), Texts.SavedButBroken);
         }
         finally
         {
@@ -225,8 +227,8 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     {
         if (failure.Code == FailureCodes.Concurrency && Reload is not null)
         {
-            await Reload();
-            InConflict = true;
+            // Not reloaded, not in conflict: the next save asks the server again and meets the same conflict.
+            InConflict = await Guard.RunAsync(Reload, nameof(Reload));
             return;
         }
         serverErrors = [.. Told(failure)];

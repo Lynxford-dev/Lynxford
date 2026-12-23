@@ -104,7 +104,7 @@
         var month = view == LynxSchedulerView.Month;
         var folded = month && tasks.Count > MaxItems && unfolded != day;
         <td @key="day" class="lynx-slot" data-day="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-weekend="@LynxCalendar.Weekend(day)" data-other="@Outside(day)" data-today="@(day == today)"
-            data-click="@OnSlot.HasDelegate" data-lynx-drop="@OnMoved.HasDelegate" @onclick="() => OnSlot.InvokeAsync((day, hour))"
+            data-click="@OnSlot.HasDelegate" data-lynx-drop="@OnMoved.HasDelegate" @onclick="() => Guard.RunAsync(() => OnSlot.InvokeAsync((day, hour)), nameof(OnSlot))"
             @ondragover:preventDefault="OnMoved.HasDelegate" @ondrop="() => DropAsync(day, hour)" @ondrop:preventDefault="OnMoved.HasDelegate">
             @if (month)
             {
@@ -115,7 +115,7 @@
             {
                 <div @key="item" class="lynx-event @ItemClass?.Invoke(item)" role="@(OnOpen.HasDelegate ? "button" : null)" tabindex="@(OnOpen.HasDelegate ? 0 : null)"
                      draggable="@(Movable(item) ? "true" : "false")" data-lynx-card aria-busy="@(moving.ContainsKey(item) ? "true" : null)"
-                     @onclick="() => OnOpen.InvokeAsync(item)" @onclick:stopPropagation="true" @ondragstart="() => held = item" @ondragend="() => held = null">
+                     @onclick="() => Guard.RunAsync(() => OnOpen.InvokeAsync(item), nameof(OnOpen))" @onclick:stopPropagation="true" @ondragstart="() => held = item" @ondragend="() => held = null">
                     @if (PlaceOf(item).Time is { } time)
                     {
                         <time>@time.ToString("t", Texts.Culture)</time>

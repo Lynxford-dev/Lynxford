@@ -17,6 +17,16 @@ Dates and numbers follow the thread's culture. An app that keeps its threads on 
 <link rel="stylesheet" href="app.css" />                             <!-- the app after it -->
 ```
 
+In the layout, in its interactive part, one net under every page and one host for what lies over it:
+
+```razor
+<LynxErrorBoundary>@Body</LynxErrorBoundary>
+<LynxHost />
+```
+
+What breaks after a click on a Lynxford component is logged and told in a message, and the page stays as it was. The net is for
+the rest: a page that breaks while it is drawn, a plain `<button @onclick>`. It takes the page away, typed text included.
+
 Restyle in two steps ([0026](decisions/0026-one-plain-stylesheet.md)): set variables, then override with one class.
 
 ```css
