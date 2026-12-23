@@ -3,7 +3,20 @@
 @inherits LynxInput<T>
 
 <LynxFieldFrame Field="this">
-    @* max: without one the browser lets a year have six digits. *@
-    <input type="@(IsTime ? "time" : "date")" max="@(IsTime ? null : "9999-12-31")" @attributes="Control" @key="Drawn" data-lynx-date
-           value="@Show(Value)" @onlynxdate="ReadAsync" />
+    @if (IsTime)
+    {
+        <input type="time" @attributes="Control" @key="Drawn" data-lynx-date value="@ShowTime(Value)" @onlynxdate="ReadTimeAsync" />
+    }
+    else
+    {
+        <div class="lynx-date" id="@($"{Id}-box")">
+            <input type="text" inputmode="numeric" autocomplete="off" placeholder="@Placeholder" @attributes="Control" @key="Drawn" data-lynx-mask="@DateText.Pattern"
+                   @bind:get="Text" @bind:set="ReadAsync" />
+            <button type="button" class="lynx-date__open" aria-label="@Texts.OpenCalendar" aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")"
+                    disabled="@Locked" @onclick="() => open = !open"><LynxIcon Icon="@Icons.Calendar" /></button>
+        </div>
+        <LynxPopup Open="open" OnClose="() => open = false" Anchor="@($"{Id}-box")" Class="lynx-popup--calendar">
+            <LynxCalendar Value="Day" ValueChanged="PickAsync" Min="Min" Max="Max" Off="Off" />
+        </LynxPopup>
+    }
 </LynxFieldFrame>

@@ -10,8 +10,8 @@ travels to the server and back.
 
 ## Decision
 
-- **Native inputs.** `LynxSelect` is a `<select>`, `LynxDateField` an `<input type="date">`, `LynxChoice` radio buttons,
-  `LynxChips` checkboxes. They open at once on any connection; the keyboard, the phone and the screen reader already work.
+- **Native inputs.** `LynxSelect` is a `<select>`, a time an `<input type="time">`, `LynxChoice` radio buttons,
+  `LynxChips` checkboxes. A date is the exception ([0031](0031-a-date-is-typed-as-text.md)). They open at once on any connection; the keyboard, the phone and the screen reader already work.
 - **One frame, `LynxFieldFrame`**: label, input, one line for the hint or the error. Every field uses it, the app's own too.
 - **HTML stays HTML.** `placeholder`, `maxlength`, `disabled`, `type="password"`, `list` are passed to the input untouched and
   have no C# parameter.
@@ -19,14 +19,13 @@ travels to the server and back.
   inside a form but is not a part of the operation.
 - **A field never changes what was typed.** Text that is not a number stays on the screen with an error, blocks the save, and
   the page keeps the last good value. A number out of range is the validator's business, not clamped by the field.
-- **Waiting for the typing to stop is done in the browser** (`Live`), so the letters in between are never sent. A date is
+- **Waiting for the typing to stop is done in the browser** (`Live`), so the letters in between are never sent. A time is
   reported only when it is whole.
 
 ## Rejected
 
 - **A drawn drop-down for every list.** It looks the same everywhere, but needs a trip to the server to open, a popup, and its
   own keyboard code. *Wins when* options need markup or a search: that is `LynxPick`.
-- **A drawn calendar.** *Wins when* the page must show the date in a language other than the browser's, or mark days.
 - **`<input type="number">`.** It gives an empty string for "12,5x", changes the number on a mouse wheel, and takes a comma
   or a dot depending on the browser's language. *Wins when* the field is a plain counter.
 - **Waiting on the server** (each key is sent, the server waits for a pause). The page looks the same, but all the letters

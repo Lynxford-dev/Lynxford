@@ -57,32 +57,48 @@ public sealed class FieldTests : BunitContext
     }
 
     [Fact]
-    public async Task A_date_and_a_time_come_from_the_browsers_own_format()
+    public async Task A_date_is_read_as_people_type_it_and_a_time_comes_from_the_browser()
     {
         var page = Render<BookVisitForm>();
 
-        await PickAsync(page, "Date", new() { Value = "2026-12-31" });
+        await TypeAsync(page, "Date", DateText.Show(new(2026, 12, 31)));
         await PickAsync(page, "Time", new() { Value = "09:30" });
 
         Assert.Equal(new DateOnly(2026, 12, 31), page.Instance.Command.Date);
         Assert.Equal(new TimeOnly(9, 30), page.Instance.Command.Time);
-        Assert.Equal(("date", "2026-12-31"), (Control(page, "Date").GetAttribute("type"), Control(page, "Date").GetAttribute("value")));
+        Assert.Equal(DateText.Show(new(2026, 12, 31)), Control(page, "Date").GetAttribute("value"));
         Assert.Equal(("time", "09:30"), (Control(page, "Time").GetAttribute("type"), Control(page, "Time").GetAttribute("value")));
     }
 
     [Fact]
-    public async Task Half_a_date_is_an_error_and_an_emptied_one_is_null()
+    public async Task Half_a_date_or_time_is_an_error_and_an_emptied_date_is_null()
     {
         var page = Render<BookVisitForm>();
-        await PickAsync(page, "Date", new() { Value = "2026-12-31" });
 
-        await PickAsync(page, "Date", new() { Half = true });
+        await TypeAsync(page, "Date", "31");
         Assert.Equal("Enter a whole date.", Help(page, "Date"));
+        Assert.Equal("31", Control(page, "Date").GetAttribute("value"));
         Assert.Null(await page.InvokeAsync(page.Instance.Form.SaveAsync));
-
-        await PickAsync(page, "Date", new() { Value = "" });
+        await TypeAsync(page, "Date", "");
         Assert.Equal("", Help(page, "Date"));
         Assert.Null(page.Instance.Command.Date);
+
+        await PickAsync(page, "Time", new() { Half = true });
+        Assert.Equal("Enter hours and minutes.", Help(page, "Time"));
+    }
+
+    [Fact]
+    public async Task A_typed_day_off_is_refused_like_a_clicked_one()
+    {
+        DateOnly? picked = null;
+        var field = Render<LynxDateField<DateOnly?>>(p => p.Add(x => x.Off, LynxCalendar.Weekend).Add(x => x.ValueChanged, d => picked = d));
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "2026-02-28" });
+        Assert.Contains("This day cannot be chosen.", field.Markup, StringComparison.Ordinal);
+        Assert.Null(picked);
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "2026-02-27" });
+        Assert.Equal(new DateOnly(2026, 2, 27), picked);
     }
 
     [Fact]

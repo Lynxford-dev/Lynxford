@@ -1,0 +1,69 @@
+using System.Globalization;
+using System.Text;
+
+namespace Lynxford.Blazor;
+
+/// <summary>A date as people type it, in the order and with the separator of the page's language.</summary>
+internal static class DateText
+{
+    /// <summary>The language's short date with whole parts: <c>dd.MM.yyyy</c>, <c>MM/dd/yyyy</c>. The script fills it in as the user types.</summary>
+    public static string Pattern
+    {
+        get
+        {
+            var format = CultureInfo.CurrentCulture.DateTimeFormat;
+            var separator = format.DateSeparator.Trim() is { Length: > 0 } s ? s[..1] : ".";
+            var order = string.Concat(format.ShortDatePattern.Where(c => c is 'd' or 'M' or 'y').Distinct());
+            return string.Join(separator, order.Select(c => c switch { 'd' => "dd", 'M' => "MM", _ => "yyyy" }));
+        }
+    }
+
+    public static string Show(DateOnly day) => day.ToString(Pattern.Replace("/", "'/'", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+
+    /// <summary>Reads 23.02.2026, 23.2.26, 23 2 2026, 23022026, and 2026-02-23 pasted from elsewhere.</summary>
+    public static bool TryRead(string text, out DateOnly day)
+    {
+        day = default;
+        var order = string.Concat(Pattern.Where(char.IsLetter).Distinct());
+        var parts = Parts(text);
+        if (parts is [{ Length: 8 } whole]) parts = Cut(whole, order);
+        if (parts.Count != 3) return false;
+        if (parts[0].Length == 4) order = "yMd";
+
+        var year = parts[order.IndexOf('y', StringComparison.Ordinal)];
+        if (year.Length is not (2 or 4)) return false;
+        var number = int.Parse(year, CultureInfo.InvariantCulture);
+        if (year.Length == 2) number = CultureInfo.InvariantCulture.Calendar.ToFourDigitYear(number);
+        return DateOnly.TryParseExact(
+            $"{number:0000}-{Two('M')}-{Two('d')}", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
+
+        string Two(char part) => parts[order.IndexOf(part, StringComparison.Ordinal)].PadLeft(2, '0');
+    }
+
+    private static List<string> Parts(string text)
+    {
+        var parts = new List<string>();
+        var part = new StringBuilder();
+        foreach (var c in text + " ")
+        {
+            if (char.IsAsciiDigit(c)) part.Append(c);
+            else if (part.Length > 0)
+            {
+                parts.Add(part.ToString());
+                part.Clear();
+            }
+        }
+        return parts;
+    }
+
+    private static List<string> Cut(string digits, string order)
+    {
+        var at = 0;
+        return [.. order.Select(part =>
+        {
+            var length = part == 'y' ? 4 : 2;
+            at += length;
+            return digits.Substring(at - length, length);
+        })];
+    }
+}
