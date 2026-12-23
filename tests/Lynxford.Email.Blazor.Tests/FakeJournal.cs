@@ -42,6 +42,6 @@ internal sealed class FakeJournal : IEmailJournal
         return Task.FromResult(Result.Ok(Guid.NewGuid()));
     }
 
-    public Task<bool> ReportAsync(string providerId, bool delivered, string? details = null, CancellationToken ct = default) =>
+    public Task<bool> ReportAsync(string? providerId, bool delivered, string? details = null, CancellationToken ct = default) =>
         throw new NotSupportedException();
 }
