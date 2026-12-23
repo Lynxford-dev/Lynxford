@@ -25,6 +25,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     [CascadingParameter] private LynxDialogHandle? Dialog { get; set; }
     [Inject] private SafeSender Sender { get; set; } = default!;
     [Inject] private OperationChecker Checker { get; set; } = default!;
+    [Inject] private LynxDialogs Dialogs { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     /// <summary>Builds the operation from what is typed now. Called on every check, so it only builds.</summary>
@@ -35,7 +36,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
 
     /// <summary>
     /// Someone else changed the record: load it again, row version included, and leave what the user typed alone.
-    /// The form then asks whose version to keep. Goes together with <see cref="Reset"/>; without both, a conflict is
+    /// The form then asks in a dialog whose version to keep. Goes together with <see cref="Reset"/>; without both, a conflict is
     /// shown as any other failure.
     /// </summary>
     [Parameter] public Func<Task>? Reload { get; set; }
@@ -69,7 +70,29 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     /// </summary>
     public async Task<Result?> SaveAsync()
     {
-        if (Saving || InConflict) return null;
+        if (Saving) return null;
+        // Still undecided from the last time: without an answer this save would silently replace the other person's version.
+        if (!InConflict && await SendAsync() is { } saved) return saved;
+        return InConflict ? await AskWhoseAsync() : null;
+    }
+
+    private async Task<Result?> AskWhoseAsync()
+    {
+        switch (await Dialogs.ShowAsync<ConflictDialog, ConflictAnswer>())
+        {
+            case ConflictAnswer.Mine:
+                InConflict = false;
+                return await SaveAsync();
+            case ConflictAnswer.Theirs:
+                await TakeFreshAsync();
+                return null;
+            default:
+                return null;
+        }
+    }
+
+    private async Task<Result?> SendAsync()
+    {
         submitted = true;
         SetSaving(true);
         serverErrors = [];
@@ -127,7 +150,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         StateHasChanged();
     }
 
-    internal async Task TakeFreshAsync()
+    private async Task TakeFreshAsync()
     {
         await Reset.InvokeAsync();
         fields.ForEach(f => f.Forget());
@@ -135,12 +158,6 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         submitted = false;
         touched.Clear();
         requestErrors = [];
-        Notify();
-    }
-
-    internal void KeepMine()
-    {
-        InConflict = false;
         Notify();
     }
 

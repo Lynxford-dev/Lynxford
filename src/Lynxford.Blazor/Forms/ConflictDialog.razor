@@ -1,0 +1,21 @@
+@namespace Lynxford.Blazor
+@inject LynxTexts Texts
+
+<LynxDialog Title="@Texts.Conflict" Width="32rem">
+    <ChildContent>
+        <p class="lynx-dialog__text">@Texts.ConflictHelp</p>
+        <div class="lynx-ways">
+            <button type="button" class="lynx-way" @onclick="() => Dialog.Done(ConflictAnswer.Theirs)">
+                <strong>@Texts.TakeFresh</strong>
+                <span>@Texts.TakeFreshHelp</span>
+            </button>
+            <button type="button" class="lynx-way" @onclick="() => Dialog.Done(ConflictAnswer.Mine)">
+                <strong>@Texts.KeepMine</strong>
+                <span>@Texts.KeepMineHelp</span>
+            </button>
+        </div>
+    </ChildContent>
+    <Actions>
+        <LynxButton OnClick="Dialog.Cancel" autofocus>@Texts.BackToForm</LynxButton>
+    </Actions>
+</LynxDialog>

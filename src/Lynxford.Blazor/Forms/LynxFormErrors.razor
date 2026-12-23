@@ -5,9 +5,7 @@
 <div class="lynx-form-errors" role="alert">
     @if (Form.InConflict)
     {
-        <p>@Texts.Conflict</p>
-        <button type="button" class="lynx-link" @onclick="Form.TakeFreshAsync">@Texts.TakeFresh</button>
-        <button type="button" class="lynx-link" @onclick="Form.KeepMine">@Texts.KeepMine</button>
+        <p>@Texts.NotSaved</p>
     }
     @foreach (var message in Form.OtherErrors)
     {

@@ -292,7 +292,7 @@ app's own texts. The rules are the operation's validator, nothing is written twi
     // A copy, so typing during the save changes nothing; the version is the record's, which a conflict reloads.
     private IMessage Build() => command with { RowVersion = note.RowVersion };
 
-    // After a conflict: the fresh record and its row version. What the user typed stays in `command`…
+    // After a conflict (needs <LynxHost /> in the layout, it asks in a dialog): the fresh record and its row version. What the user typed stays in `command`…
     private async Task ReloadAsync() => note = (await Sender.Send(new GetNote(note.Id))).Value ?? note;
 
     // …unless they choose the saved version.

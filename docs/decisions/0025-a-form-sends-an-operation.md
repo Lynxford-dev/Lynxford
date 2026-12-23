@@ -43,8 +43,9 @@ are not filled in" without saying which; a save button that stays grey until the
 - **An error shows after its field was changed, or after a save was tried**, never on a form just opened.
 - **The button is never disabled for an empty field.** A failed save scrolls to the first wrong field, focuses it, opens the
   section (tab, folded block) it is in, and lists every wrong field by name.
-- **A conflict is a question.** `Reload` fetches the record, the typed text stays, and nothing is saved until the user picks
-  a version.
+- **A conflict is a question, asked in a dialog.** `Reload` fetches the record, the typed text stays, and the dialog says what
+  each answer does: take their version, or save mine over it at once. Someone who closes it stays in the form with everything
+  typed, and the next save asks again.
 - **Chrome 109 is the oldest browser supported** (the last one for Windows 7 and 8.1): no Popover API, and new CSS only with
   a fallback.
 - `Lynxford.Blazor` depends on `Lynxford.Operations`, and through it on nothing an app with operations does not have.
@@ -67,9 +68,12 @@ are not filled in" without saying which; a save button that stays grey until the
   just typed the last field. *Wins when* the action is dangerous and the user has to type a phrase first.
 - **Sending every key to the server** to keep the button up to date. On a slow link each key waits for a round trip.
 - **An abstract base page.** A component can have one base class, and it fills with everything. The form is composed instead.
+- **The question at the bottom of the form**, two links beside the error. The first version did it. Users did not see that they
+  were asked, and Save did nothing until they answered. *Wins when* there is no `LynxHost` on the page.
 
 ## Consequences
 
+- A form with `Reload` needs the `LynxHost`: the question is a dialog.
 - `Operation` runs on every check, so it only builds; it must not throw on a half-filled form.
 - A field that can be empty on the screen is nullable in the operation (`string? Name`, `decimal? Price`), although the
   validator guarantees a value by the time the handler runs: the handler writes `Name!`.

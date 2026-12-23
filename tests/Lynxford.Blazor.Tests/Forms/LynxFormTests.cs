@@ -186,37 +186,56 @@ public sealed class LynxFormTests : BunitContext
     }
 
     [Fact]
-    public async Task A_conflict_reloads_the_record_keeps_the_typed_text_and_waits_for_the_users_choice()
+    public async Task A_conflict_reloads_the_record_keeps_the_typed_text_and_asks_whose_version_stays()
     {
-        var page = await ConflictedAsync();
+        var (page, host, save) = await ConflictedAsync();
 
         Assert.Equal("Plan", Input(page, "Title").GetAttribute("value"));
-        Assert.Contains("Someone else has changed this record.", page.Find(".lynx-form-errors").TextContent, StringComparison.Ordinal);
-        await SubmitAsync(page);
+        Assert.Contains("Someone else has changed this record.", host.Find("[role=dialog]").TextContent, StringComparison.Ordinal);
+        Assert.False(save.IsCompleted);
         Assert.Single(server.Received);
     }
 
     [Fact]
-    public async Task Keeping_ones_own_version_saves_it_over_the_reloaded_one()
+    public async Task Saving_ones_own_version_saves_it_at_once_over_the_reloaded_one()
     {
-        var page = await ConflictedAsync();
+        var (page, host, save) = await ConflictedAsync();
 
-        await ChooseAsync(page, "Keep mine");
-        await SubmitAsync(page);
+        await AnswerAsync(host, "Save mine");
+        await save;
 
         Assert.Equal(("Plan", 2), (server.Received[^1].Input.Title, server.Received[^1].Version));
         Assert.Equal(1, page.Instance.Saved);
     }
 
     [Fact]
-    public async Task Taking_the_fresh_version_fills_the_fields_from_it()
+    public async Task Taking_the_other_version_fills_the_fields_from_it()
     {
-        var page = await ConflictedAsync();
+        var (page, host, save) = await ConflictedAsync();
 
-        await ChooseAsync(page, "Show their version");
+        await AnswerAsync(host, "Take their version");
+        await save;
 
         Assert.Equal("Theirs", Input(page, "Title").GetAttribute("value"));
         Assert.Equal("", page.Find(".lynx-form-errors").TextContent.Trim());
+        Assert.Single(server.Received);
+    }
+
+    [Fact]
+    public async Task Going_back_from_a_conflict_saves_nothing_and_the_next_save_asks_again()
+    {
+        var (page, host, save) = await ConflictedAsync();
+        await AnswerAsync(host, "Back to the form");
+        await save;
+        Assert.Contains("Not saved", page.Find(".lynx-form-errors").TextContent, StringComparison.Ordinal);
+
+        save = SubmitAsync(page);
+        Assert.Single(server.Received);
+        await AnswerAsync(host, "Save mine");
+        await save;
+
+        Assert.Equal(2, server.Received.Count);
+        Assert.Equal(1, page.Instance.Saved);
     }
 
     [Fact]
@@ -355,8 +374,10 @@ public sealed class LynxFormTests : BunitContext
         Assert.Equal("TEXTAREA", Input(page, "Text").TagName);
     }
 
-    private async Task<IRenderedComponent<NoteForm>> ConflictedAsync()
+    private async Task<(IRenderedComponent<NoteForm> Page, IRenderedComponent<LynxHost> Host, Task Save)> ConflictedAsync()
     {
+        JSInterop.SetupModule("./_content/Lynxford.Blazor/lynx-overlays.js").Mode = JSRuntimeMode.Loose;
+        var host = Render<LynxHost>();
         IRenderedComponent<NoteForm> page = default!;
         page = Render<NoteForm>(p => p.Add(x => x.Reload, () =>
         {
@@ -368,9 +389,11 @@ public sealed class LynxFormTests : BunitContext
             ? Result.Ok()
             : Result.Fail(Failure.Conflict("Changed meanwhile", FailureCodes.Concurrency)));
         await FillAsync(page);
-        await SubmitAsync(page);
-        return page;
+        return (page, host, SubmitAsync(page));
     }
+
+    private static Task AnswerAsync(IRenderedComponent<LynxHost> host, string text) =>
+        host.FindAll("[role=dialog] button").Single(b => b.TextContent.StartsWith(text, StringComparison.Ordinal)).ClickAsync(new());
 
     private static async Task FillAsync(IRenderedComponent<NoteForm> page)
     {
