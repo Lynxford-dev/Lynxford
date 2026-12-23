@@ -16,6 +16,17 @@ public sealed class LynxLoaderTests : BunitContext
         Assert.Single(loader.FindAll(".lynx-loader__ring"));
     }
 
+    [Fact]
+    public void Without_a_text_only_a_screen_reader_is_told()
+    {
+        Services.AddLynxfordBlazor();
+
+        var loader = Render<LynxLoader>(p => p.Add(x => x.Text, "")).Find("[role=status]");
+
+        Assert.Equal("", loader.TextContent.Trim());
+        Assert.Equal("Loading…", loader.GetAttribute("aria-label"));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
