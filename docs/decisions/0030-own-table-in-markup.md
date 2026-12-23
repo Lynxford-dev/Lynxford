@@ -14,7 +14,7 @@ table of their own, a query object of their own and a reload call after every ch
   the operation built now is not equal to the last one, the table asks again. Filters are the page's own fields.
 - **The answer is `PagedList<T>`**, in `Lynxford.Core`, because the handler that makes it knows nothing of Blazor.
 - **Pages of 50 by default** (`PageSize`), for rows in memory too. `Virtual` makes one long list of it: the framework's
-  `Virtualize` draws and asks only for the rows in sight.
+  `Virtualize` draws and asks only for the rows in sight. A row on its way has a bar in every cell, so the columns stay put.
 - **A header does two things at once**: the title sorts, a funnel beside it (`LynxFilter Compact`) filters.
 - **What was searched for is marked** (`Highlight`) in the columns that show a `Value`. The table only marks; it is the
   operation that searches.

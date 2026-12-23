@@ -45,6 +45,21 @@ public sealed class LynxTableTests : BunitContext
     }
 
     [Fact]
+    public async Task While_the_first_rows_are_on_their_way_every_cell_has_a_bar()
+    {
+        using var busy = new SemaphoreSlim(0);
+        server.Busy = busy;
+        var page = Render<PeoplePage>();
+
+        // The tick, the name, the age, the note; nothing under the actions.
+        Assert.Equal(4, page.Find("tr.lynx-table__wait").QuerySelectorAll("span").Length);
+
+        busy.Release();
+        await page.WaitForAssertionAsync(() => Assert.Equal(["Ann", "Bob", "Cid"], Names(page)));
+        Assert.Empty(page.FindAll(".lynx-table__wait"));
+    }
+
+    [Fact]
     public async Task Rows_of_an_operation_are_asked_for_again_when_a_filter_or_the_order_changes()
     {
         var page = Render<PeoplePage>();

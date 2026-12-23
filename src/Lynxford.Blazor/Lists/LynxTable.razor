@@ -55,9 +55,13 @@
                     }
                     else if (Virtual && Operation is not null)
                     {
+                        @if (!answered)
+                        {
+                            @Waiting
+                        }
                         <Virtualize @ref="virtualize" TItem="T" ItemsProvider="FindAsync" ItemSize="RowHeight" SpacerElement="tr" OverscanCount="10">
                             <ItemContent>@Row(context)</ItemContent>
-                            <Placeholder><tr class="lynx-table__wait" style="height:@(context.Size)px"><td colspan="@Width"><span></span></td></tr></Placeholder>
+                            <Placeholder>@Bones</Placeholder>
                             <EmptyContent>@Nothing</EmptyContent>
                         </Virtualize>
                     }
@@ -85,7 +89,7 @@
         @if (failure is null && (Footer is not null || !Virtual && total > PageSize))
         {
             <div class="lynx-table__foot">
-                <div>@Footer?.Invoke(total)</div>
+                <div>@(answered || Rows is not null ? Footer?.Invoke(total) : null)</div>
                 @if (!Virtual)
                 {
                     <LynxPager Page="page" PageChanged="TurnAsync" PageSize="PageSize" Total="total" />
@@ -99,11 +103,28 @@
     private RenderFragment Nothing => @<tr><td colspan="@Width" class="lynx-table__none">@Texts.NothingFound</td></tr>;
 
     private RenderFragment Waiting => @<text>
-        @for (var i = 0; i < 3; i++)
+        @for (var i = 0; i < 10; i++)
         {
-            <tr class="lynx-table__wait"><td colspan="@Width"><span></span></td></tr>
+            @Bones
         }
     </text>;
+
+    // A row that has not come yet: a bar in every cell, under the real headers.
+    private RenderFragment Bones =>
+        @<tr class="lynx-table__wait">
+            @if (SelectedChanged.HasDelegate)
+            {
+                <td class="lynx-table__tick"><span></span></td>
+            }
+            @foreach (var column in columns)
+            {
+                <td class="@column.CellClass"><span></span></td>
+            }
+            @if (RowActions is not null)
+            {
+                <td class="lynx-table__actions"></td>
+            }
+        </tr>;
 
     private RenderFragment Row(T row) =>
         @<tr @key="Key(row)" class="@RowClass?.Invoke(row)" data-lynx-row="@OnRowClick.HasDelegate" tabindex="@(OnRowClick.HasDelegate ? 0 : null)"

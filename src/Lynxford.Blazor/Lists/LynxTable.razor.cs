@@ -14,6 +14,7 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
 {
     private readonly List<LynxColumn<T>> columns = [];
     private Virtualize<T>? virtualize;
+    private bool answered;
     private CancellationTokenSource? running;
     private IReadOnlyList<T> found = [];
     private int page;
@@ -176,6 +177,7 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
     private void Take(Result result)
     {
         loading = false;
+        answered = true;
         failure = result.Failure;
         (found, total) = result.IsSuccess ? ((Result<PagedList<T>>)result).Value! : new([], 0);
     }
