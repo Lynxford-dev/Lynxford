@@ -95,8 +95,16 @@ internal sealed class CurrentUserId(OperationScope scope) : ICurrentUserId<Guid>
 {
     public async ValueTask<Guid?> GetAsync(CancellationToken ct)
     {
-        var state = await scope.FromCaller<AuthenticationStateProvider>().GetAuthenticationStateAsync();
-        return Guid.TryParse(state.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+        var signedIn = scope.FromCaller<AuthenticationStateProvider>();
+        try
+        {
+            var state = await signedIn.GetAuthenticationStateAsync();
+            return Guid.TryParse(state.User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
+        }
+        catch (InvalidOperationException)
+        {
+            return null;   // a background job: Blazor's provider throws where there is no page
+        }
     }
 }
 ```

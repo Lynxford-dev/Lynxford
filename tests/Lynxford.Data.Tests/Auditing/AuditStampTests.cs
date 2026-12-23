@@ -119,6 +119,16 @@ public class AuditStampTests
     }
 
     [Fact]
+    public async Task Saving_what_carries_no_stamps_does_not_ask_who_is_signed_in()
+    {
+        await using var database = await TestDatabase.CreateAsync(new NobodyToAsk());
+        await using var db = database.CreateDbContext();
+        db.Tags.Add(new Model.Tag { Name = "new" });
+
+        Assert.Equal(1, await db.SaveChangesAsync());
+    }
+
+    [Fact]
     public async Task A_synchronous_save_is_refused()
     {
         await using var database = await TestDatabase.CreateAsync(UserId);
@@ -128,5 +138,11 @@ public class AuditStampTests
 #pragma warning disable RS0030 // The banned call is the point: the test proves a synchronous save is refused.
         Assert.Throws<NotSupportedException>(() => db.SaveChanges());
 #pragma warning restore RS0030
+    }
+
+    // A background job in an app whose sign-in state lives in the page.
+    private sealed class NobodyToAsk : ICurrentUserId<Guid>
+    {
+        public ValueTask<Guid?> GetAsync(CancellationToken ct) => throw new InvalidOperationException("No page here");
     }
 }

@@ -16,11 +16,12 @@ internal sealed class AuditInterceptor<TUserId>(ICurrentUserId<TUserId> currentU
     {
         if (eventData.Context is not { } context) return result;
 
-        var userId = await currentUser.GetAsync(cancellationToken);
         var now = time.GetUtcNow().UtcDateTime;
 
         context.ChangeTracker.DetectChanges();
         RefuseOtherUserIdTypes(context);
+        // Asked only when there is somewhere to write the answer: a background job may have nobody to ask.
+        var userId = context.ChangeTracker.Entries<IAuditable<TUserId>>().Any() ? await currentUser.GetAsync(cancellationToken) : null;
 
         // Soft delete first: it turns a removal into a change, which the stamps then record as an update.
         SoftDeletion.Apply(context, now);

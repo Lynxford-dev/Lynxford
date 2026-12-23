@@ -14,23 +14,26 @@ internal sealed class TestDatabase : IDbContextFactory<TestDbContext>, IAsyncDis
     // Encrypted columns need keys before the first query; every test uses the same ones.
     static TestDatabase() => FieldEncryption.Configure(TestKeys.Create(1));
 
-    private TestDatabase(string connectionString, Guid? userId, IServiceProvider? services)
+    private TestDatabase(string connectionString, ICurrentUserId<Guid> user, IServiceProvider? services)
     {
         options = new DbContextOptionsBuilder<TestDbContext>()
             .UseSqlServer(connectionString)
             .UseExceptionProcessor()
             .AddInterceptors(
                 new DomainEventDispatcher(services ?? new ServiceCollection().BuildServiceProvider()),
-                new AuditInterceptor<Guid>(new FixedUser(userId), Time), QueryGuard.Instance)
+                new AuditInterceptor<Guid>(user, Time), QueryGuard.Instance)
             .Options;
     }
 
     public FixedTime Time { get; } = new(new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero));
 
     // services: where domain event handlers come from; none by default.
-    public static async Task<TestDatabase> CreateAsync(Guid? userId, IServiceProvider? services = null)
+    public static Task<TestDatabase> CreateAsync(Guid? userId, IServiceProvider? services = null) =>
+        CreateAsync(new FixedUser(userId), services);
+
+    public static async Task<TestDatabase> CreateAsync(ICurrentUserId<Guid> user, IServiceProvider? services = null)
     {
-        var database = new TestDatabase(await SqlServer.NewDatabaseAsync(), userId, services);
+        var database = new TestDatabase(await SqlServer.NewDatabaseAsync(), user, services);
         await using var db = database.CreateDbContext();
         await db.Database.EnsureCreatedAsync();
         return database;
