@@ -80,6 +80,21 @@ What it has to do:
 - `UserManager` saves in every call (`AutoSaveChanges` of the EF store), so either the calls run inside
   `ExecuteInTransactionAsync` on the store's own context, or a `DbContext` extension does the work without `UserManager`.
 
+## No nullable enums
+
+**First real need: an operation a form fills in** (2026-12-23). Decided, not built.
+
+- `public TaxGroup? TaxGroup { get; set; } = TaxGroup.Group3;` does not compile: with the `?` the name means the property, not
+  the enum, so the default needs a longer path to the type. Without the `?` it is fine.
+- Wanted: an enum that may be absent has `None = 0`, and no property is `SomeEnum?`.
+
+What it has to do:
+
+- A convention, `EnumsAreNotNullable(assembly, except)`, called from the app's test like the others. An app whose database
+  already stores 0 for a real value does not call it: adding `None = 0` there changes what every stored row means.
+- Decide which types it reads: entities and operations for sure. In a filter, null means "any", which is not `None`.
+- A list of choices built with `Enum.GetValues` shows `None` too; the select field has to leave it out.
+
 ## Left out of the first form
 
 Each waits for a page that needs it ([0025](decisions/0025-a-form-sends-an-operation.md)):

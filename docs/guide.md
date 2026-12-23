@@ -134,7 +134,7 @@ public sealed record CreateClientRequest : IOperation<Result<Guid>>, ICompanySco
     public required Guid CompanyId { get; init; }      // the page supplies it
     public string? Name { get; set; }                  // the user fills it in: the form binds to it
     public TaxSystem TaxSystem { get; set; } = TaxSystem.Simplified;
-    public TaxGroup? TaxGroup { get; set; }
+    public TaxGroup TaxGroup { get; set; } = TaxGroup.Group3;
     …
 
     // 1. The request on its own: every broken field at once, no queries.
@@ -175,7 +175,7 @@ public sealed record CreateClientRequest : IOperation<Result<Guid>>, ICompanySco
     {
         CompanyId = CompanyId,
         Name = Name!.Trim(),
-        TaxGroup = TaxSystem == TaxSystem.Simplified ? TaxGroup : null,   // the page may still hold a hidden choice
+        TaxGroup = TaxSystem == TaxSystem.Simplified ? TaxGroup : TaxGroup.None,   // the page may still hold a hidden choice
         …
     };
 }
@@ -198,11 +198,11 @@ one chain silently switches off the first check:
 
 ```csharp
 // Wrong: NotNull() runs only when both conditions hold, that is never.
-RuleFor(p => p.TaxGroup).NotNull().When(p => p.Simplified).Null().When(p => !p.Simplified);
+RuleFor(p => p.VatNumber).NotNull().When(p => p.PaysVat).Null().When(p => !p.PaysVat);
 
 // Right: one RuleFor per condition, and a test for each side of the pair.
-RuleFor(p => p.TaxGroup).NotNull().When(p => p.Simplified);
-RuleFor(p => p.TaxGroup).Null().When(p => !p.Simplified);
+RuleFor(p => p.VatNumber).NotNull().When(p => p.PaysVat);
+RuleFor(p => p.VatNumber).Null().When(p => !p.PaysVat);
 ```
 
 The form validates as the user types with the same request-only validator; the data rules run only in the pipeline:
