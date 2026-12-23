@@ -1,6 +1,6 @@
 # 0007. No repository or unit of work over EF Core
 
-Status: Accepted
+Status: Accepted. Inside an operation the context is one, shared by its steps, since [0052](0052-an-operation-has-one-context.md).
 
 ## Context
 

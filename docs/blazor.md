@@ -5,12 +5,15 @@ How a form works is in the [guide](guide.md#a-form); here is everything around i
 
 ## Set-up
 
+Blazor Server on .NET 10, components drawn interactively (`InteractiveServer`): on a static page nothing reacts to a click. Forms, tables
+and `LynxLoad` send operations, so the app has [the pipeline](guide.md#the-pipeline). Browsers from Chrome 109 on.
+
 ```csharp
 builder.Services.AddLynxfordBlazor(t => t.NotANumber = "Введіть число.");   // every built-in text can be replaced
 ```
 
 Dates and numbers follow the thread's culture. An app that keeps its threads on the invariant one names the language there too:
-`t.Culture = CultureInfo.GetCultureInfo("uk-UA")`.
+`t.Culture = CultureInfo.GetCultureInfo("uk-UA")`. "Today" is the server's day; when the users are elsewhere, `t.TimeZone` says where.
 
 ```html
 <link rel="stylesheet" href="_content/Lynxford.Blazor/lynx.css" />   <!-- first -->
@@ -61,7 +64,8 @@ A user's colour is checked with `LynxTheme.IsColor` in the validator of the oper
 - Common to all: `Label`, `Hint`, `Required` (only marks the label), `Disabled`, `Class`; `ReadOnly` where one types. HTML attributes go to the input.
 - Lists take `LynxOption<T>`: `new(OrderStatus.Ready, "Ready", "The customer can come")`.
 - Without a form a field is just an input with a label. Inside a form it must belong to the operation, or say `PageOnly`.
-- An app's own field:
+- Numbers: `1,5` and `1.5` are the same. `1,234` is refused where the language puts a comma between thousands: it could mean either.
+- An app's own field (`LynxTextInput<T>` when one types in it: it has `ReadOnly`):
 
 ```razor
 @inherits LynxInput<string>

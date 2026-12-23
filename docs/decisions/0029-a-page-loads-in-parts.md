@@ -32,7 +32,7 @@ connection: the whole tab is lost with everything typed in it.
   away: a form would lose what was typed. *Wins when* the drawing itself can break; `LynxDialogs` puts one around a dialog.
 - **Streaming rendering.** It is for pages without a connection. *Wins when* the page is static.
 - **A component of the app's as the loader.** *Wins when* a picture and a text are not enough; until then `Waiting` takes any markup.
-- **A cache of answers.** *Wins when* the same question is slow and asked often; see the backlog.
+- **A cache of answers.** *Wins when* the same question is slow and asked often: [0051](0051-a-read-says-it-is-cached.md), below the page.
 
 ## Consequences
 

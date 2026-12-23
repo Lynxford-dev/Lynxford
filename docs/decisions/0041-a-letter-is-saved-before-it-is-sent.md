@@ -36,6 +36,6 @@ question support hears most, "did they get the letter?", has no answer.
 
 ## Consequences
 
-- The Data Protection keys must be kept (a folder, a database, a vault). Lost keys leave the journal without the letters' texts.
+- The Data Protection keys must be kept (a folder, a vault), and not in the same database: its copy would open the letters by itself. Lost keys leave the journal without the letters' texts.
 - `Sent` means the mail service took it. `Delivered` and `Bounced` come only when the app passes the service's reports to
   `IEmailJournal.ReportAsync`.

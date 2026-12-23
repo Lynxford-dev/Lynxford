@@ -1,6 +1,7 @@
 # 0022. Lynxford.Identity: a base user, platform roles with ids from their names
 
-Status: Accepted. How a deletion is saved is changed by [0053](0053-deleting-a-user-is-one-save.md).
+Status: Accepted. How a deletion is saved is changed by [0053](0053-deleting-a-user-is-one-save.md). "No personal data is
+kept" is about the user's own rows: the journal of letters ([0041](0041-a-letter-is-saved-before-it-is-sent.md)) keeps the address up to 90 days.
 
 ## Context
 

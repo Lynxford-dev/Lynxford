@@ -10,7 +10,7 @@ Letters written as `.razor` components, sent in the background with retries, eve
 builder.Services.AddDbContextFactory<AppDbContext>((sp, o) => o.UseSqlServer(…).UseDomainEvents(sp), ServiceLifetime.Scoped);
 builder.Services.AddHangfire(o => o.UseSqlServerStorage(…));
 builder.Services.AddHangfireServer();
-builder.Services.AddDataProtection().PersistKeysToFileSystem(new("/keys"));   // or a database, a vault; keep them
+builder.Services.AddDataProtection().PersistKeysToFileSystem(new("/keys"));   // or a vault; keep them, and not in this database
 
 builder.Services.InstallServices(builder.Configuration, typeof(Program).Assembly);   // finds MailSettings, below
 builder.Services.AddLynxfordEmail<AppDbContext>(o => o.Theme = new() { … }, typeof(Program).Assembly);   // where the letters are
@@ -29,6 +29,9 @@ internal sealed class MailSettings : ISettings, IEmailSettings, ISmtpSettings
     public required string Host { get; init; }          // ISmtpSettings: your own interface
 }
 ```
+
+The keys open every letter in the journal. In the same database they would travel with every copy of it, and the copy would open the codes and
+links by itself. In production the app warns at its start when nothing says where the keys are.
 
 In the context: `modelBuilder.ApplyLynxfordEmail();`, then a migration. It adds three tables in the schema `email`. If something is
 missing (a transport, the sender's address, the tables, domain events, a letter's view) the app says so at its start.
@@ -159,8 +162,14 @@ They ask `IPermissionChecker` for three permissions, and the app does not start 
 Codes and reset links are not in the journal as long as their letters say so (`KeepContent`, above). A letter that lets somebody in and
 is kept by mistake makes `Read` as good as access to that person's account.
 
-**Coming from a version without `KeepContent`:** add a migration (one column, `KeepContent`). EF fills it with `false`, so the letters
+**Coming from a version without `KeepContent`:** add a migration (two columns, `KeepContent` and `FoundAt`). EF fills it with `false`, so the letters
 already in the journal are hidden. Give `EmailPermissions.Samples` to those who used the gallery.
+
+## What else keeps addresses
+
+- **The Hangfire dashboard** shows a letter's id, never its address or text. It is open only to local requests until the app gives it an
+  `IDashboardAuthorizationFilter`; whoever gets in can start and delete jobs, so give it to administrators only.
+- **The journal** keeps the address of a user who has been deleted until the letter's `KeepFor` ends.
 
 ## A test for every letter
 

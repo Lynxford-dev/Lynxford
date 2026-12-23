@@ -18,6 +18,17 @@ Small, readable building blocks for .NET apps — the base you start every proje
 How to write an operation: [docs/guide.md](docs/guide.md). Every rule and its source: [docs/rules.md](docs/rules.md).
 Why things are the way they are: [docs/decisions](docs/decisions/README.md).
 
+## Install
+
+.NET 10. Each package on its own, all of one version:
+
+```
+dotnet add package Lynxford.Core
+```
+
+What goes into which project, and the first lines of `Program.cs`: [the guide](docs/guide.md#set-up). `Lynxford.Email` also needs
+[Hangfire](docs/email.md#set-up), `Lynxford.Blazor` [its stylesheet and a line in the layout](docs/blazor.md#set-up).
+
 ## Lynxford.Core
 
 ### Expected failure vs bug
@@ -246,7 +257,8 @@ builder.Services.AddIdentity<User, IdentityRole<Guid>>().AddEntityFrameworkStore
 ```
 
 `AddLynxford` adds the sign-in rules. A user with `BlockedAt` set cannot sign in by any route: password, two-factor,
-external login, or a direct `SignInAsync` after an email confirmation. Their open sessions end within a minute. A wrong
+external login, or a direct `SignInAsync` after an email confirmation. Their open sessions end within a minute, a tab that is already
+open with [one more class](#open-tabs). A wrong
 password always counts towards lockout, even where a page passes `lockoutOnFailure: false`.
 
 A password sign-in never tells a stranger whether an account exists. The password is checked first, and a wrong one is
@@ -293,11 +305,11 @@ the log of it, are the app's:
 var started = await signIn.StartImpersonationAsync(admin, target, admin.FirstName);   // Failure for an admin, blocked or deleted target
 var back = await signIn.StopImpersonationAsync();                     // the admin is themselves again (or signed out if blocked)
 User.ImpersonatorId();                                                // who is behind this session, for a banner
-await signIn.SignOutEverywhereAsync();                                // every session of this user ends within a minute
+await signIn.SignOutEverywhereAsync();                                // every session of this user ends within a minute; an open tab: see below
 ```
 
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
-`deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims, tokens and passkeys go, open sessions end, and
+`deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims, tokens and passkeys go, open sessions end ([open tabs](#open-tabs)), and
 `DeletedAt` is set. The row stays, so `CreatedBy` and the history still point somewhere, and the email and the Google
 account are free to sign up with again. It is one save, together with what the app changed in the same context. The app clears its own fields by overriding `Anonymize`:
 
@@ -308,6 +320,32 @@ public class User : LynxfordUser
     protected override void Anonymize() => FirstName = null;
 }
 ```
+
+What lies outside the user's row is the app's to clear. The journal of `Lynxford.Email` keeps the address a letter went to until the
+letter is deleted by age, 90 days by default (`KeepFor`).
+
+### Open tabs
+
+"Within a minute" is about requests: the cookie is checked again when one comes. An open Blazor Server tab makes none, so a blocked user
+goes on working in it until they reload. An app on Blazor Server adds the check itself:
+
+```csharp
+internal sealed class OpenTabs(ILoggerFactory logs, IServiceScopeFactory scopes) : RevalidatingServerAuthenticationStateProvider(logs)
+{
+    protected override TimeSpan RevalidationInterval => TimeSpan.FromMinutes(1);
+
+    protected override async Task<bool> ValidateAuthenticationStateAsync(AuthenticationState state, CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var signIn = scope.ServiceProvider.GetRequiredService<SignInManager<User>>();
+        return await signIn.ValidateSecurityStampAsync(state.User) is not null;
+    }
+}
+
+builder.Services.AddScoped<AuthenticationStateProvider, OpenTabs>();   // after AddRazorComponents
+```
+
+The tab is then signed out: `AuthorizeView` and the permission checks see nobody.
 
 ## License
 

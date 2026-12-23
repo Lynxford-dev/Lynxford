@@ -1,6 +1,6 @@
 # 0010. Packages are split by what they make you depend on and where they go
 
-Status: Accepted
+Status: Accepted. The packages that came later, by the same rule, are in the [README](../../README.md).
 
 ## Context
 

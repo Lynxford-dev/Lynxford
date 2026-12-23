@@ -1,6 +1,7 @@
 # 0015. Validation checks the request, then the data — all broken rules at once
 
-Status: Accepted. Supersedes [0003](0003-validator-checks-the-request-only.md).
+Status: Accepted. Supersedes [0003](0003-validator-checks-the-request-only.md). How a form checks what is typed is changed
+by [0025](0025-a-form-sends-an-operation.md).
 
 ## Context
 

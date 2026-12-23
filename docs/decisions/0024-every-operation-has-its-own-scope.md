@@ -43,8 +43,7 @@ builder.Services.AddOperationScopes();   // after AddMediator: it replaces the I
   `AuthenticationStateProvider` in its constructor gets the operation's own, which knows no user.
 - What the scope step finds may be kept in a scoped service; the `AsyncLocal` of 0014 is needed only without operation
   scopes.
-- Handlers still take `IDbContextFactory`. One context shared by the steps of an operation is now possible, but not
-  decided: see the [backlog](../backlog.md).
+- One context shared by the steps of an operation is now possible: [0052](0052-an-operation-has-one-context.md).
 
 ## Sources
 

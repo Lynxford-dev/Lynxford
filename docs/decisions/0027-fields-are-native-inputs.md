@@ -1,6 +1,6 @@
 # 0027. A field is the browser's own input in one common frame
 
-Status: Accepted
+Status: Accepted. `disabled` got a parameter in [0055](0055-disabled-is-a-parameter.md).
 
 ## Context
 

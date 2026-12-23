@@ -5,6 +5,8 @@ rules with their sources is in [rules](rules.md).
 
 ## Set up
 
+An app needs .NET 10. The packages are on nuget.org; take the same version of all of them.
+
 ```xml
 <PackageReference Include="Lynxford.Core" />
 <PackageReference Include="Lynxford.Data" />
@@ -42,7 +44,7 @@ public abstract class AppEntity : AuditableEntity<Guid, Guid>, ISoftDelete
 }
 
 public class Client : AppEntity { … }
-public class AppUser : IdentityUser<Guid>, IEntity<Guid>, IAuditable<Guid> { … }   // base taken: the interfaces
+public class AppUser : LynxfordUser { … }   // Lynxford.Identity: a user has a base of its own
 ```
 
 Each entity is configured in its own file next to it — `ClientConfiguration : IEntityTypeConfiguration<Client>` — and
@@ -70,6 +72,7 @@ Every user action is a message sent through one pipeline ([0014](decisions/0014-
 builder.Services.AddMediator((MediatorOptions o) =>
 {
     o.ServiceLifetime = ServiceLifetime.Scoped;   // not the library's Singleton
+    // Named here, only these are looked at: with Lynxford.Email.Blazor add typeof(LynxEmailJournal), or its pages find no handlers.
     o.Assemblies = [typeof(CreateClientRequest)];
     o.PipelineBehaviors =
     [
@@ -231,11 +234,8 @@ RuleFor(p => p.VatNumber).NotNull().When(p => p.PaysVat);
 RuleFor(p => p.VatNumber).Null().When(p => !p.PaysVat);
 ```
 
-The form validates as the user types with the same request-only validator; the data rules run only in the pipeline:
-
-```razor
-<MudForm Model="command" Validation="@Validator.ValidateValue(command)">
-```
+The form checks what the user types with the same request-only validator ([below](#a-form)); the data rules run only in the
+pipeline.
 
 An update loads the row fresh, so its row version is the database's own and never clashes. To catch an edit made
 while the form was open, the entity is `IVersioned`, the request carries the `RowVersion` the form was loaded with (its
@@ -435,7 +435,7 @@ public sealed record ClientFilter(string? Code, ClientListView View)
     internal IQueryable<Client> Apply(IQueryable<Client> clients, CompanyCaller caller, DateTime todayStart) => clients
         .WhereIf(View == ClientListView.Mine, c => c.ResponsibleId == caller.MemberId)
         .WhereIf(View == ClientListView.Today, c => c.CreatedAt >= todayStart)
-        .WhereIf(Code is not null, c => c.CodeHash == FieldEncryption.CodeHash(Code!));   // encrypted: search the hash
+        .WhereIf(Code is not null, c => c.CodeHash == FieldEncryption.Keys.LookupHash("client-code", Code!));   // encrypted: search the hash
 }
 ```
 
@@ -496,6 +496,17 @@ if (dsn.Length > 0)
 
 `operation.outcome` says how each operation ended, `operation.cached` whether the cache answered.
 
+## Several servers
+
+One server needs nothing of this. With two, or with a container that is replaced:
+
+- **Data Protection keys** in one place that lasts, for all servers: sign-in cookies and the letters of `Lynxford.Email` are sealed with
+  them. `AddDataProtection().SetApplicationName("shop").PersistKeysTo…`, not in the database the letters are in.
+- **One user stays on one server** (session affinity): a Blazor Server tab lives in the memory of the server that opened it.
+- **`OperationCache` is per server**: a drop on one leaves the answers of the others until their time ends. Keep `CacheFor` short.
+- **The per-IP sign-in limit** is counted by each server on its own, so two servers let twice as many tries through.
+- `Lynxford.Timings` and `Lynxford.Email` are made for it: the totals add up in the database, a letter is taken by one server.
+
 ## The architecture tests
 
 ```csharp
@@ -506,7 +517,7 @@ public class ConventionTests
     [Fact] public void Every_request_has_a_validator() => LynxfordConventions.EveryRequestHasAValidator(App);
     [Fact] public void Services_never_return_entities() => LynxfordConventions.ServicesNeverReturnEntities(App, typeof(AppDbContext));
     [Fact] public void Operations_never_return_entities() => LynxfordConventions.OperationsNeverReturnEntities(App, typeof(AppDbContext));
-    [Fact] public void Components_never_hold_a_db_context() => LynxfordConventions.ComponentsDoNotInjectDbContext(typeof(App.Web).Assembly);
+    [Fact] public void Components_never_hold_a_db_context() => LynxfordConventions.ComponentsDoNotInjectDbContext(typeof(MainLayout).Assembly);
     [Fact] public void Clients_take_no_outside_sdk() => LynxfordConventions.DoesNotDependOn(App, "MyApp.Clients", "Azure", "System.Net.Http");
     [Fact] public void Suppressions_say_why() => LynxfordConventions.SuppressionsSayWhy(Folder("../../src"));
     [Fact] public void Every_message_is_an_operation() => LynxfordConventions.EveryMessageIsAnOperation(App);
@@ -519,6 +530,9 @@ public class ConventionTests
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, relative));
 }
 ```
+
+`EveryRequestHasAValidator` looks at types named `…Request`. An operation without the word, `DeleteClient(Guid ClientId)`, is one that
+has nothing to check; a form's operation gets the name, or the test does not see it.
 
 A test of an operation checks its result in one line, without `!`; a wrong outcome shows the failure that came instead:
 
