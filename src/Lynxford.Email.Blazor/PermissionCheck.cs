@@ -1,0 +1,20 @@
+using Lynxford.Operations;
+using Mediator;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace Lynxford.Email.Blazor;
+
+// Without the behavior nobody asks for the permissions of these pages, and nothing says so: the journal is open to everyone.
+// Read from the registrations: creating the behavior would create the app's own checker outside of any request.
+internal sealed class PermissionCheck(IServiceCollection services) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken) =>
+        services.Any(s => s.ServiceType == typeof(IPipelineBehavior<GetEmail, Result<EmailDetails>>)
+                && s.ImplementationType == typeof(AuthorizationBehavior<GetEmail, Result<EmailDetails>>))
+            ? Task.CompletedTask
+            : throw new InvalidOperationException(
+                "Nobody checks who may read the mail journal: add typeof(AuthorizationBehavior<,>) to PipelineBehaviors in AddMediator.");
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}

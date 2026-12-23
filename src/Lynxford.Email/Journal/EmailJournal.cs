@@ -22,13 +22,14 @@ internal sealed class EmailJournal(
         var rows = await emails.OrderByDescending(e => e.QueuedAt).ThenBy(e => e.Id).Skip(filter.Skip).Take(filter.Take)
             .Select(e => new
             {
-                e.Id, e.To, e.Letter, e.Subject, e.Status, e.QueuedAt, e.SentAt, e.NextAttemptAt, e.Report,
+                e.Id, e.To, e.Letter, e.Subject, e.KeepContent, e.Status, e.QueuedAt, e.SentAt, e.NextAttemptAt, e.Report,
                 Attempts = e.Attempts.Count,
                 Error = e.Attempts.OrderByDescending(a => a.At).Select(a => a.Error).FirstOrDefault(),
             })
             .ToListAsync(ct);
 
-        return new([.. rows.Select(e => Summary(e.Id, e.To, e.Letter, e.Subject, e.Status, e.QueuedAt, e.SentAt, e.NextAttemptAt, e.Attempts, e.Report ?? e.Error))], total);
+        return new([.. rows.Select(e => Summary(e.Id, e.To, e.Letter, e.KeepContent ? e.Subject : null, e.Status, e.QueuedAt, e.SentAt, e.NextAttemptAt, e.Attempts,
+            e.Report ?? e.Error))], total);
     }
 
     public async Task<Result<EmailDetails>> GetAsync(Guid id, CancellationToken ct = default)
@@ -38,7 +39,7 @@ internal sealed class EmailJournal(
             return NoLetter;
 
         var tries = email.Attempts.OrderBy(a => a.At).Select(a => new EmailTry(a.At, a.Error)).ToList();
-        var summary = Summary(email.Id, email.To, email.Letter, email.Subject, email.Status, email.QueuedAt, email.SentAt, email.NextAttemptAt,
+        var summary = Summary(email.Id, email.To, email.Letter, email.KeepContent ? email.Subject : null, email.Status, email.QueuedAt, email.SentAt, email.NextAttemptAt,
             tries.Count, email.Report ?? tries.LastOrDefault()?.Error);
         return new EmailDetails
         {
@@ -62,10 +63,12 @@ internal sealed class EmailJournal(
             return Failure.Business("This letter is still on its way.");
         if (email.ExpiresAt <= now)
             return Failure.Business("What this letter says is no longer true: its link or code has expired.", EmailFailureCodes.Expired);
+        if (!email.KeepContent)
+            return Failure.Business("What was written in this letter is not kept, so it cannot be sent again.", EmailFailureCodes.NotKept);
 
         var again = new EmailRecord
         {
-            To = email.To, RedirectedTo = addresses.RedirectAllTo, Letter = email.Letter, Subject = email.Subject, Body = email.Body,
+            To = email.To, RedirectedTo = addresses.RedirectAllTo, Letter = email.Letter, Subject = email.Subject, Body = email.Body, KeepContent = true,
             QueuedAt = now, NextAttemptAt = now, ExpiresAt = email.ExpiresAt, RepeatOf = email.Id,
         };
         again.DomainEvents.Add(new EmailQueued(again));
@@ -93,7 +96,7 @@ internal sealed class EmailJournal(
         return new(subject, body.Html, body.Text, await PictureStore.FindAsync(db, body.Html, ct));
     }
 
-    private EmailSummary Summary(Guid id, string to, string letter, byte[] subject, EmailStatus status, DateTime queuedAt, DateTime? sentAt,
+    private EmailSummary Summary(Guid id, string to, string letter, byte[]? subject, EmailStatus status, DateTime queuedAt, DateTime? sentAt,
         DateTime nextAttemptAt, int attempts, string? problem) => new()
         {
             Id = id,
@@ -101,7 +104,8 @@ internal sealed class EmailJournal(
             Letter = letter,
             // A letter removed from the app since then keeps its key for a name.
             LetterName = registry.All.FirstOrDefault(l => l.Key == letter)?.Name ?? letter,
-            Subject = seal.TryOpen(subject),
+            Subject = subject is null ? null : seal.TryOpen(subject),
+            KeepContent = subject is not null,
             Status = status,
             QueuedAt = queuedAt,
             SentAt = sentAt,

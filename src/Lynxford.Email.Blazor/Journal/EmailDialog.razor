@@ -7,7 +7,11 @@
         <LynxLoad T="EmailDetails" Operation="new GetEmail(Id)" OnLoaded="e => email = e" Context="e">
             <div class="lynx-email">
                 <EmailRoute Email="e" />
-                @if (e.Content is null)
+                @if (!e.Summary.KeepContent)
+                {
+                    <LynxAlert>@Texts.NotKept</LynxAlert>
+                }
+                else if (e.Content is null)
                 {
                     <LynxAlert Tone="LynxTone.Warning">@Texts.Unreadable</LynxAlert>
                 }

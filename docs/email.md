@@ -80,8 +80,13 @@ It only shows what it was given: `@inject` is refused at the start, and `OnIniti
 that has to live without Blazor, or whose view needs a service, is two files: a record `RepairReady : ILetter<RepairReady>` and a view
 with `@inherits LetterView<RepairReady>`, which reads `@Letter.Bike`.
 
-Two more properties when they are needed: `ValidFor` (after this time it is not sent: a code, a link) and `Cooldown` (the same letter to
-the same address not more often than this).
+Three more properties when they are needed: `ValidFor` (after this time it is not sent: a code, a link), `Cooldown` (the same letter to
+the same address not more often than this) and `KeepContent`.
+
+**`KeepContent => false`: the journal does not keep what is written in it.** Nobody sees the subject or the text there, both are erased as
+soon as the letter is sent or given up, and it cannot be sent again; who got it, when and whether it arrived stays. It is the default for a
+letter with `ValidFor`, because what expires is a code or a link that lets somebody in. Set it by hand when that guess is wrong either way:
+a reset link without `ValidFor` needs `false`, an offer valid for a week can say `true`.
 
 Blocks: `LetterLayout`, `LetterText`, `LetterButton`, `LetterLink`, `LetterCode`, `LetterRows` / `LetterRow`, `LetterImage`; `HtmlOnly` and
 `TextOnly` for what belongs to one part only. Put the logo and the address into a frame of your own once, as the demo's
@@ -143,8 +148,19 @@ builder.Services.AddLynxfordEmailBlazor(t => t.SendAgain = "Надіслати �
 <div style="height: 80vh"><LynxEmailJournal /></div>
 ```
 
-They ask `IPermissionChecker` for `EmailPermissions.Read` and `EmailPermissions.Send`. **Reading is as good as access to every account**: the
-journal shows sign-in codes and reset links. Give it to the administrator only.
+They ask `IPermissionChecker` for three permissions, and the app does not start without `AuthorizationBehavior` in its pipeline:
+
+| | |
+|---|---|
+| `EmailPermissions.Samples` | The gallery. Made-up data only. |
+| `EmailPermissions.Read` | The journal: people's addresses, and the text of the letters that are kept. |
+| `EmailPermissions.Send` | Send a letter again, and samples to any address. |
+
+Codes and reset links are not in the journal as long as their letters say so (`KeepContent`, above). A letter that lets somebody in and
+is kept by mistake makes `Read` as good as access to that person's account.
+
+**Coming from a version without `KeepContent`:** add a migration (one column, `KeepContent`). EF fills it with `false`, so the letters
+already in the journal are hidden. Give `EmailPermissions.Samples` to those who used the gallery.
 
 ## A test for every letter
 

@@ -15,8 +15,9 @@ to be exact: one style of the app leaking into the letter, and the admin sees so
   reach it. The empty `sandbox` forbids scripts, forms and navigation, so a click on a real reset link in the journal does not use it up.
 - **It is the HTML that is sent**, except that pictures are written in place and links are pointed at a new window, which
   the sandbox does not open.
-- **Everything goes through operations** with two permissions: `EmailPermissions.Read` and `EmailPermissions.Send`. Reading shows
-  every sign-in code and reset link, so it equals access to every account.
+- **Everything goes through operations** with three permissions: `EmailPermissions.Samples` for the gallery, `Read` for the journal and
+  `Send`. The gallery has only made-up data, so a designer or a translator may see it without seeing anybody's letters. Without
+  `AuthorizationBehavior` nobody would ask for them, so the app does not start.
 
 ## Rejected
 

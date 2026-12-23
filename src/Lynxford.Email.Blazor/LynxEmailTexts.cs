@@ -78,6 +78,15 @@ public sealed class LynxEmailTexts
     /// <summary>In place of a letter whose keys are lost.</summary>
     public string Unreadable { get; set; } = "The keys this letter was encrypted with are gone, so its text cannot be shown.";
 
+    /// <summary>In place of a letter whose text is not kept (<see cref="ILetter.KeepContent"/>).</summary>
+    public string NotKept { get; set; } = "The text of this letter is not kept, because it lets somebody in. The journal knows only what became of it.";
+
+    /// <summary>The same in a row of the journal.</summary>
+    public string NotKeptShort { get; set; } = "Text not kept";
+
+    /// <summary>The same in the gallery, over the sample.</summary>
+    public string NotKeptSample { get; set; } = "The journal will not keep the text of this letter.";
+
     /// <summary>The first stop of the route: the app has handed the letter over.</summary>
     public string RouteQueued { get; set; } = "Written and queued";
 

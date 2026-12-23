@@ -34,6 +34,10 @@
                         <LynxButton OnClick="SendAsync" Class="lynx-dense">@Texts.SendSample</LynxButton>
                     </div>
                 </div>
+                @if (!current.KeepContent)
+                {
+                    <LynxAlert>@Texts.NotKeptSample</LynxAlert>
+                }
                 <LynxLoad Operation="new DrawSample(current.Key, sample)" Context="drawn" Class="lynx-gallery__letter">
                     <LynxLetterPreview Letter="drawn" />
                 </LynxLoad>

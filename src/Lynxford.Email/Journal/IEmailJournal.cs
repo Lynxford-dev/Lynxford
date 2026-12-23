@@ -1,8 +1,8 @@
 namespace Lynxford.Email;
 
 /// <summary>
-/// Who got which letter, whether it went out, and what was written in it, for <see cref="LynxfordEmailOptions.KeepFor"/>. It shows
-/// reset links and codes too: let only the people you trust with every account see it.
+/// Who got which letter, whether it went out, and what was written in it, for <see cref="LynxfordEmailOptions.KeepFor"/>. What is
+/// written in a letter with a code or a link that lets somebody in is not kept: see <see cref="ILetter.KeepContent"/>.
 /// </summary>
 public interface IEmailJournal
 {
@@ -14,7 +14,7 @@ public interface IEmailJournal
 
     /// <summary>
     /// Sends the same letter once more, as a new line of the journal. Refused with <see cref="EmailFailureCodes.Expired"/>
-    /// when what it says is no longer true. The answer is the new letter's id.
+    /// when what it says is no longer true, and with <see cref="EmailFailureCodes.NotKept"/> when that is not kept. The answer is the new letter's id.
     /// </summary>
     Task<Result<Guid>> SendAgainAsync(Guid id, CancellationToken ct = default);
 

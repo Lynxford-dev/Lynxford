@@ -60,7 +60,8 @@ internal sealed class LetterRegistry
         var samples = typeof(LetterRegistry).GetMethod(nameof(SamplesOf), BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(letter).CreateDelegate<Func<IReadOnlyList<ILetter>>>();
         var display = letter.GetCustomAttribute<DisplayAttribute>();
-        var info = new LetterInfo(letter.Name, display?.GetName() ?? letter.Name, display?.GetDescription(), display?.GetGroupName(), samples().Count);
+        var info = new LetterInfo(letter.Name, display?.GetName() ?? letter.Name, display?.GetDescription(), display?.GetGroupName(),
+            samples().Count, samples() is not [var first, ..] || first.KeepContent);
         return new(info, letter, view, samples);
     }
 

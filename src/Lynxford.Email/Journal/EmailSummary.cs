@@ -15,8 +15,11 @@ public sealed record EmailSummary
     /// <summary>What people call the letter.</summary>
     public required string LetterName { get; init; }
 
-    /// <summary>The subject line; null when the keys it was encrypted with are lost.</summary>
+    /// <summary>The subject line; null when it is not kept, or the keys it was encrypted with are lost.</summary>
     public required string? Subject { get; init; }
+
+    /// <summary>False: what is written in it is not kept (<see cref="ILetter.KeepContent"/>), so there is nothing to show or send again.</summary>
+    public required bool KeepContent { get; init; }
 
     /// <summary>Where it is on its way.</summary>
     public required EmailStatus Status { get; init; }

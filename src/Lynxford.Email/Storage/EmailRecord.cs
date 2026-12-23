@@ -12,9 +12,12 @@ internal sealed class EmailRecord : Entity<Guid>
 
     public required string Letter { get; init; }
 
-    public required byte[] Subject { get; init; }
+    public required byte[] Subject { get; set; }
 
-    public required byte[] Body { get; init; }
+    public required byte[] Body { get; set; }
+
+    // False: a code or a link that lets somebody in. Never shown, and erased as soon as it is not needed for sending.
+    public required bool KeepContent { get; init; }
 
     public EmailStatus Status { get; set; }
 
@@ -35,4 +38,11 @@ internal sealed class EmailRecord : Entity<Guid>
     public Guid? RepeatOf { get; init; }
 
     public ICollection<EmailAttempt> Attempts { get; } = [];
+
+    // Nothing will be sent after this.
+    public void Finish(EmailStatus status)
+    {
+        Status = status;
+        if (!KeepContent) (Subject, Body) = ([], []);
+    }
 }

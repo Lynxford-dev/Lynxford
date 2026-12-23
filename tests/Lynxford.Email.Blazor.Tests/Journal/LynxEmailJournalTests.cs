@@ -66,6 +66,27 @@ public sealed class LynxEmailJournalTests : PageTest
     }
 
     [Fact]
+    public async Task A_letter_whose_text_is_not_kept_says_so()
+    {
+        Journal.Add(EmailStatus.Sent, kept: false);
+        var host = Render<LynxHost>();
+        var row = Render<LynxEmailJournal>().Find("tbody tr");
+
+        Assert.Contains("Text not kept", row.TextContent, StringComparison.Ordinal);
+        _ = row.ClickAsync(new());
+        Assert.Contains("is not kept", (await host.WaitForElementAsync(".lynx-alert")).TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(host.FindAll("button"), b => b.TextContent.Trim() == "Send again");
+    }
+
+    [Fact]
+    public void Who_may_not_see_the_gallery_still_has_the_filter_of_letters()
+    {
+        Denied.Add(EmailPermissions.Samples);
+
+        Assert.Equal(2, Render<LynxEmailJournal>().FindComponents<LynxFilter<string>>().Single().Instance.Options.Count);
+    }
+
+    [Fact]
     public void The_way_of_a_letter_ends_with_what_is_ahead()
     {
         var email = Journal.Add(EmailStatus.Queued, new(2026, 1, 10, 12, 30, 0, DateTimeKind.Utc), tries: ["503", "timeout"]);

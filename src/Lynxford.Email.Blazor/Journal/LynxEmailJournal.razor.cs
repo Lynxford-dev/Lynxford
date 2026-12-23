@@ -24,7 +24,7 @@ public sealed partial class LynxEmailJournal : ComponentBase
     protected override async Task OnInitializedAsync()
     {
         // Without them only the filter is missing; the table itself says why when the caller may not look.
-        var found = await Sender.Send(new ListLetters());
+        var found = await Sender.Send(new ListJournalLetters());
         if (found.IsSuccess) letterOptions = [.. found.Value.Select(l => new LynxOption<string>(l.Key, l.Name))];
     }
 

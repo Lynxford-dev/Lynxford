@@ -13,9 +13,9 @@ public class CatalogTests
 
         Assert.Equal(
             [
-                new("SignInCode", "SignInCode", null, null, 1),
-                new("Welcome", "Welcome", null, null, 1),
-                new("Receipt", "Receipt", "After an order is paid", "Shop", 2),
+                new("SignInCode", "SignInCode", null, null, 1, false),
+                new("Welcome", "Welcome", null, null, 1, true),
+                new("Receipt", "Receipt", "After an order is paid", "Shop", 2, true),
             ], letters);
     }
 

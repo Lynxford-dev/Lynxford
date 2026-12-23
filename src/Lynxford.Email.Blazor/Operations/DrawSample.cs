@@ -7,5 +7,5 @@ public sealed record DrawSample(string Key, int Sample)
     : IReadOperation<Result<RenderedLetter>>
 {
     /// <inheritdoc />
-    public static string Permission => EmailPermissions.Read;
+    public static string Permission => EmailPermissions.Samples;
 }

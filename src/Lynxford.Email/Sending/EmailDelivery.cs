@@ -52,7 +52,8 @@ internal sealed partial class EmailDelivery(
         // From here on nothing is cancelled: the letter may be gone already, and the journal has to know.
         if (sent is { IsSuccess: true })
         {
-            (email.Status, email.SentAt, email.ProviderId) = (EmailStatus.Sent, now, EmailRecordText.Cut(sent.Value, EmailRecordText.LongestProviderId));
+            (email.SentAt, email.ProviderId) = (now, EmailRecordText.Cut(sent.Value, EmailRecordText.LongestProviderId));
+            email.Finish(EmailStatus.Sent);
             await db.SaveChangesAsync(CancellationToken.None);
         }
         else if (sent is null && options.RetryDelays.ElementAtOrDefault(email.Attempts.Count - 1) is var delay && delay > TimeSpan.Zero)
@@ -130,14 +131,14 @@ internal sealed partial class EmailDelivery(
 
     private async Task FailAsync(DbContext db, EmailRecord email, string? reason)
     {
-        email.Status = EmailStatus.Failed;
+        email.Finish(EmailStatus.Failed);
         await db.SaveChangesAsync(CancellationToken.None);
         LogFailed(logger, email.Letter, email.Id, email.Attempts.Count, reason);
     }
 
     private async Task ExpireAsync(DbContext db, EmailRecord email)
     {
-        email.Status = EmailStatus.Expired;
+        email.Finish(EmailStatus.Expired);
         await db.SaveChangesAsync(CancellationToken.None);
         LogExpired(logger, email.Letter, email.Id);
     }

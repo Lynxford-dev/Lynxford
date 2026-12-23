@@ -56,6 +56,27 @@ public sealed class LynxLetterGalleryTests : PageTest
     }
 
     [Fact]
+    public void The_gallery_has_a_permission_of_its_own()
+    {
+        Denied.Add(EmailPermissions.Read);
+        Assert.Equal(2, Render<LynxLetterGallery>().FindAll(".lynx-gallery__item").Count);
+
+        Denied.Add(EmailPermissions.Samples);
+        Assert.Empty(Render<LynxLetterGallery>().FindAll(".lynx-gallery__item"));
+    }
+
+    [Fact]
+    public async Task A_letter_whose_text_will_not_be_kept_says_so()
+    {
+        var page = Render<LynxLetterGallery>();
+        Assert.Contains("will not keep", page.Find(".lynx-gallery__view > .lynx-alert").TextContent, StringComparison.Ordinal);
+
+        await page.FindAll(".lynx-gallery__item")[1].ClickAsync(new());
+
+        Assert.Empty(page.FindAll(".lynx-gallery__view > .lynx-alert"));
+    }
+
+    [Fact]
     public void A_letter_gmail_would_cut_off_carries_a_warning()
     {
         Assert.Empty(Render<LynxLetterPreview>(p => p.Add(x => x.Letter, FakeCatalog.Letter("Small"))).FindAll(".lynx-alert"));

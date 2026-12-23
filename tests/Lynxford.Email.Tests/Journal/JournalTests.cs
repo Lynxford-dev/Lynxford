@@ -1,4 +1,5 @@
 using Lynxford.Email.Tests.Model;
+using Microsoft.EntityFrameworkCore;
 
 namespace Lynxford.Email.Tests.Journal;
 
@@ -67,6 +68,43 @@ public class JournalTests
         app.Time.Now = app.Time.Now.AddMinutes(11);
 
         Assert.Equal(EmailFailureCodes.Expired, (await AgainAsync(app, id)).Failure!.Code);
+    }
+
+    [Theory]
+    [InlineData(EmailStatus.Sent)]
+    [InlineData(EmailStatus.Failed)]
+    [InlineData(EmailStatus.Expired)]
+    public async Task A_letter_with_a_code_is_never_shown_and_is_erased_at_its_end(EmailStatus end)
+    {
+        await using var app = await TestApp.CreateAsync();
+        var id = (await app.SendAsync("olena@example.com", SignInCode.Samples[0])).Value;
+        await HiddenAsync();
+        Assert.NotEqual((0, 0), await StoredAsync());
+
+        if (end == EmailStatus.Failed) app.Mail.Answer = _ => Failure.Business("No such mailbox.");
+        if (end == EmailStatus.Expired) app.Time.Now = app.Time.Now.AddMinutes(11);
+        await app.RunJobsAsync();
+
+        Assert.Equal(end, (await HiddenAsync()).Summary.Status);
+        Assert.Equal((0, 0), await StoredAsync());
+        if (end == EmailStatus.Sent) Assert.Contains("482913", app.Mail.Taken[0].Html, StringComparison.Ordinal);
+        if (end != EmailStatus.Expired) Assert.Equal(EmailFailureCodes.NotKept, (await AgainAsync(app, id)).Failure!.Code);
+
+        async Task<EmailDetails> HiddenAsync()
+        {
+            var email = await app.ReadAsync(id);
+            var row = (await app.AskAsync<IEmailJournal, PagedList<EmailSummary>>(j => j.FindAsync(new()))).Items.Single();
+            Assert.Equal((null, null, null), (email.Content, email.Summary.Subject, row.Subject));
+            Assert.False(email.Summary.KeepContent || row.KeepContent);
+            return email;
+        }
+
+        async Task<(int Subject, int Body)> StoredAsync() => await app.AskAsync<EmailDatabase, (int, int)>(async database =>
+        {
+            await using var db = await database.OpenAsync(CancellationToken.None);
+            var row = await db.Set<EmailRecord>().SingleAsync();
+            return (row.Subject.Length, row.Body.Length);
+        });
     }
 
     [Theory]

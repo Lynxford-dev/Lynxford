@@ -6,7 +6,7 @@ public sealed record EmailDetails
     /// <summary>The same as in the list.</summary>
     public required EmailSummary Summary { get; init; }
 
-    /// <summary>The letter as it was sent; null when the keys it was encrypted with are lost.</summary>
+    /// <summary>The letter as it was sent; null when it is not kept, or the keys it was encrypted with are lost.</summary>
     public required RenderedLetter? Content { get; init; }
 
     /// <summary>Every attempt, the first one first.</summary>

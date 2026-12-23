@@ -52,6 +52,7 @@ internal sealed class LetterSender(
             Letter = name,
             Subject = seal.Close(drawn.Subject),
             Body = seal.Close(new EmailBody(drawn.MailHtml, drawn.Text)),
+            KeepContent = letter.KeepContent,
             QueuedAt = now,
             NextAttemptAt = now,
             ExpiresAt = now + letter.ValidFor,

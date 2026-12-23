@@ -10,16 +10,16 @@ internal sealed class FakeJournal : IEmailJournal
 
     public List<Guid> SentAgain { get; } = [];
 
-    public EmailDetails Add(EmailStatus status, DateTime? next = null, bool readable = true, params string?[] tries)
+    public EmailDetails Add(EmailStatus status, DateTime? next = null, bool readable = true, bool kept = true, params string?[] tries)
     {
         var email = new EmailDetails
         {
             Summary = new()
             {
-                Id = Guid.NewGuid(), To = "ann@example.com", Letter = "Bill", LetterName = "The bill", Subject = "Your bill", Status = status,
+                Id = Guid.NewGuid(), To = "ann@example.com", Letter = "Bill", LetterName = "The bill", Subject = kept ? "Your bill" : null, KeepContent = kept, Status = status,
                 QueuedAt = Noon, SentAt = null, NextAttemptAt = next, Attempts = tries.Length, Problem = tries.LastOrDefault(),
             },
-            Content = readable ? FakeCatalog.Letter("Your bill") : null,
+            Content = readable && kept ? FakeCatalog.Letter("Your bill") : null,
             Tries = [.. tries.Select((error, i) => new EmailTry(Noon.AddMinutes(i), error))],
             RedirectedTo = null, ExpiresAt = null, ProviderId = null, RepeatOf = null,
         };

@@ -16,4 +16,11 @@ public interface ILetter
     /// How soon the same person may get this letter again: a "send again" button pressed ten times sends one. Zero: at once.
     /// </summary>
     TimeSpan Cooldown => TimeSpan.Zero;
+
+    /// <summary>
+    /// Whether the journal keeps what is written in it. When not, nobody sees the subject or the text there, both are erased
+    /// once the letter is sent or given up, and it cannot be sent again: the journal says only who got it and when. By default
+    /// a letter with <see cref="ValidFor"/> is not kept, because what expires is a code or a link that lets somebody in.
+    /// </summary>
+    bool KeepContent => ValidFor is null;
 }

@@ -8,4 +8,7 @@ public static class EmailFailureCodes
 
     /// <summary>What the letter says is no longer true (<see cref="ILetter.ValidFor"/>), so it cannot be sent again.</summary>
     public const string Expired = "Lynxford.Email.Expired";
+
+    /// <summary>What was written in the letter is not kept (<see cref="ILetter.KeepContent"/>), so it cannot be sent again.</summary>
+    public const string NotKept = "Lynxford.Email.NotKept";
 }

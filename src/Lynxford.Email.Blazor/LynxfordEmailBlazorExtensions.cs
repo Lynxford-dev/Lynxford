@@ -13,6 +13,7 @@ public static class LynxfordEmailBlazorExtensions
     {
         var configured = new LynxEmailTexts();
         texts?.Invoke(configured);
+        services.AddHostedService(_ => new PermissionCheck(services));
         return services.AddSingleton(configured);
     }
 }

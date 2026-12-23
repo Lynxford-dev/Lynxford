@@ -23,9 +23,10 @@
                     }
                 </Header>
                 <ChildContent>
+                    @{ var note = context.Problem ?? (context.KeepContent ? context.Subject : Texts.NotKeptShort); }
                     <div class="lynx-journal__letter">
                         <span>@context.LetterName</span>
-                        <small title="@(context.Problem ?? context.Subject)" data-problem="@(context.Problem is not null)">@(context.Problem ?? context.Subject)</small>
+                        <small title="@note" data-problem="@(context.Problem is not null)">@note</small>
                     </div>
                 </ChildContent>
             </LynxColumn>

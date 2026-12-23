@@ -7,5 +7,5 @@ public sealed record ListLetters
     : IReadOperation<Result<IReadOnlyList<LetterInfo>>>
 {
     /// <inheritdoc />
-    public static string Permission => EmailPermissions.Read;
+    public static string Permission => EmailPermissions.Samples;
 }
