@@ -14,6 +14,7 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | Values match the placeholders | Microsoft, CA2017 | build |
 | Placeholders are `{PascalCase}` | Microsoft, CA1727 | build |
 | All logging goes through `[LoggerMessage]` methods (no boxing, no work when the level is off) — strict on purpose; relaxed only if it proves wrong | Microsoft, CA1848 | build |
+| Timings are kept as totals in the app's database, logs go outside it; EF's SQL text is off | Lynxford, [0050](decisions/0050-timings-are-kept-logs-leave.md) | review |
 
 ## Async
 
@@ -55,7 +56,7 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 
 | Rule | Source | Checked by |
 |---|---|---|
-| One short-lived context per operation through `IDbContextFactory` | Microsoft, Blazor with EF Core | test: `ComponentsDoNotInjectDbContext` (components); review (services) |
+| One short-lived context per operation, shared by its steps; `IDbContextFactory` outside operations | Microsoft, Blazor with EF Core; [0052](decisions/0052-an-operation-has-one-context.md) | test: `ComponentsDoNotInjectDbContext` (components); review (services) |
 | No repository or unit of work over EF Core | Microsoft, persistence layer design; [0007](decisions/0007-no-repository.md) | review |
 | Reads project in the query (`Select(Dto.Projection)`), never map after `ToListAsync` | Microsoft, EF efficient querying | review |
 | Operations return DTOs, never entities | Lynxford, [0004](decisions/0004-dtos-own-their-mapping.md) | test: `ServicesNeverReturnEntities`, `OperationsNeverReturnEntities` |
@@ -63,8 +64,11 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | Every entity is an `IEntity<TId>`: it derives from `Entity<TId>` / `AuditableEntity<TId, TUserId>`, or implements the interfaces when its base is taken | Lynxford, [0018](decisions/0018-entities-have-a-key-and-a-base.md) | test: `EveryDbSetIsAnEntity` |
 | Repeated queries are `IQueryable` extensions in a `*Queries` class next to the entity, named by purpose (`ForEdit`, `VisibleTo`); `Include` is written only there | Lynxford, [0017](decisions/0017-queries-live-next-to-the-entity.md) | review |
 | A list filter owns its query (`Apply`), shared by the list and its export | Lynxford, [0017](decisions/0017-queries-live-next-to-the-entity.md) | review |
-| A handler loads what it changes in its own context (`FindOrNotFoundAsync(id)`) | Lynxford, [0017](decisions/0017-queries-live-next-to-the-entity.md) | review |
+| A handler loads what it changes itself (`FindOrNotFoundAsync(id)`) | Lynxford, [0017](decisions/0017-queries-live-next-to-the-entity.md) | review |
 | Read only what you need: bounded results, paging at the source | Microsoft, EF efficient querying | review |
+| A cached answer (`ICached`) does not depend on who asks, and is dropped after the change is saved | Lynxford, [0051](decisions/0051-a-read-says-it-is-cached.md) | review |
+| The cache is the last step of the pipeline | Lynxford, [0051](decisions/0051-a-read-says-it-is-cached.md) | startup |
+| Settings are an `ISettings` class behind its own interface; what must be given is `required` | Microsoft, dependency inversion; [0054](decisions/0054-settings-are-found-and-checked-at-startup.md) | startup |
 | Personal data is stored encrypted (`.Encrypted()`) | Microsoft, data protection guidance; [0011](decisions/0011-encrypted-columns.md) | review |
 | The context factory is scoped and not pooled, so audit stamps get the current user, not a shared one | Microsoft, DI service lifetimes; Lynxford | run time (`UseLynxford` throws on the root provider) |
 | A query never filters or sorts by an encrypted column; a lookup hash is queried instead | Lynxford, [0011](decisions/0011-encrypted-columns.md) | run time (the query guard throws) |

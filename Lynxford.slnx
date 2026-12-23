@@ -20,6 +20,7 @@
     <Project Path="src/Lynxford.Identity/Lynxford.Identity.csproj" />
     <Project Path="src/Lynxford.Operations/Lynxford.Operations.csproj" />
     <Project Path="src/Lynxford.Rules/Lynxford.Rules.csproj" />
+    <Project Path="src/Lynxford.Timings/Lynxford.Timings.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Lynxford.Blazor.Tests/Lynxford.Blazor.Tests.csproj" />
@@ -30,5 +31,6 @@
     <Project Path="tests/Lynxford.Email.Tests/Lynxford.Email.Tests.csproj" />
     <Project Path="tests/Lynxford.Identity.Tests/Lynxford.Identity.Tests.csproj" />
     <Project Path="tests/Lynxford.Operations.Tests/Lynxford.Operations.Tests.csproj" />
+    <Project Path="tests/Lynxford.Timings.Tests/Lynxford.Timings.Tests.csproj" />
   </Folder>
 </Solution>

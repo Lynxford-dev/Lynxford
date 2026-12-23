@@ -7,12 +7,13 @@ Small, readable building blocks for .NET apps — the base you start every proje
 | `Lynxford.Core` | `Result` / `Failure`: expected failures as values, not exceptions; every broken field at once; `ToFailure()` for a FluentValidation result |
 | `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
 | `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names; sign-in that keeps a blocked user out and never tells whether an account exists, two-factor by emailed code, Google by `sub`, anonymizing delete, impersonation, a per-IP sign-in limit |
-| `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; feature installers |
+| `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; a cache for the reads that ask for it; feature installers and settings, found and checked at startup |
 | `Lynxford.Blazor` | Blazor Server components ([list](docs/blazor.md)): `LynxForm` sends an operation, shows each error under its field, goes to the first wrong one, asks whose version to keep after a conflict; fields, dialogs, menus, messages, tables, a board, parts of a page that load by themselves, themes |
 | `Lynxford.Email` | Letters as `.razor` components ([how](docs/email.md)): saved together with the data, sent by Hangfire with retries, kept in an encrypted journal; the mail service is one class of yours |
 | `Lynxford.Email.Blazor` | Two admin components: a gallery of every letter exactly as it is sent, and the journal of who got what, with every attempt |
+| `Lynxford.Timings` | How long every operation takes, in the app's own database: totals per hour, and each slow or broken call on its own |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
-| `Lynxford.Conventions` | The conventions as one-line architecture tests |
+| `Lynxford.Conventions` | The conventions as one-line architecture tests; `ShouldSucceed` / `ShouldFail` for a `Result` |
 
 How to write an operation: [docs/guide.md](docs/guide.md). Every rule and its source: [docs/rules.md](docs/rules.md).
 Why things are the way they are: [docs/decisions](docs/decisions/README.md).
@@ -297,7 +298,7 @@ await signIn.SignOutEverywhereAsync();                                // every s
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
 `deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims and passkeys go, open sessions end, and
 `DeletedAt` is set. The row stays, so `CreatedBy` and the history still point somewhere, and the email and the Google
-account are free to sign up with again. The app clears its own fields by overriding `Anonymize`:
+account are free to sign up with again. It is one save, together with what the app changed in the same context. The app clears its own fields by overriding `Anonymize`:
 
 ```csharp
 public class User : LynxfordUser

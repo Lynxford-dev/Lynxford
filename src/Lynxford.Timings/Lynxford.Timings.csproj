@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>How long every operation takes, kept in the app's own database: totals per hour, and each slow or broken call on its own. Written once a minute, never during the user's click.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lynxford.Data\Lynxford.Data.csproj" />
+    <ProjectReference Include="..\Lynxford.Operations\Lynxford.Operations.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lynxford.Timings.Tests" />
+  </ItemGroup>
+
+</Project>

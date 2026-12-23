@@ -52,10 +52,8 @@ Lynxford grows from real use, not from guesses. While working here or in an app 
 the same few lines written a third time, a rule only a reviewer can catch, a mistake the build lets through. Say so in
 one line in your answer (what, where, how a rail would catch it) — do not build it unasked. Already known and waiting
 for a project that needs them: a role → permission map behind the pipeline's permission check, a system identity for
-jobs and imports that send operations, query caching through the pipeline (where it pays and what it costs in memory
-and database load is still to discuss), entity auto-registration (a source generator that writes the `DbSet` properties from the `IEntity`
-types, so `db.Clients` stays), loading an operation's data once (a context opened by the pipeline and shared by data
-rules and handler — waits for real updates to show double reads), generic operations for look-alike reference entities
+jobs and imports that send operations, entity auto-registration (a source generator that writes the `DbSet` properties from the `IEntity`
+types, so `db.Clients` stays), generic operations for look-alike reference entities
 (with an entity query contract), a sample app / template, CA1848 and CA2000 severity, a
 string user id (Identity), transaction overloads, a simpler query guard, finding entities from `IModel` and
 `SuppressMessage`/`NoWarn` in conventions.
