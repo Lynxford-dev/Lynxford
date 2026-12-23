@@ -74,4 +74,13 @@ public sealed class LynxTexts
 
     /// <summary>What a screen reader says on the pager's arrow forward.</summary>
     public string Next { get; set; } = "Next page";
+
+    /// <summary>What a screen reader says on the tick of a row.</summary>
+    public string Select { get; set; } = "Select";
+
+    /// <summary>What a screen reader says on the tick over all rows.</summary>
+    public string SelectAll { get; set; } = "Select all";
+
+    /// <summary>Under a search field when the form is sent with a text that names no option.</summary>
+    public string NotOnTheList { get; set; } = "Choose one from the list.";
 }

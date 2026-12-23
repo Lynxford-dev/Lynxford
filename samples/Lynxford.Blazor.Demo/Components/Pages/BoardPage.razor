@@ -1,0 +1,34 @@
+@page "/board"
+@inject RepairShop Shop
+@inject LynxActions Actions
+
+<PageTitle>Board</PageTitle>
+<h1>Board</h1>
+<p class="demo-lead">Drag a bike. Nothing goes back to New, and one without a mechanic is refused by the server when moved to Ready.</p>
+
+<LynxBoard T="RepairOrder" TColumn="OrderStatus" Items="orders" Columns="Labels.Statuses" Column="o => o.Status" CanDrop="(o, to) => to != OrderStatus.New" OnMoved="move => MoveAsync(move.Item, move.To)">
+    <div class="demo-card">
+        <strong>@context.Bike</strong>
+        <LynxMenu aria-label="@($"Move order {context.Id}")" Class="lynx-dense">
+            @foreach (var status in Labels.Statuses.Where(s => s.Value != OrderStatus.New && s.Value != context.Status))
+            {
+                <LynxMenuItem OnClick="() => MoveAsync(context, status.Value)">@status.Text</LynxMenuItem>
+            }
+        </LynxMenu>
+        <span>@context.Customer, @Labels.Mechanic(context.MechanicId)</span>
+    </div>
+</LynxBoard>
+
+@code {
+    private IReadOnlyList<RepairOrder> orders = [];
+
+    protected override void OnInitialized() => Load();
+
+    private void Load() => orders = [.. Shop.All().Take(14)];
+
+    private async Task MoveAsync(RepairOrder order, OrderStatus to)
+    {
+        await Actions.RunAsync(new MoveOrder(order.Id, order.Version, to));
+        Load();
+    }
+}

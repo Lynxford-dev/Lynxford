@@ -76,6 +76,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         Notify();
         try
         {
+            foreach (var field in fields.ToArray()) await field.FinishAsync();
             var operation = Operation();
             await CheckAsync(operation);
             if (requestErrors.Count == 0 && !fields.Exists(f => f.Unreadable is not null))

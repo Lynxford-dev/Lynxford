@@ -8,7 +8,7 @@ Small, readable building blocks for .NET apps — the base you start every proje
 | `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
 | `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names; sign-in that keeps a blocked user out and never tells whether an account exists, two-factor by emailed code, Google by `sub`, anonymizing delete, impersonation, a per-IP sign-in limit |
 | `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; feature installers |
-| `Lynxford.Blazor` | Blazor Server components ([list](docs/blazor.md)): `LynxForm` sends an operation, shows each error under its field, goes to the first wrong one, asks whose version to keep after a conflict |
+| `Lynxford.Blazor` | Blazor Server components ([list](docs/blazor.md)): `LynxForm` sends an operation, shows each error under its field, goes to the first wrong one, asks whose version to keep after a conflict; fields, dialogs, menus, messages, tables, a board, parts of a page that load by themselves |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests |
 
@@ -67,17 +67,14 @@ kind apart when a caller must — Lynxford's own are in `FailureCodes` (`Lynxfor
 
 ### In Blazor Server: no nested `try`, and the circuit survives
 
-Only the form exists so far (`LynxForm` in `Lynxford.Blazor`): it shows failures and leaves its button working after an
-exception. The rest of the table is the design the package follows.
-
 An unhandled exception in Blazor Server ends the whole circuit, not one request. Every kind of error has exactly one
 handler, so pages never need their own `try`:
 
 | What happened | Who handles it |
 |---|---|
-| Expected failure | The page: shows `result.Failure` |
-| Exception in a click / submit | The action button: logs it, shows "something went wrong", the page stays |
-| Exception while loading or rendering | An `ErrorBoundary` — around the page body **and inside every dialog** (dialogs render outside the page) |
+| Expected failure | `LynxForm`, `LynxLoad`, `LynxTable` show it in place, `LynxActions` as a message |
+| Exception in an operation | The same four: logged, the user reads "something went wrong", the page stays ([0029](docs/decisions/0029-a-page-loads-in-parts.md)) |
+| Exception while rendering, or in the page's own code | An `ErrorBoundary` the app puts around the page body; every dialog has its own |
 | Exception in an outside event (timer, signal) | `ComponentBase.DispatchExceptionAsync`, which routes it to the boundary |
 | JS interop | A local `catch (JSException)` — the one place a page catches |
 
@@ -87,17 +84,11 @@ App code never needs one.
 A page then reads:
 
 ```csharp
-private Failure? failure;
-
-private async Task SaveAsync()
-{
-    var result = await Sender.Send(command);
-    failure = result.Failure;
-    if (result.IsSuccess) Close();
-}
+await Actions.RunAsync(new DeleteOrder(id), "The order is deleted.");
+await orders.ReloadAsync();
 ```
 
-With `LynxForm` there is no `SaveAsync` to write: see [the guide](docs/guide.md#a-form). The dialog boundary is planned.
+A form has not even that: see [the guide](docs/guide.md#a-form). All the components: [docs/blazor.md](docs/blazor.md).
 
 ## Lynxford.Data
 

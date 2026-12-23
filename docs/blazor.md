@@ -121,3 +121,31 @@ await order.ReloadAsync();                                              // in bo
 
 - Outside a form a closed tab does not exist, so it loads nothing. Inside a form it is only hidden, and the form opens the
   one with a field to correct.
+
+## Table and board
+
+```razor
+<LynxTextField @bind-Value="search" type="search" Live />
+<LynxTable T="OrderRow" @ref="table" Key="o => o.Id" SortedBy="due" @bind-Selected="selected" OnRowClick="OpenAsync"
+           Operation="q => new FindOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)">
+    <ChildContent>
+        <LynxColumn Title="Customer" Value="o => o.Customer" Sort="customer" />
+        <LynxColumn Title="Ready by" Value="o => o.DueDate" Format="d" Sort="due" End />
+        <LynxColumn Title="Status">@Labels.Status(context.Status)</LynxColumn>
+    </ChildContent>
+    <RowActions><LynxMenu>…</LynxMenu></RowActions>
+    <Footer>@context orders</Footer>
+</LynxTable>
+```
+
+- The operation answers with a `PagedList<OrderRow>`. Rows already in memory: `Rows="orders"` instead of `Operation`.
+- A changed filter needs no call; after a save or a delete, `table.ReloadAsync()`.
+- The height is `--lynx-table-height` (70% of the window). `PinFirst` keeps the first column in sight.
+- Why so: [0030](decisions/0030-own-table-in-markup.md).
+
+```razor
+<LynxBoard T="Order" TColumn="OrderStatus" Items="orders" Columns="Labels.Statuses" Column="o => o.Status"
+           CanDrop="(o, to) => to != OrderStatus.New" OnMoved="m => MoveAsync(m.Item, m.To)">
+    @context.Bike
+</LynxBoard>
+```

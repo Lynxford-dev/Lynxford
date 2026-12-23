@@ -283,7 +283,7 @@ app's own texts. The rules are the operation's validator, nothing is written twi
     <LynxFieldError For="() => command.ReaderIds" Label="Readers" />
 
     <LynxFormErrors />
-    <LynxSubmit class="btn btn-primary">Save</LynxSubmit>
+    <LynxSubmit>Save</LynxSubmit>
 </LynxForm>
 
 @code {
@@ -306,12 +306,12 @@ app's own texts. The rules are the operation's validator, nothing is written twi
 - A field bound to the operation finds its errors by itself, a list item too (`command.Contacts[i].Email`). Any other field
   names the property: `For="(UpdateNote o) => o.Title"`. Without either it throws when first shown.
 - A data rule names the field by its whole path: `Failure.Validation(text, "Input.Title")`.
-- `LynxFormSection` around a tab or a folded block lets the form open it when the wrong field is inside:
+- A `LynxTab` inside the form opens by itself when the wrong field is in it. For the app's own tab or folded block there is `LynxFormSection`:
   `<LynxFormSection Visible="tab == 2" OnReveal="() => tab = 2">`.
 - `LynxSubmit` is optional. Any button can call `form.SaveAsync()` (through `@ref`) and go on with the result; `OnSaved` is
   only for `LynxSubmit` and Enter:
   `if (await form.SaveAsync() is Result<Guid> { IsSuccess: true } saved) await Sender.Send(new PublishNote(saved.Value));`
-- An app's own field inherits `LynxInput<T>`: put `Id` on the element that takes the focus, call `SetAsync(value)`, show `Error`.
+- An app's own field inherits `LynxInput<T>` and wraps its input in `LynxFieldFrame`.
 - Every other component, and how to restyle them: [blazor.md](blazor.md).
 
 ## A read operation

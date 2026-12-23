@@ -12,6 +12,8 @@ internal sealed record BookVisit : IOperation<Result>
     public DateOnly? Date { get; set; }
     public TimeOnly? Time { get; set; }
     public Guid? DoctorId { get; set; }
+    public Guid? NurseId { get; set; }
+    public string? Room { get; set; }
     public VisitKind Kind { get; set; }
     public WeekDays Days { get; set; }
     public IReadOnlyList<string> Helpers { get; set; } = [];

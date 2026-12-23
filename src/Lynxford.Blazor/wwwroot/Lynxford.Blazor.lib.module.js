@@ -22,6 +22,10 @@ function start(blazor) {
     // A place to drop files lights up while a file is held over it. The drop itself is the browser's: it lands on the input.
     for (const event of ['dragenter', 'dragleave', 'drop'])
         document.addEventListener(event, e => e.target.closest?.('[data-lynx-drop]')?.toggleAttribute('data-over', event === 'dragenter'));
+    // Firefox drags only what carries something.
+    document.addEventListener('dragstart', e => { if (e.target.matches?.('[data-lynx-card]')) e.dataTransfer.setData('text/plain', ''); });
+    // Enter on a row is a click on it.
+    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr[data-lynx-row]')) e.target.click(); });
     // Arrows move along the tabs and open them, Tab goes into the open one.
     document.addEventListener('keydown', e => {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];

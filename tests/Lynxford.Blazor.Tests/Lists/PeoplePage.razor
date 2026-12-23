@@ -1,0 +1,27 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+@using Microsoft.AspNetCore.Components.Web
+
+<LynxTable T="Person" Rows="@(InMemory ? Server.People : null)" Operation="@(InMemory ? null : q => new ListPeople(Search, q.Sort, q.Descending, q.Skip, q.Take))" Key="p => p.Id" @bind-Selected="Selected" OnRowClick="p => Opened = p">
+    <ChildContent>
+        <LynxColumn Title="Name" Value="p => p.Name" Sort="name" />
+        @if (WithAge)
+        {
+            <LynxColumn Title="Age" Value="p => p.Age" Sort="age" Format="N1" End />
+        }
+        <LynxColumn Title="Note"><i>@Prefix@context.Id</i></LynxColumn>
+    </ChildContent>
+    <RowActions><button class="act" @onclick="() => Acted = context">x</button></RowActions>
+    <Footer>@context found</Footer>
+</LynxTable>
+
+@code {
+    [Inject] private PeopleServer Server { get; set; } = default!;
+    [Parameter] public bool InMemory { get; set; }
+    [Parameter] public string? Search { get; set; }
+    [Parameter] public bool WithAge { get; set; } = true;
+    [Parameter] public string Prefix { get; set; } = "#";
+    internal IReadOnlyList<Person> Selected { get; private set; } = [];
+    internal Person? Opened { get; private set; }
+    internal Person? Acted { get; private set; }
+}

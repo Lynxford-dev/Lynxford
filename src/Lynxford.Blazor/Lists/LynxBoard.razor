@@ -1,0 +1,34 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@typeparam TColumn
+
+<div class="lynx-board @Class">
+    @foreach (var column in Columns)
+    {
+        var cards = Items.Where(i => Same(ColumnOf(i), column.Value)).ToList();
+        var takes = Takes(column.Value);
+        // Until the server has heard which card was taken every column lets it fall; DropAsync has the last word.
+        var open = held is null || takes;
+        <section @key="column.Value" class="lynx-board__column" data-takes="@takes" aria-label="@column.Text"
+                 @ondragenter:preventDefault="open" @ondragover:preventDefault="open" @ondrop="() => DropAsync(column.Value)">
+            <header class="lynx-board__head">
+                @if (Header is null)
+                {
+                    <span>@column.Text</span>
+                    <span class="lynx-board__count">@cards.Count</span>
+                }
+                else
+                {
+                    @Header(column)
+                }
+            </header>
+            @foreach (var item in cards)
+            {
+                <div @key="item" class="lynx-board__card" draggable="@(CanMove(item) ? "true" : "false")" data-lynx-card
+                     aria-busy="@(moving.ContainsKey(item) ? "true" : null)" @ondragstart="() => Take(item)" @ondragend="() => held = null">
+                    @ChildContent?.Invoke(item)
+                </div>
+            }
+        </section>
+    }
+</div>

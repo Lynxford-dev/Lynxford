@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Blazor.Tests;
 
@@ -7,10 +8,13 @@ public sealed class LynxPickTests : BunitContext
 {
     private static readonly LynxOption<int?>[] Cities = [new(1, "Kyiv", "capital"), new(2, "Lviv"), new(3, "Odesa")];
     private int? value = 2;
+    private readonly VisitServer server = new();
     private string? code;
 
     public LynxPickTests()
     {
+        Services.AddMediator((Mediator.MediatorOptions o) => o.ServiceLifetime = ServiceLifetime.Scoped);
+        Services.AddSingleton(server);
         Services.AddLynxfordBlazor();
         JSInterop.Mode = JSRuntimeMode.Loose;
         Host = Render<LynxHost>();
@@ -89,6 +93,23 @@ public sealed class LynxPickTests : BunitContext
         await first;
 
         Assert.Equal("found ab", Assert.Single(Host.FindAll("[role=option]")).TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task Enter_in_the_field_sends_what_is_typed_and_not_the_old_value()
+    {
+        var page = Render<BookVisitForm>();
+
+        await page.FindAll("[role=combobox]")[0].ChangeAsync(new ChangeEventArgs { Value = "Zed" });
+        await page.Find("form").SubmitAsync();
+        Assert.Empty(server.Booked);
+        Assert.Contains("Choose one from the list.", page.Markup, StringComparison.Ordinal);
+
+        await page.FindAll("[role=combobox]")[0].ChangeAsync(new ChangeEventArgs { Value = "ann" });
+        await page.FindAll("[role=combobox]")[1].ChangeAsync(new ChangeEventArgs { Value = "12" });
+        await page.Find("form").SubmitAsync();
+
+        Assert.Equal((BookVisitForm.Ann, "12"), (Assert.Single(server.Booked).NurseId, server.Booked[0].Room));
     }
 
     private IRenderedComponent<LynxPick<int?>> Pick()

@@ -81,3 +81,9 @@ body { margin: 0; }
 }
 .look-app .lynx-control { padding-inline: .125rem; background-color: transparent; border-width: 0 0 2px; }
 .look-app .lynx-label { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }
+.demo-search { width: 18rem; max-width: 100%; }
+.demo-end { margin-left: auto; }
+.demo-row + .lynx-table { margin-top: 1rem; }
+.demo-urgent > td:first-child { box-shadow: inset 3px 0 var(--lynx-danger); }
+.demo-card { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.demo-card > span { grid-column: 1 / -1; font-size: .875rem; color: var(--lynx-muted); }

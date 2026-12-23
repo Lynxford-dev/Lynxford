@@ -104,3 +104,12 @@ Each waits for a page that needs it ([0025](decisions/0025-a-form-sends-an-opera
 - On a conflict, show field by field what the other person changed.
 - A form whose operation needs asynchronous work before the send (a secret encrypted in the browser): `Operation` is
   synchronous.
+
+## Left out of the table
+
+Each waits for a page that moves onto `LynxTable` and needs it ([0030](decisions/0030-own-table-in-markup.md)):
+
+- Columns the user resizes, hides or reorders, and an order and filters kept for the next visit.
+- Editing in the cells.
+- Ticking a range of rows with Shift.
+- Dragging a card with a finger.

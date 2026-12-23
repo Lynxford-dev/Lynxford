@@ -99,14 +99,37 @@ public sealed partial class LynxPick<T> : LynxInput<T>
         return SetOrRedrawAsync(option.Value);
     }
 
+    /// <summary>Enter: the user believes the text is chosen, so one that is not on the list is an error, not dropped in silence.</summary>
+    internal override async Task FinishAsync()
+    {
+        if (!await TakeTypedAsync()) await RejectAsync(Texts.NotOnTheList);
+    }
+
     private async Task LeaveAsync()
     {
-        var text = typed?.Trim();
-        Close();
+        if (await TakeTypedAsync()) return;
         typed = null;
-        if (text is null || text == TextOf(Value)) return;
-        if (text.Length == 0) await SetOrRedrawAsync(default);
-        else if (Other is not null) await SetOrRedrawAsync(Other(text));
+        // The value is back on the screen, and there is nothing wrong with it.
+        Unreadable = null;
+    }
+
+    /// <summary>False when the text means no value.</summary>
+    private async Task<bool> TakeTypedAsync()
+    {
+        Close();
+        if (typed is null) return true;
+        var text = typed.Trim();
+        if (text == TextOf(Value)) Unreadable = null;
+        else
+        {
+            var option = (Options ?? found).FirstOrDefault(o => o.Text.Equals(text, StringComparison.OrdinalIgnoreCase));
+            if (text.Length > 0 && option is null && Other is null) return false;
+            picked = option;
+            typed = null;
+            await SetOrRedrawAsync(text.Length == 0 ? default : option is not null ? option.Value : Other!(text));
+        }
+        typed = null;
+        return true;
     }
 
     private void Close()

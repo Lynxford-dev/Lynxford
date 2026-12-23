@@ -62,6 +62,9 @@ public abstract class LynxFormField : ComponentBase, IDisposable
     /// <summary>The page has put another value in: what could not be read is gone from the screen too.</summary>
     internal virtual void Forget() => Unreadable = null;
 
+    /// <summary>The form is about to be sent, with Enter perhaps and the focus still here: hand over what is typed.</summary>
+    internal virtual Task FinishAsync() => Task.CompletedTask;
+
     /// <inheritdoc />
     public void Dispose()
     {

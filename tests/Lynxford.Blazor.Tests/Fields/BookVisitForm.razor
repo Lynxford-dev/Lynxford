@@ -6,6 +6,8 @@
     <LynxDateField @bind-Value="Command.Date" Label="Date" />
     <LynxDateField @bind-Value="Command.Time" Label="Time" />
     <LynxSelect @bind-Value="Command.DoctorId" Label="Doctor" Options="Doctors" Empty="@Empty" />
+    <LynxPick @bind-Value="Command.NurseId" Label="Nurse" Options="Doctors" />
+    <LynxPick @bind-Value="Command.Room" Label="Room" Options="Rooms" Other="text => text" />
     <LynxChoice @bind-Value="Command.Kind" Label="Kind" Options="Kinds" />
     <LynxFlags @bind-Value="Command.Days" Label="Days" Options="Days" />
     <LynxChips @bind-Value="Command.Helpers" Label="Helpers" Options="Helpers" />
@@ -17,6 +19,7 @@
 @code {
     public static readonly Guid Ann = Guid.NewGuid();
     private static readonly LynxOption<Guid?>[] Doctors = [new(Ann, "Ann"), new(Guid.NewGuid(), "Bob")];
+    private static readonly LynxOption<string?>[] Rooms = [new("1a", "First floor")];
     private static readonly LynxOption<VisitKind>[] Kinds = [new(VisitKind.First, "First"), new(VisitKind.Repeated, "Repeated")];
     private static readonly LynxOption<WeekDays>[] Days = [new(WeekDays.Monday, "Mon"), new(WeekDays.Tuesday, "Tue"), new(WeekDays.Friday, "Fri")];
     private static readonly LynxOption<string>[] Helpers = [new("eve", "Eve"), new("dan", "Dan")];
