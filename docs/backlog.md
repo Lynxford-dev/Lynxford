@@ -99,11 +99,8 @@ What it has to do:
 
 Each waits for a page that needs it ([0025](decisions/0025-a-form-sends-an-operation.md)):
 
-- Number, date, select and checkbox fields. They bring values that cannot be read ("abc" in a number): the field must report
-  that itself, before `Operation` builds anything.
 - A button that stays disabled until a phrase is typed, for a dangerous action.
-- A hint under a field, a "show password" button, the number of errors on a tab.
-- Reacting while the user types (a search box): wait for a pause in the browser, so the letters in between are never sent.
+- A "show password" button, the number of errors on a tab.
 - On a conflict, show field by field what the other person changed.
 - A form whose operation needs asynchronous work before the send (a secret encrypted in the browser): `Operation` is
   synchronous.

@@ -29,6 +29,7 @@ Restyle in two steps ([0026](decisions/0026-one-plain-stylesheet.md)): set varia
 | `LynxNumberField` | any number, nullable or not | `Format="N2"` |
 | `LynxDateField` | `DateOnly`, `DateTime`, `TimeOnly` | the type decides between a date and a time |
 | `LynxSelect` | any | one of a list; `Empty="Not assigned"` lets the user choose nothing |
+| `LynxPick` | any | one of many, found by typing: all the `Options`, or `Search` on the server; `Other` accepts a text off the list |
 | `LynxChoice` | any | one of a few, all in sight; `Cards` shows the hints |
 | `LynxChips` | `IReadOnlyList<T>` | any of a few |
 | `LynxFlags` | a `[Flags]` enum | the same, for an enum |
@@ -52,3 +53,40 @@ Restyle in two steps ([0026](decisions/0026-one-plain-stylesheet.md)): set varia
   `Primary`, `Danger`, `Quiet` (an icon in a row).
 - `LynxAlert Tone="LynxTone.Warning"` is a message that stays on the page.
 - `LynxIcon Icon="…"` draws SVG paths; the strings are the app's own.
+
+## Dialogs, menus, messages
+
+One `<LynxHost />` at the end of the layout, in its interactive part, draws all of them ([0028](decisions/0028-overlays-in-one-host.md)).
+
+```razor
+@inject LynxDialogs Dialogs
+@inject LynxToasts Toasts
+
+if (await Dialogs.ConfirmAsync("Delete the order?", "It cannot be brought back.", "Delete", danger: true)) …
+if (await Dialogs.ShowAsync<OrderDialog>(new() { { d => d.OrderId, id } })) await ReloadAsync();   // true: it did its work
+var newId = await Dialogs.ShowAsync<OrderDialog, int>();                                          // or it answers with a value
+Toasts.Success("The order is saved.");
+```
+
+A dialog is a component whose markup is a `LynxDialog`. A form goes around it, so that the buttons are inside the form:
+
+```razor
+<LynxForm Operation="() => command" OnSaved="_ => Dialog.Done()">
+    <LynxDialog Title="Order" Width="40rem">
+        <ChildContent>…fields…</ChildContent>
+        <Actions>
+            <LynxFormErrors />
+            <LynxButton OnClick="Dialog.Cancel">Cancel</LynxButton>
+            <LynxSubmit>Save</LynxSubmit>
+        </Actions>
+    </LynxDialog>
+</LynxForm>
+
+@code { [CascadingParameter] private LynxDialogHandle Dialog { get; set; } = default!; }
+```
+
+- A dialog that saves and stays open sets `Dialog.Saved = true`: the opener gets true however it is closed later.
+- It does not close while its form is saving. Going to another page closes it. One that throws is closed, logged, and says so.
+- `LynxMenu` with `LynxMenuItem`s (`Danger`, `Href`, `disabled`, `<hr />` between them); without a `Trigger` it is three dots.
+- `LynxFilter` ticks the values to filter a list by; `LynxDropdown` is a button with a panel that holds anything.
+- `LynxPopup` is what they are built on, for the app's own. Values cascaded by the page do not reach its content.

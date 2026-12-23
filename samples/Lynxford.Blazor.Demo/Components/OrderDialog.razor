@@ -1,0 +1,40 @@
+@inject ISender Sender
+
+<LynxForm Operation="() => command with { Version = Order?.Version ?? 0 }" OnSaved="r => Dialog.Done(((Result<int>)r).Value)">
+    <LynxDialog Title="@(Order is null ? "New order" : $"Order {Order.Id}")" Subtitle="@Order?.Customer">
+        <ChildContent>
+            <LynxPick @bind-Value="command.Customer" Label="Customer" Required Search="FindCustomersAsync" Other="name => name" Hint="A known one, or type a new name" />
+            <LynxTextField @bind-Value="command.Bike" Label="Bike" Required />
+            <LynxFlags @bind-Value="command.Jobs" Label="Jobs" Options="Labels.Jobs" Required />
+            <div class="demo-grid">
+                <LynxDateField @bind-Value="command.DueDate" Label="Ready by" Required />
+                <LynxNumberField @bind-Value="command.Price" Label="Price" Format="N2" />
+                <LynxSelect @bind-Value="command.Status" Label="Status" Options="Labels.Statuses" />
+                <LynxPick @bind-Value="command.MechanicId" Label="Mechanic" Options="Labels.Mechanics" />
+            </div>
+            <LynxTextField @bind-Value="command.Notes" Label="Notes" Lines="3" />
+        </ChildContent>
+        <Actions>
+            <LynxFormErrors />
+            <LynxButton OnClick="Dialog.Cancel">Cancel</LynxButton>
+            <LynxSubmit>Save</LynxSubmit>
+        </Actions>
+    </LynxDialog>
+</LynxForm>
+
+@code {
+    private SaveOrder command = new();
+
+    [CascadingParameter] private LynxDialogHandle Dialog { get; set; } = default!;
+
+    /// <summary>Null for a new one.</summary>
+    [Parameter] public RepairOrder? Order { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Order is not null) command = SaveOrder.From(Order);
+    }
+
+    private async Task<IReadOnlyList<LynxOption<string?>>> FindCustomersAsync(string text, CancellationToken ct) =>
+        (await Sender.Send(new FindCustomers(text), ct)).Value ?? [];
+}

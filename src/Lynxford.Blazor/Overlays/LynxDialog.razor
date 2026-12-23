@@ -1,0 +1,21 @@
+@namespace Lynxford.Blazor
+@inject LynxTexts Texts
+
+<section class="lynx-dialog @Class" style="@(Width is null ? null : $"--lynx-dialog-width:{Width}")"
+         role="dialog" aria-modal="true" aria-labelledby="@titleId" tabindex="-1">
+    <header class="lynx-dialog__head">
+        <div>
+            <h2 class="lynx-dialog__title" id="@titleId">@Title</h2>
+            @if (Subtitle is not null)
+            {
+                <p class="lynx-dialog__subtitle">@Subtitle</p>
+            }
+        </div>
+        <button type="button" class="lynx-close" aria-label="@Texts.Close" @onclick="Dialog.Cancel"><LynxIcon Icon="@Icons.Close" /></button>
+    </header>
+    <div class="lynx-dialog__body">@ChildContent</div>
+    @if (Actions is not null)
+    {
+        <footer class="lynx-dialog__foot">@Actions</footer>
+    }
+</section>

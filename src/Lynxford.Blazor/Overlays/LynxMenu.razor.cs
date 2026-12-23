@@ -1,0 +1,31 @@
+using Microsoft.AspNetCore.Components;
+
+namespace Lynxford.Blazor;
+
+/// <summary>
+/// A button that opens a list of actions, each a <see cref="LynxMenuItem"/>; an <c>&lt;hr /&gt;</c> divides them. Without a
+/// <see cref="Trigger"/> it is the three dots at the end of a row.
+/// </summary>
+public sealed partial class LynxMenu : ComponentBase
+{
+    private readonly string id = $"lynx-{Guid.NewGuid():N}";
+    private bool open;
+
+    /// <summary>What stands in the button.</summary>
+    [Parameter] public RenderFragment? Trigger { get; set; }
+
+    /// <summary>The items.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>CSS classes of the button.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>HTML attributes of the button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    internal void Close()
+    {
+        open = false;
+        StateHasChanged();
+    }
+}

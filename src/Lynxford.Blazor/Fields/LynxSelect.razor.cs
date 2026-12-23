@@ -5,7 +5,7 @@ namespace Lynxford.Blazor;
 
 /// <summary>
 /// One of a list, in the browser's own drop-down: it opens without asking the server, and the keyboard and the phone work.
-/// For a few options always in sight use <see cref="LynxChoice{T}"/>.
+/// For a long list with a search use <see cref="LynxPick{T}"/>, for a few options always in sight <see cref="LynxChoice{T}"/>.
 /// </summary>
 /// <typeparam name="T">The value's type.</typeparam>
 public sealed partial class LynxSelect<T> : LynxInput<T>

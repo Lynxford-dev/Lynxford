@@ -1,0 +1,20 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+@using Microsoft.AspNetCore.Components.Web
+
+<LynxDialog Title="@Title" Subtitle="@Greeting">
+    <ChildContent>text</ChildContent>
+    <Actions><button class="ok" @onclick="() => Dialog.Done(Title.Length)">OK</button></Actions>
+</LynxDialog>
+
+@code {
+    [CascadingParameter] public LynxDialogHandle Dialog { get; set; } = default!;
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? Greeting { get; set; }
+    [Parameter] public bool Broken { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (Broken) throw new InvalidOperationException("Cannot show this");
+    }
+}

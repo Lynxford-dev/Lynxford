@@ -191,3 +191,131 @@
     border-left: .25rem solid var(--lynx-tone);
     border-radius: var(--lynx-radius);
 }
+
+/* ---- Over the page: dialogs, popups, toasts ---- */
+
+/* The page under a dialog does not scroll. */
+.lynx-still { overflow: hidden; }
+
+.lynx-dialog-layer {
+    position: fixed;
+    inset: 0;
+    z-index: var(--lynx-layer);
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    overflow: auto;
+    background: rgb(15 22 32 / 45%);
+    animation: lynx-show .12s;
+}
+.lynx-dialog {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: min(var(--lynx-dialog-width, 34rem), 100%);
+    max-height: calc(100vh - 2rem);
+    color: var(--lynx-text);
+    background: var(--lynx-surface);
+    border-radius: calc(var(--lynx-radius) * 1.5);
+    box-shadow: var(--lynx-shadow);
+    outline: none;
+}
+.lynx-dialog__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem .75rem; }
+.lynx-dialog__title { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.75rem; }
+.lynx-dialog__subtitle { margin: 0; font-size: .875rem; color: var(--lynx-muted); }
+.lynx-dialog__body { display: flex; flex-direction: column; gap: .5rem; min-height: 0; padding: .25rem 1.5rem 1rem; overflow: auto; }
+.lynx-dialog__text { margin: 0; }
+.lynx-dialog__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .75rem; padding: 1rem 1.5rem 1.25rem; border-top: 1px solid var(--lynx-line); }
+.lynx-dialog__foot > :where(.lynx-form-errors) { flex: 1 1 12rem; }
+.lynx-dialog__foot > :where(.lynx-form-errors:empty) { flex-basis: 0; }
+
+.lynx-close {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin: 0 -.375rem 0 0;
+    padding: 0;
+    color: var(--lynx-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--lynx-radius);
+    cursor: pointer;
+}
+.lynx-close:where(:hover) { color: var(--lynx-text); background: var(--lynx-hover); }
+.lynx-close:where(:focus-visible) { outline: 2px solid var(--lynx-accent); }
+
+/* Unseen until the script has measured it and found its place. */
+.lynx-popup {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: calc(var(--lynx-layer) + 1);
+    visibility: hidden;
+    box-sizing: border-box;
+    max-width: calc(100vw - 1rem);
+    padding: .25rem;
+    overflow: auto;
+    color: var(--lynx-text);
+    background: var(--lynx-surface);
+    border: 1px solid var(--lynx-line);
+    border-radius: var(--lynx-radius);
+    box-shadow: var(--lynx-shadow);
+    outline: none;
+}
+.lynx-popup--panel { display: flex; flex-direction: column; min-width: 12rem; padding: .5rem; }
+.lynx-popup hr { margin: .25rem 0; border: 0; border-top: 1px solid var(--lynx-line); }
+.lynx-popup__note { padding: .5rem .75rem; color: var(--lynx-muted); }
+
+.lynx-item {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: .4375rem .75rem;
+    font: inherit;
+    color: inherit;
+    text-align: start;
+    text-decoration: none;
+    background: none;
+    border: 0;
+    border-radius: calc(var(--lynx-radius) - .125rem);
+    cursor: pointer;
+}
+.lynx-item:where(:hover, :focus-visible, [data-marked]) { background: var(--lynx-hover); outline: none; }
+.lynx-item:where([data-marked], :focus-visible) { box-shadow: inset 2px 0 var(--lynx-accent); }
+.lynx-item:where([aria-selected=true]) { font-weight: 600; }
+.lynx-item:where(:disabled) { opacity: .5; cursor: default; }
+.lynx-item--danger { color: var(--lynx-danger); }
+.lynx-item--clear { justify-content: center; margin-top: .25rem; color: var(--lynx-accent); }
+.lynx-item small { margin-left: auto; padding-left: 1rem; color: var(--lynx-muted); }
+
+.lynx-count { padding: 0 .4375rem; font-size: .8125em; color: var(--lynx-on-accent); background: var(--lynx-accent); border-radius: 1rem; }
+
+.lynx-toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: calc(var(--lynx-layer) + 2); display: flex; flex-direction: column; gap: .5rem; width: min(24rem, calc(100vw - 2rem)); pointer-events: none; }
+.lynx-toast {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem .875rem;
+    line-height: 2rem;
+    color: var(--lynx-text);
+    background: var(--lynx-surface);
+    border: 1px solid var(--lynx-line);
+    border-left: .25rem solid var(--lynx-tone);
+    border-radius: var(--lynx-radius);
+    box-shadow: var(--lynx-shadow);
+    pointer-events: auto;
+    animation: lynx-show .2s;
+}
+.lynx-toast > :where(span) { padding: .25rem 0; line-height: 1.5rem; }
+
+/* On a phone the bottom is where a dialog has its buttons. */
+@media (max-width: 40rem) { .lynx-toasts { top: 1rem; bottom: auto; } }
+
+@keyframes lynx-show { from { opacity: 0; transform: translateY(.375rem); } }
+@media (prefers-reduced-motion: reduce) { .lynx-dialog-layer, .lynx-toast { animation: none; } }

@@ -1,0 +1,113 @@
+@page "/overlays"
+@inject LynxDialogs Dialogs
+@inject LynxToasts Toasts
+@inject RepairShop Shop
+
+<PageTitle>Dialogs and menus</PageTitle>
+<h1>Dialogs and menus</h1>
+<p class="demo-lead">All of it is drawn in one <code>&lt;LynxHost /&gt;</code> at the end of the layout, so nothing on the page can cut it off.</p>
+
+<Sample Title="A form in a dialog" Text="Escape and ✕ close it. A click beside it does too, unless something was typed.">
+    <div class="demo-row">
+        <LynxButton Variant="LynxButtonVariant.Primary" OnClick="NewAsync">New order</LynxButton>
+        <LynxButton OnClick="EditAsync">Change order 7</LynxButton>
+    </div>
+    <output id="dialog-out">@said</output>
+</Sample>
+
+<Sample Title="A question" Text="One call, a yes or no. When it is dangerous, the focus stands on Cancel.">
+    <div class="demo-row">
+        <LynxButton OnClick="AskAsync">Send a reminder</LynxButton>
+        <LynxButton Variant="LynxButtonVariant.Danger" OnClick="DeleteAsync">Delete…</LynxButton>
+    </div>
+</Sample>
+
+<Sample Title="Messages" Text="Bad news stays twice as long. The same text is not repeated.">
+    <div class="demo-row">
+        <LynxButton OnClick="@(() => Toasts.Success("The order is saved."))">Success</LynxButton>
+        <LynxButton OnClick="@(() => Toasts.Info("Iris has joined the shop."))">Info</LynxButton>
+        <LynxButton OnClick="@(() => Toasts.Warning("Saved, but the customer has no phone."))">Warning</LynxButton>
+        <LynxButton OnClick="@(() => Toasts.Error("There is no connection to the warehouse."))">Error</LynxButton>
+    </div>
+    <LynxAlert Tone="LynxTone.Warning">What the user has to act on stays on the page instead.</LynxAlert>
+</Sample>
+
+<Sample Title="A dialog that breaks" Text="It is closed and logged; the page goes on.">
+    <div class="demo-row"><LynxButton OnClick="() => Dialogs.ShowAsync<BrokenDialog>()">Open it</LynxButton></div>
+</Sample>
+
+<Sample Title="Menu" Text="Arrows, Enter, Escape. This box scrolls and clips, the menu does not care.">
+    <div class="demo-clip">
+        @foreach (var order in orders)
+        {
+            <div class="demo-line">
+                <span>@order.Customer, @order.Bike</span>
+                <LynxMenu aria-label="@($"Order {order.Id}")">
+                    <LynxMenuItem OnClick="@(() => said = $"Opened {order.Id}")">Open</LynxMenuItem>
+                    <LynxMenuItem Href="form">Go to the form page</LynxMenuItem>
+                    <LynxMenuItem disabled>Not allowed</LynxMenuItem>
+                    <hr />
+                    <LynxMenuItem Danger OnClick="DeleteAsync">Delete</LynxMenuItem>
+                </LynxMenu>
+            </div>
+        }
+    </div>
+</Sample>
+
+<Sample Title="Filters" Text="Ticks, or a panel with anything inside.">
+    <div class="demo-row">
+        <LynxFilter @bind-Selected="statuses" Label="Status" Options="Labels.Statuses" />
+        <LynxDropdown>
+            <Trigger>Price @(from is null && to is null ? "" : $"{from}–{to}")</Trigger>
+            <ChildContent>
+                <LynxNumberField @bind-Value="from" Label="From" />
+                <LynxNumberField @bind-Value="to" Label="To" />
+            </ChildContent>
+        </LynxDropdown>
+    </div>
+    <output id="filter-out">statuses = [@string.Join(", ", statuses)]; price = @from–@to</output>
+</Sample>
+
+<Sample Title="Pick by typing" Text="From a list in memory, or looked up on the server.">
+    <LynxPick @bind-Value="order7" Label="Order" Options="many" Hint="1200 of them; try “brompton 14”" />
+    <output id="pick-out">order = @(order7?.ToString() ?? "null")</output>
+</Sample>
+
+@code {
+    private IReadOnlyList<RepairOrder> orders = [];
+    private IReadOnlyList<LynxOption<int?>> many = [];
+    private IReadOnlyList<OrderStatus> statuses = [];
+    private decimal? from, to;
+    private int? order7;
+    private string? said;
+
+    protected override void OnInitialized()
+    {
+        orders = [.. Shop.All().Take(12)];
+        many = [.. Shop.All().Select(o => new LynxOption<int?>(o.Id, $"{o.Bike} {o.Id}", o.Customer))];
+    }
+
+    private async Task NewAsync()
+    {
+        var id = await Dialogs.ShowAsync<OrderDialog, int>();
+        said = id == 0 ? "Given up" : $"Created order {id}";
+        if (id != 0) Toasts.Success($"Order {id} is created.");
+    }
+
+    private async Task EditAsync()
+    {
+        var done = await Dialogs.ShowAsync<OrderDialog>(new() { { d => d.Order, Shop.Find(7) } });
+        said = done ? "Changed order 7" : "Given up";
+    }
+
+    private async Task AskAsync()
+    {
+        if (await Dialogs.ConfirmAsync("Send a reminder?", "The customer will get one message.", "Send"))
+            Toasts.Success("Sent.");
+    }
+
+    private async Task DeleteAsync()
+    {
+        said = await Dialogs.ConfirmAsync("Delete the order?", "It cannot be brought back.", "Delete", danger: true) ? "Would be deleted" : "Not deleted";
+    }
+}

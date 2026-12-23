@@ -1,0 +1,31 @@
+using Microsoft.AspNetCore.Components;
+
+namespace Lynxford.Blazor;
+
+/// <summary>Above a list: a button that opens the values to filter it by. Nothing ticked means no filter.</summary>
+/// <typeparam name="T">The type of one value.</typeparam>
+public sealed partial class LynxFilter<T> : ComponentBase
+{
+    /// <summary>What is filtered: "Status".</summary>
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    /// <summary>The values to tick.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<LynxOption<T>> Options { get; set; } = [];
+
+    /// <summary>The ticked ones: <c>@bind-Selected</c>.</summary>
+    [Parameter] public IReadOnlyList<T> Selected { get; set; } = [];
+
+    /// <summary>Set by <c>@bind-Selected</c>.</summary>
+    [Parameter] public EventCallback<IReadOnlyList<T>> SelectedChanged { get; set; }
+
+    /// <summary>CSS classes of the button.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>HTML attributes of the button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private bool Has(T value) => Selected.Contains(value);
+
+    private Task ToggleAsync(T value) => SelectedChanged.InvokeAsync(
+        Has(value) ? [.. Selected.Where(v => !EqualityComparer<T>.Default.Equals(v, value))] : [.. Selected, value]);
+}

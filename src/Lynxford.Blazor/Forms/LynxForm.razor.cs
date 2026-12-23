@@ -22,6 +22,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     private LynxFormSection? revealed;
     private IJSObjectReference? module;
 
+    [CascadingParameter] private LynxDialogHandle? Dialog { get; set; }
     [Inject] private ISender Sender { get; set; } = default!;
     [Inject] private OperationChecker Checker { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
@@ -69,7 +70,8 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     public async Task<Result?> SaveAsync()
     {
         if (Saving || InConflict) return null;
-        Saving = submitted = true;
+        submitted = true;
+        SetSaving(true);
         serverErrors = [];
         Notify();
         try
@@ -92,7 +94,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         }
         finally
         {
-            Saving = false;
+            SetSaving(false);
             Notify();
         }
     }
@@ -204,6 +206,12 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
 
     private async Task CheckAsync(IMessage operation) =>
         requestErrors = (await Checker.CheckAsync(operation))?.Errors ?? [];
+
+    private void SetSaving(bool saving)
+    {
+        Saving = saving;
+        if (Dialog is not null) Dialog.Saving = saving;
+    }
 
     private void Notify()
     {

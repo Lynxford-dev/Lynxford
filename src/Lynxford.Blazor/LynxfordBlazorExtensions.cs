@@ -17,6 +17,11 @@ public static class LynxfordBlazorExtensions
         texts?.Invoke(configured);
         services.AddSingleton(configured);
         services.TryAddScoped<OperationChecker>();
+        services.TryAddSingleton(TimeProvider.System);
+        // Scoped is one browser tab: its own dialogs and messages.
+        services.TryAddScoped<LynxDialogs>();
+        services.TryAddScoped<LynxToasts>();
+        services.TryAddScoped<PopupLayer>();
         return services;
     }
 }

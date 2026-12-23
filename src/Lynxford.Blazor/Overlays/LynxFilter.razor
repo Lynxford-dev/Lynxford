@@ -1,0 +1,23 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@inject LynxTexts Texts
+
+<LynxDropdown Class="@Class" Attributes="Attributes">
+    <Trigger>
+        <span>@Label</span>
+        @if (Selected.Count > 0)
+        {
+            <b class="lynx-count">@(Selected.Count == 1 ? Options.FirstOrDefault(o => Has(o.Value))?.Text : Selected.Count)</b>
+        }
+    </Trigger>
+    <ChildContent>
+        @foreach (var option in Options)
+        {
+            <label class="lynx-item" title="@option.Hint">
+                <input type="checkbox" class="lynx-tick" data-lynx-item checked="@Has(option.Value)" @onchange="() => ToggleAsync(option.Value)" />
+                <span>@option.Text</span>
+            </label>
+        }
+        <button type="button" class="lynx-item lynx-item--clear" disabled="@(Selected.Count == 0)" @onclick="() => SelectedChanged.InvokeAsync([])">@Texts.Clear</button>
+    </ChildContent>
+</LynxDropdown>

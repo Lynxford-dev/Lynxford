@@ -23,4 +23,22 @@ public sealed class LynxTexts
 
     /// <summary>Under a time field, when only a part of the time is filled in.</summary>
     public string NotATime { get; set; } = "Enter hours and minutes.";
+
+    /// <summary>What a screen reader says on a ✕.</summary>
+    public string Close { get; set; } = "Close";
+
+    /// <summary>The button of a question that does nothing.</summary>
+    public string Cancel { get; set; } = "Cancel";
+
+    /// <summary>What a screen reader says on the three dots of a menu.</summary>
+    public string Menu { get; set; } = "Actions";
+
+    /// <summary>Takes all the ticks of a filter off.</summary>
+    public string Clear { get; set; } = "Clear";
+
+    /// <summary>In the list of a search field.</summary>
+    public string NothingFound { get; set; } = "Nothing found";
+
+    /// <summary>After a dialog broke and was closed.</summary>
+    public string DialogBroke { get; set; } = "The window was closed because of an error. Try again.";
 }

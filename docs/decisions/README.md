@@ -35,3 +35,4 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0025](0025-a-form-sends-an-operation.md) | A form sends an operation and shows its errors under the fields | Accepted |
 | [0026](0026-one-plain-stylesheet.md) | Components are styled by one plain stylesheet, one class per rule | Accepted |
 | [0027](0027-fields-are-native-inputs.md) | A field is the browser's own input in one common frame | Accepted |
+| [0028](0028-overlays-in-one-host.md) | Dialogs, popups and toasts are drawn in one host | Accepted |

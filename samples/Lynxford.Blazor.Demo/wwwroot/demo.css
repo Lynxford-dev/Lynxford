@@ -40,6 +40,10 @@ body { margin: 0; }
 .demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .demo-face { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-left: -.375rem; font-size: .75rem; font-weight: 700; color: var(--ink); background: #ffd9c9; border-radius: 50%; }
 
+.demo-clip { height: 11rem; overflow: auto; background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
+.demo-line { display: flex; align-items: center; justify-content: space-between; padding: .25rem .5rem .25rem 1rem; border-bottom: 1px solid var(--lynx-line); }
+.demo-line:last-child { border: 0; }
+
 @media (max-width: 52rem) {
     .demo, .demo-sample { grid-template-columns: minmax(0, 1fr); }
     .demo-side { position: static; height: auto; gap: 1rem; border: 0; }
