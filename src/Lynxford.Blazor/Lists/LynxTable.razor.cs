@@ -161,7 +161,7 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
             Take(result);
             shownPage = page;
         }
-        catch (OperationCanceledException) when (mine != running)
+        catch (OperationCanceledException) when (mine.IsCancellationRequested)
         {
             return;
         }

@@ -75,6 +75,20 @@ public sealed class LoadingTests : BunitContext
     }
 
     [Fact]
+    public async Task A_cancelled_question_that_breaks_is_only_cancelled()
+    {
+        // SQL Server's client answers a cancelled query with its own exception, not always with OperationCanceledException.
+        using var left = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            var asking = Services.GetRequiredService<SafeSender>().SendAsync(new GetPrice("tea"), left.Token);
+            await left.CancelAsync();
+            server.Break("tea");
+            await asking;
+        });
+    }
+
+    [Fact]
     public async Task An_action_says_how_it_ended()
     {
         var actions = Services.GetRequiredService<LynxActions>();

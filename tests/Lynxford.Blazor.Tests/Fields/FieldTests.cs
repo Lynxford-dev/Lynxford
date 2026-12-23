@@ -108,17 +108,35 @@ public sealed class FieldTests : BunitContext
         var page = Render<BookVisitForm>();
         Assert.True(Control(page, "Doctor").Children[0].HasAttribute("hidden"));
 
-        await TypeAsync(page, "Doctor", "0");
+        await TypeAsync(page, "Doctor", "0:Ann");
 
         Assert.Equal(BookVisitForm.Ann, page.Instance.Command.DoctorId);
         Assert.Equal(2, Control(page, "Doctor").ChildElementCount);
     }
 
     [Fact]
+    public async Task A_choice_from_a_list_that_has_changed_meanwhile_is_not_taken_for_another_option()
+    {
+        int? city = 1;
+        var select = Render<LynxSelect<int?>>(p => p
+            .Add(x => x.Value, city)
+            .Add(x => x.ValueChanged, v => city = v)
+            .Add(x => x.Options, [new(1, "Kyiv"), new(2, "Lviv"), new(3, "Odesa")]));
+        var (lviv, odesa) = (select.FindAll("option")[1].GetAttribute("value"), select.FindAll("option")[2].GetAttribute("value"));
+
+        // The country was changed, and the choice made from the old list arrives after that.
+        select.Render(p => p.Add(x => x.Options, [new(1, "Kyiv"), new(20, "Warsaw")]));
+        await select.Find("select").ChangeAsync(new ChangeEventArgs { Value = lviv });
+        await select.Find("select").ChangeAsync(new ChangeEventArgs { Value = odesa });
+
+        Assert.Equal(1, city);
+    }
+
+    [Fact]
     public async Task A_select_with_an_empty_line_can_take_the_choice_back()
     {
         var page = Render<BookVisitForm>(p => p.Add(x => x.Empty, "Nobody"));
-        await TypeAsync(page, "Doctor", "0");
+        await TypeAsync(page, "Doctor", "0:Ann");
 
         await TypeAsync(page, "Doctor", "");
 

@@ -13,6 +13,8 @@ internal sealed class BrowserOverlay<TOwner>(TOwner owner) : IAsyncDisposable wh
     public async Task OpenAsync(IJSRuntime js, string function, params object?[] args)
     {
         await using var module = await js.InvokeAsync<IJSObjectReference>("import", "./_content/Lynxford.Blazor/lynx-overlays.js");
+        // Closed while the script was still on its way: there is nothing left to open.
+        if (closed) return;
         opened = await module.InvokeAsync<IJSObjectReference>(function, [reference, .. args]);
         // Closed while the browser was still opening it.
         if (closed) await DisposeAsync();

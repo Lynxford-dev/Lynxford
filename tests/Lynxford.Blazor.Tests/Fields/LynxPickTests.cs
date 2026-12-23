@@ -107,6 +107,21 @@ public sealed class LynxPickTests : BunitContext
     }
 
     [Fact]
+    public async Task A_search_that_breaks_says_so_and_the_next_one_works()
+    {
+        var away = true;
+        var field = Render<LynxPick<int?>>(p => p.Add(x => x.Search, (_, _) =>
+            away ? throw new InvalidOperationException("Server=secret") : Task.FromResult<IReadOnlyList<LynxOption<int?>>>(Cities)));
+
+        await field.Find("input").ClickAsync(new());
+        Assert.Equal("Something went wrong. Try again.", Host.Find(".lynx-popup").TextContent.Trim());
+
+        away = false;
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "a" });
+        Assert.Equal(3, Host.FindAll("[role=option]").Count);
+    }
+
+    [Fact]
     public async Task Enter_in_the_field_sends_what_is_typed_and_not_the_old_value()
     {
         var page = Render<BookVisitForm>();

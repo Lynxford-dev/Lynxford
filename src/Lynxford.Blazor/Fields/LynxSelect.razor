@@ -1,10 +1,9 @@
 @namespace Lynxford.Blazor
-@using System.Globalization
 @typeparam T
 @inherits LynxInput<T>
 
 <LynxFieldFrame Field="this">
-    <select @attributes="Control" @bind:get="Chosen" @bind:set="ChooseAsync">
+    <select @attributes="Control" @bind:get="Chosen" @bind:set="ChooseAsync" @key="Drawn">
         @if (Empty is not null)
         {
             <option value="">@Empty</option>
@@ -16,7 +15,7 @@
         }
         @for (var i = 0; i < Options.Count; i++)
         {
-            <option value="@i.ToString(CultureInfo.InvariantCulture)">@Options[i].Text</option>
+            <option value="@KeyOf(i)">@Options[i].Text</option>
         }
     </select>
 </LynxFieldFrame>

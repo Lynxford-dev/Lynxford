@@ -57,8 +57,11 @@ public abstract class LynxInput<T> : LynxField
         await SetAsync(value);
         // Blazor renders the page after this handler lets go, and only then is Value what the page has decided.
         await Task.Yield();
-        if (!Same(value, Value)) Drawn++;
+        if (!Same(value, Value)) Redraw();
     }
+
+    /// <summary>The user's choice is not taken: the input shows <see cref="Value"/> again.</summary>
+    private protected void Redraw() => Drawn++;
 
     /// <summary>
     /// What was typed cannot be read as a <typeparamref name="T"/>. The page keeps the last good value, the user keeps the

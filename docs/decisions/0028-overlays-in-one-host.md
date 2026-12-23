@@ -15,14 +15,15 @@ Chrome 109, and it has no Popover API.
 - **A popup is written where it belongs and drawn in the host.** It is redrawn together with the component that wrote it.
 - **A dialog is awaited**: `ShowAsync` returns true when it did its work. The parameters are checked by the compiler.
 - **The same dialog with the same parameters is opened once.** On a slow connection a second click arrives before the dialog
-  is seen; it gets the same answer.
+  is seen; it opens nothing and gets "the user gave up", so one Yes never does the work twice.
 - **The keyboard is the browser's work** (`lynx-overlays.js`): the place of a popup, the arrows, Tab kept inside, the focus
   given back. Only "close" and "picked" travel to the server.
 - **A click beside a dialog does not close it once something was typed.** Escape and ✕ do.
 - **What closes fades away in the browser alone.** Blazor takes the block off the page at once; the script puts it back for
   the 0.18 s of the animation, deaf to clicks. The server knows nothing of it, and `--lynx-speed: 0s` switches it off.
 - **The way out stands on the left**, what the dialog does on the right: nobody presses Save when they meant Cancel.
-- **A dialog that throws is closed** by its own error boundary; the page and the connection live on.
+- **A dialog that throws is closed** by its own error boundary; the page and the connection live on. What breaks in a popup goes to
+  the page that wrote it, to the error boundary there.
 
 ## Rejected
 

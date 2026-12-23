@@ -33,6 +33,15 @@ public sealed class LynxPopup : ComponentBase, IDisposable
 
     internal PopupSlot? Slot { get; set; }
 
+    // As if it had broken here, in the page: its error boundary takes it, and without one the tab ends, as after any other button.
+    internal async Task BreakAsync(Exception exception)
+    {
+        // Not in the middle of the drawing that broke: the page's boundary would then draw nothing.
+        await Task.Yield();
+        await OnClose.InvokeAsync();
+        await DispatchExceptionAsync(exception);
+    }
+
     /// <inheritdoc />
     protected override void OnParametersSet()
     {

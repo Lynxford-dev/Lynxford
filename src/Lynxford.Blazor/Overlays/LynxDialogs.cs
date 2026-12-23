@@ -53,7 +53,8 @@ public sealed class LynxDialogs
         Changed?.Invoke();
     }
 
-    // On a slow connection five clicks arrive one after another: the same dialog is opened once, and all five get its answer.
+    // On a slow connection five clicks arrive one after another: the same dialog is opened once, and only the first click gets
+    // its answer. The rest get "the user gave up", or one Yes would delete, or pay, five times.
     [SuppressMessage("Usage", "VSTHRD003", Justification = "The task ends when the user closes the dialog; nothing is blocked meanwhile.")]
     private async Task<DialogOutcome> OpenAsync(Type component, Dictionary<string, object?>? parameters)
     {
@@ -61,12 +62,14 @@ public sealed class LynxDialogs
             throw new InvalidOperationException($"There is no <{nameof(LynxHost)} /> to show the dialog in. Put one at the end of the layout.");
         parameters ??= [];
         var dialog = open.Find(d => d.Component == component && Same(d.Parameters, parameters));
-        if (dialog is null)
+        if (dialog is not null)
         {
-            dialog = new LynxDialogHandle(this, component, parameters);
-            open.Add(dialog);
-            Changed.Invoke();
+            await dialog.Closed;
+            return new(false, null);
         }
+        dialog = new LynxDialogHandle(this, component, parameters);
+        open.Add(dialog);
+        Changed.Invoke();
         return await dialog.Closed;
     }
 

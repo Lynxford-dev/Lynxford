@@ -8,7 +8,7 @@ namespace Lynxford.Blazor;
 /// </summary>
 public sealed partial class LynxMenu : ComponentBase
 {
-    private readonly string id = $"lynx-{Guid.NewGuid():N}";
+    private readonly string ownId = $"lynx-{Guid.NewGuid():N}";
     private bool open;
 
     /// <summary>What stands in the button.</summary>
@@ -22,6 +22,9 @@ public sealed partial class LynxMenu : ComponentBase
 
     /// <summary>HTML attributes of the button.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    // The popup looks for the button by its id, so one given by the page is the one to look for.
+    private string Id => Attributes?.GetValueOrDefault("id")?.ToString() ?? ownId;
 
     internal void Close()
     {

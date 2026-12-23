@@ -1,6 +1,8 @@
 using Bunit;
+using FluentValidation;
 using Lynxford.Operations;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Blazor.Tests;
@@ -171,6 +173,50 @@ public sealed class LynxFormTests : BunitContext
         server.Answer = _ => Task.FromResult(Result.Ok());
 
         Assert.NotNull(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+    }
+
+    [Fact]
+    public async Task A_click_while_the_page_is_still_working_in_OnSaved_sends_nothing()
+    {
+        var page = Render<SlowSavedForm>();
+
+        var first = SubmitAsync(page);
+        await page.WaitForAssertionAsync(() => Assert.Single(server.Received));
+        Assert.Equal("true", page.Find("button[type=submit]").GetAttribute("aria-busy"));
+        var second = SubmitAsync(page);
+        page.Instance.Reloaded.SetResult();
+        await Task.WhenAll(first, second);
+
+        Assert.Single(server.Received);
+        Assert.False(page.Find("button[type=submit]").HasAttribute("aria-busy"));
+    }
+
+    [Fact]
+    public async Task A_file_still_being_read_is_waited_for()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var page = Render<FileForm>();
+        var reading = page.InvokeAsync(() => page.FindComponent<InputFile>().Instance.OnChange.InvokeAsync(new([new Scan()])));
+
+        var save = page.Find("form").SubmitAsync();
+        page.Instance.Arrived.SetResult();
+        await Task.WhenAll(reading, save);
+
+        Assert.Equal("scan.pdf", Assert.Single(server.Received).Input.Title);
+    }
+
+    [Fact]
+    public async Task A_validator_that_breaks_is_told_in_plain_words_and_nothing_is_sent()
+    {
+        var broken = new InlineValidator<SaveNote>();
+        broken.RuleFor(x => x.Input.Title).Must(_ => throw new InvalidOperationException("Server=secret"));
+        Services.AddSingleton<IValidator<SaveNote>>(broken);
+        var page = Render<SlowSavedForm>();
+
+        await SubmitAsync(page);
+
+        Assert.Equal("Something went wrong. Try again.", page.Find(".lynx-form-errors p").TextContent);
+        Assert.Empty(server.Received);
     }
 
     [Fact]
@@ -401,7 +447,7 @@ public sealed class LynxFormTests : BunitContext
         await Input(page, "Email").ChangeAsync(new ChangeEventArgs { Value = "ann@example.com" });
     }
 
-    private static Task SubmitAsync(IRenderedComponent<NoteForm> page) => page.Find("form").SubmitAsync();
+    private static Task SubmitAsync<TPage>(IRenderedComponent<TPage> page) where TPage : IComponent => page.Find("form").SubmitAsync();
 
     private static Task ChooseAsync(IRenderedComponent<NoteForm> page, string text) =>
         page.FindAll(".lynx-form-errors button").Single(b => b.TextContent == text).ClickAsync(new());
@@ -421,4 +467,13 @@ public sealed class LynxFormTests : BunitContext
     private void FirstFieldIs(string? id) => js.Setup<string?>("first", _ => true).SetResult(id);
 
     private string? ShownField() => (string?)Assert.Single(js.Invocations["show"]).Arguments[0];
+
+    private sealed class Scan : IBrowserFile
+    {
+        public string Name => "scan.pdf";
+        public DateTimeOffset LastModified => default;
+        public long Size => 4;
+        public string ContentType => "application/pdf";
+        public Stream OpenReadStream(long maxAllowedSize, CancellationToken cancellationToken) => new MemoryStream([1, 2, 3, 4]);
+    }
 }

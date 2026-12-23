@@ -1,0 +1,11 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+
+<LynxForm Operation="@(() => new SaveNote(new NoteInput("Plan", "text", ["Ann"]), "ann@example.com", 1))" OnSaved="_ => Reloaded.Task">
+    <LynxSubmit>Save</LynxSubmit>
+    <LynxFormErrors />
+</LynxForm>
+
+@code {
+    public TaskCompletionSource Reloaded { get; } = new();
+}

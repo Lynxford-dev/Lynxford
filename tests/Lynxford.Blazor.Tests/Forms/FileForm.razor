@@ -1,0 +1,19 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+@using Microsoft.AspNetCore.Components.Forms
+
+<LynxForm Operation="@(() => new SaveNote(new NoteInput(content, "text", ["Ann"]), "ann@example.com", 1))">
+    <LynxFiles For="(SaveNote o) => o.Input.Title" OnFiles="ReadAsync" />
+</LynxForm>
+
+@code {
+    private string content = "no file";
+
+    public TaskCompletionSource Arrived { get; } = new();
+
+    private async Task ReadAsync(IReadOnlyList<IBrowserFile> files)
+    {
+        await Arrived.Task;
+        content = files[0].Name;
+    }
+}

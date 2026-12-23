@@ -5,7 +5,7 @@ namespace Lynxford.Blazor;
 /// <summary>A button that opens a small panel with anything in it: a period with two dates, a price from and to.</summary>
 public sealed partial class LynxDropdown : ComponentBase
 {
-    private readonly string id = $"lynx-{Guid.NewGuid():N}";
+    private readonly string ownId = $"lynx-{Guid.NewGuid():N}";
     private bool open;
 
     /// <summary>What stands in the button.</summary>
@@ -22,4 +22,7 @@ public sealed partial class LynxDropdown : ComponentBase
 
     /// <summary>HTML attributes of the button.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    // The popup looks for the button by its id, so one given by the page is the one to look for.
+    private string Id => Attributes?.GetValueOrDefault("id")?.ToString() ?? ownId;
 }

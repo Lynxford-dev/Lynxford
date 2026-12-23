@@ -11,6 +11,7 @@ namespace Lynxford.Blazor;
 public sealed partial class LynxFiles : LynxField
 {
     private bool busy;
+    private TaskCompletionSource? reading;
 
     [Inject] private LynxTexts Texts { get; set; } = default!;
 
@@ -47,6 +48,7 @@ public sealed partial class LynxFiles : LynxField
         Unreadable = Refusal(e);
         if (Unreadable is not null) return;
         busy = true;
+        reading = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
             await OnFiles.InvokeAsync(e.GetMultipleFiles(MaxCount));
@@ -54,8 +56,12 @@ public sealed partial class LynxFiles : LynxField
         finally
         {
             busy = false;
+            reading.SetResult();
         }
     }
+
+    /// <summary>The operation carries the file, and the page is still reading it.</summary>
+    internal override Task FinishAsync() => reading?.Task ?? Task.CompletedTask;
 
     private string? Refusal(InputFileChangeEventArgs e)
     {

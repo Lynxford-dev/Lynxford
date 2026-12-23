@@ -1,4 +1,3 @@
-using Lynxford.Operations;
 using Mediator;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
@@ -24,7 +23,6 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
 
     [CascadingParameter] private LynxDialogHandle? Dialog { get; set; }
     [Inject] private SafeSender Sender { get; set; } = default!;
-    [Inject] private OperationChecker Checker { get; set; } = default!;
     [Inject] private LynxDialogs Dialogs { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
@@ -207,8 +205,20 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
 
     private async Task SubmitAsync()
     {
-        if (await SaveAsync() is { } saved)
+        if (await SaveAsync() is not { } saved) return;
+        // The page may still load its list or clear the form: a click now would send the same once more. The dialog around may
+        // close, though, the work is done.
+        Saving = true;
+        Notify();
+        try
+        {
             await OnSaved.InvokeAsync(saved);
+        }
+        finally
+        {
+            Saving = false;
+            Notify();
+        }
     }
 
     private async Task ShowAsync(Failure failure)
@@ -219,11 +229,14 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
             InConflict = true;
             return;
         }
-        serverErrors = failure.Errors.Count > 0 ? [.. failure.Errors] : [new FieldError("", failure.Message)];
+        serverErrors = [.. Told(failure)];
     }
 
+    private static IReadOnlyList<FieldError> Told(Failure failure) =>
+        failure.Errors.Count > 0 ? failure.Errors : [new FieldError("", failure.Message)];
+
     private async Task CheckAsync(IMessage operation) =>
-        requestErrors = (await Checker.CheckAsync(operation))?.Errors ?? [];
+        requestErrors = await Sender.CheckAsync(operation) is not { } wrong ? [] : Told(wrong);
 
     private void SetSaving(bool saving)
     {

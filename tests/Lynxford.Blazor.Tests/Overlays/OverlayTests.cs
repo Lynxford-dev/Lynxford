@@ -62,7 +62,7 @@ public sealed class OverlayTests : BunitContext
     }
 
     [Fact]
-    public async Task Repeated_clicks_open_one_dialog_and_all_get_its_answer()
+    public async Task Repeated_clicks_open_one_dialog_and_only_the_first_gets_its_answer()
     {
         var first = page.InvokeAsync(() => Dialogs.ConfirmAsync("Delete?", "For good.", "Delete"));
         var second = page.InvokeAsync(() => Dialogs.ConfirmAsync("Delete?", "For good.", "Delete"));
@@ -70,7 +70,9 @@ public sealed class OverlayTests : BunitContext
 
         await page.FindAll(".lynx-dialog__foot button")[1].ClickAsync(new());
 
-        Assert.True(await first && await second);
+        Assert.True(await first);
+        // Or the order would be deleted, or paid for, once per click.
+        Assert.False(await second);
     }
 
     [Fact]
@@ -164,6 +166,30 @@ public sealed class OverlayTests : BunitContext
 
         Assert.Equal([2], page.Instance.Done);
         Assert.Empty(page.FindAll(".lynx-popup"));
+    }
+
+    [Fact]
+    public async Task A_popup_opens_at_its_button_even_when_the_page_gave_the_button_an_id()
+    {
+        var button = page.Find("[aria-haspopup=menu]");
+        await button.ClickAsync(new());
+
+        Assert.Equal("row-menu", button.Id);
+        Assert.Equal("row-menu", page.FindComponent<PopupSlot>().Instance.Popup.Anchor);
+    }
+
+    [Theory]
+    [InlineData("[aria-haspopup=menu]", "[role=menuitem]", "Cannot do this")]
+    [InlineData(".lynx-dropdown", null, "Cannot show this")]
+    public async Task What_breaks_in_a_popup_reaches_the_pages_own_error_boundary(string button, string? item, string error)
+    {
+        var broken = Render<BrokenPopupPage>();
+
+        await broken.Find(button).ClickAsync(new());
+        if (item is not null) await broken.Find(item).ClickAsync(new());
+
+        await broken.WaitForAssertionAsync(() => Assert.Equal(error, broken.Find(".caught").TextContent));
+        Assert.Empty(broken.FindAll(".lynx-popup"));
     }
 
     [Fact]

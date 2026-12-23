@@ -15,8 +15,10 @@ public sealed partial class LynxPick<T> : LynxInput<T>
     private IReadOnlyList<LynxOption<T>> found = [];
     private LynxOption<T>? picked;
     private CancellationTokenSource? searching;
+    private string? broken;
 
     [Inject] private LynxTexts Texts { get; set; } = default!;
+    [Inject] private SafeSender Sender { get; set; } = default!;
 
     /// <summary>Everything there is to choose from; the text and the hint are searched.</summary>
     [Parameter] public IReadOnlyList<LynxOption<T>>? Options { get; set; }
@@ -80,12 +82,14 @@ public sealed partial class LynxPick<T> : LynxInput<T>
         var mine = searching = new CancellationTokenSource();
         try
         {
-            var options = Options is not null ? Among(Options, text) : await Search!(text, mine.Token);
+            var options = Options is not null ? Result.Ok(Among(Options, text))
+                : await Sender.AskAsync(() => Search!(text, mine.Token), $"{nameof(LynxPick<>)} \"{Label}\"", mine.Token);
             if (mine != searching) return;
-            found = options;
+            found = options.IsSuccess ? options.Value : [];
+            broken = options.Failure?.Message;
             open = true;
         }
-        catch (OperationCanceledException) when (mine != searching)
+        catch (OperationCanceledException) when (mine.IsCancellationRequested)
         {
             // Another search has taken over.
         }

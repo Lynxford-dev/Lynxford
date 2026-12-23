@@ -61,7 +61,7 @@ public sealed partial class LynxLoad<T> : ComponentBase, IDisposable
             if (loaded is { IsSuccess: true }) await OnLoaded.InvokeAsync(loaded.Value);
             StateHasChanged();
         }
-        catch (OperationCanceledException) when (mine != running)
+        catch (OperationCanceledException) when (mine.IsCancellationRequested)
         {
             // The page asks for something else now, or has gone.
         }
