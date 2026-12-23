@@ -365,7 +365,8 @@ internal sealed class Handler(ITaxService service, OperationCache cache) : IQuer
     private async Task<Result<PaymentPage>> AskAsync(GetPayments request, CancellationToken ct) { … }
 }
 
-cache.Drop(CacheGroups.Tax(clientId));   // whoever changes the data, after the save
+cache.Drop(CacheGroups.Tax(clientId));   // whoever changes the data, after the save; or a "Refresh" button's operation
+cache.DropAll();                         // everything at once, an administrator's button
 ```
 
 The key is the request itself, every argument included. Two rules: the answer must not depend on who asks, and nobody changes
@@ -428,7 +429,29 @@ when it returns a value or a `Failure`, so C# knows which result is meant.
 
 ## Where logs and timings go
 
-Every operation is timed, but the app decides who receives it ([0050](decisions/0050-logs-and-timings-leave-the-app.md)). With Sentry:
+Every operation is timed. `Lynxford.Timings` keeps the times in the app's own database
+([0050](decisions/0050-timings-are-kept-logs-leave.md)):
+
+```csharp
+builder.Services.AddOperationTimings<AppDbContext, Guid>();   // o => o.KeepTotalsFor = … to change the 90 and 30 days
+modelBuilder.ApplyLynxfordTimings();                          // OnModelCreating, before ApplyLynxfordConventions; then a migration
+```
+
+Once a minute it writes the totals per hour, and each slow or throwing call with its user. `OperationTimings` reads them, from an
+operation with an administrator's permission:
+
+```csharp
+var summary = await timings.GetSummaryAsync(from, to, ct);         // calls, average, 95%, slowest; the most expensive first
+var problems = await timings.GetProblemsAsync(from, to, 100, ct);  // when, what, how long, who
+```
+
+Logs go outside the app, without the text of SQL commands, which would be nearly every line:
+
+```json
+"Logging": { "LogLevel": { "Default": "Information", "Microsoft.EntityFrameworkCore": "Warning" } }
+```
+
+Only an app that also wants a trace of each operation, with room for it in its plan, connects OpenTelemetry. With Sentry:
 
 ```csharp
 // Sentry.AspNetCore, Sentry.OpenTelemetry.Exporter, OpenTelemetry.Extensions.Hosting, OpenTelemetry.Instrumentation.AspNetCore,
@@ -445,13 +468,7 @@ if (dsn.Length > 0)
         .AddSentryOtlpExporter(dsn));
 ```
 
-```json
-"Logging": { "LogLevel": { "Default": "Information", "Microsoft.EntityFrameworkCore": "Warning" } }
-```
-
-Without the second line nearly every log line is the text of an SQL command. In the receiver, group spans by name and look at the 95th
-percentile: that is the list of what to speed up. `operation.outcome` says how each ended, `operation.cached` whether the
-cache answered.
+`operation.outcome` says how each operation ended, `operation.cached` whether the cache answered.
 
 ## The architecture tests
 

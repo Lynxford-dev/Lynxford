@@ -44,7 +44,7 @@ public sealed class TelemetryBehaviorTests : IDisposable
     [Fact]
     public async Task A_failed_operation_is_recorded_with_its_failure_kind()
     {
-        var behavior = new TelemetryBehavior<CreateNote, Result<Guid>>(NullLogger<TelemetryBehavior<CreateNote, Result<Guid>>>.Instance);
+        var behavior = new TelemetryBehavior<CreateNote, Result<Guid>>(NullLogger<TelemetryBehavior<CreateNote, Result<Guid>>>.Instance, []);
 
         await behavior.Handle(new CreateNote("Hello"), Pipeline.Handler(() => { }, Failure.Conflict("Taken")), default);
 
@@ -54,7 +54,7 @@ public sealed class TelemetryBehaviorTests : IDisposable
     [Fact]
     public async Task A_throwing_operation_is_recorded_and_the_exception_goes_on()
     {
-        var behavior = new TelemetryBehavior<CreateNote, Result<Guid>>(NullLogger<TelemetryBehavior<CreateNote, Result<Guid>>>.Instance);
+        var behavior = new TelemetryBehavior<CreateNote, Result<Guid>>(NullLogger<TelemetryBehavior<CreateNote, Result<Guid>>>.Instance, []);
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await behavior.Handle(new CreateNote("Hello"), Pipeline.Handler(() => throw new InvalidOperationException()), default));
@@ -90,10 +90,36 @@ public sealed class TelemetryBehaviorTests : IDisposable
         Assert.Equal(ActivityStatusCode.Unset, cancelled.Status);
     }
 
+    [Fact]
+    public async Task Every_recorder_is_told_how_the_operation_ended()
+    {
+        var recorder = new ListRecorder();
+        var behavior = new TelemetryBehavior<CreateNote, Result<Guid>>(
+            NullLogger<TelemetryBehavior<CreateNote, Result<Guid>>>.Instance, [recorder]);
+
+        await behavior.Handle(new CreateNote("Hello"), Pipeline.Handler(() => { }), default);
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await behavior.Handle(new CreateNote("Hello"), Pipeline.Handler(() => throw new InvalidOperationException()), default));
+
+        Assert.Equal(["ok", "exception"], recorder.Calls.Select(c => c.Outcome));
+        Assert.Equal([null, "System.InvalidOperationException"], recorder.Calls.Select(c => c.ErrorType));
+    }
+
+    private sealed class ListRecorder : IOperationRecorder
+    {
+        public List<OperationCall> Calls { get; } = [];
+
+        public ValueTask RecordAsync(OperationCall finished)
+        {
+            Calls.Add(finished);
+            return ValueTask.CompletedTask;
+        }
+    }
+
     private async Task<Activity> ActivityOfAsync(Func<Result<Guid>> handler, CancellationToken ct = default)
     {
         activities.Value = [];
-        var behavior = new TelemetryBehavior<CreateNote, Result<Guid>>(NullLogger<TelemetryBehavior<CreateNote, Result<Guid>>>.Instance);
+        var behavior = new TelemetryBehavior<CreateNote, Result<Guid>>(NullLogger<TelemetryBehavior<CreateNote, Result<Guid>>>.Instance, []);
         await Record.ExceptionAsync(async () =>
             await behavior.Handle(new CreateNote("Hello"), (_, _) => ValueTask.FromResult(handler()), ct));
         return Assert.Single(activities.Value);

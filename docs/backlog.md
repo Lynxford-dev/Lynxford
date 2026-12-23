@@ -59,3 +59,8 @@ Each waits for an app that needs it ([0033](decisions/0033-own-scheduler.md)):
 
 - Tasks with a length, and over several days.
 - Holidays marked in the days, beside the weekend.
+
+## A page of timings
+
+The numbers are collected ([0050](decisions/0050-timings-are-kept-logs-leave.md)); the page with charts waits for `Lynxford.Blazor` to have
+charts. `OperationTimings` already gives the summary and the problems; a chart over time also needs the totals hour by hour.

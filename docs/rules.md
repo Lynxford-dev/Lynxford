@@ -14,7 +14,7 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | Values match the placeholders | Microsoft, CA2017 | build |
 | Placeholders are `{PascalCase}` | Microsoft, CA1727 | build |
 | All logging goes through `[LoggerMessage]` methods (no boxing, no work when the level is off) — strict on purpose; relaxed only if it proves wrong | Microsoft, CA1848 | build |
-| Logs and timings go to an outside receiver, never into the app's database; EF's SQL text is off | Lynxford, [0050](decisions/0050-logs-and-timings-leave-the-app.md) | review |
+| Timings are kept as totals in the app's database, logs go outside it; EF's SQL text is off | Lynxford, [0050](decisions/0050-timings-are-kept-logs-leave.md) | review |
 
 ## Async
 

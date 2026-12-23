@@ -41,7 +41,7 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0031](0031-a-date-is-typed-as-text.md) | A date is typed as text and picked from our own calendar | Accepted |
 | [0032](0032-a-theme-is-a-record-of-colours.md) | A theme is a record of colours | Accepted |
 | [0033](0033-own-scheduler.md) | A scheduler of our own, drawn as a table | Accepted |
-| [0050](0050-logs-and-timings-leave-the-app.md) | Logs and timings leave the app; they are not stored in its database | Accepted |
+| [0050](0050-timings-are-kept-logs-leave.md) | Timings are kept in the app's database as totals; logs leave the app | Accepted |
 | [0051](0051-a-handler-asks-the-cache.md) | A slow read is remembered in memory, and the handler asks for it | Accepted |
 | [0052](0052-an-operation-has-one-context.md) | An operation has one context, shared by its steps | Accepted |
 | [0053](0053-deleting-a-user-is-one-save.md) | Deleting a user is one save | Accepted |

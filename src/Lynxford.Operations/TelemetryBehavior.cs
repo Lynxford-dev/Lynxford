@@ -11,7 +11,8 @@ namespace Lynxford.Operations;
 /// </summary>
 /// <typeparam name="TMessage">The message.</typeparam>
 /// <typeparam name="TResponse">Its result.</typeparam>
-public sealed partial class TelemetryBehavior<TMessage, TResponse>(ILogger<TelemetryBehavior<TMessage, TResponse>> logger)
+public sealed partial class TelemetryBehavior<TMessage, TResponse>(
+    ILogger<TelemetryBehavior<TMessage, TResponse>> logger, IEnumerable<IOperationRecorder> recorders)
     : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
     where TResponse : Result, IOperationResult<TResponse>
@@ -25,6 +26,7 @@ public sealed partial class TelemetryBehavior<TMessage, TResponse>(ILogger<Telem
         using var activity = OperationTelemetry.Source.StartActivity(operation);
         var started = Stopwatch.GetTimestamp();
         var outcome = "exception";
+        string? errorType = null;
         try
         {
             var response = await next(message, cancellationToken);
@@ -39,7 +41,8 @@ public sealed partial class TelemetryBehavior<TMessage, TResponse>(ILogger<Telem
         catch (Exception e)
         {
             // The type only: a message may carry personal data. The exception itself is logged by whoever catches it.
-            activity?.SetTag("error.type", e.GetType().FullName);
+            errorType = e.GetType().FullName;
+            activity?.SetTag("error.type", errorType);
             activity?.SetStatus(ActivityStatusCode.Error);
             throw;
         }
@@ -49,8 +52,10 @@ public sealed partial class TelemetryBehavior<TMessage, TResponse>(ILogger<Telem
             activity?.SetTag("operation.outcome", outcome);
             OperationTelemetry.Duration.Record(elapsed.TotalMilliseconds,
                 new KeyValuePair<string, object?>("operation", operation), new KeyValuePair<string, object?>("outcome", outcome));
-            if (elapsed > OperationTelemetry.SlowThreshold())
-                LogSlow(operation, (long)elapsed.TotalMilliseconds, outcome);
+            var isSlow = elapsed > OperationTelemetry.SlowThreshold();
+            if (isSlow) LogSlow(operation, (long)elapsed.TotalMilliseconds, outcome);
+            foreach (var recorder in recorders)
+                await recorder.RecordAsync(new OperationCall(operation, outcome, elapsed, isSlow, errorType));
         }
     }
 
