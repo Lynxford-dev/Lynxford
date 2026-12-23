@@ -1,6 +1,6 @@
 # 0022. Lynxford.Identity: a base user, platform roles with ids from their names
 
-Status: Accepted
+Status: Accepted. How a deletion is saved is changed by [0053](0053-deleting-a-user-is-one-save.md).
 
 ## Context
 

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Lynxford.Identity.Tests.Model;
 
@@ -81,6 +82,71 @@ public class DeletingTests
 
         Assert.True((await users.DeleteAsync(user)).Succeeded);
         Assert.Empty(await users.GetPasskeysAsync(user));
+    }
+
+    [Fact]
+    public async Task Deleting_is_one_save_together_with_the_apps_own_changes()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await using var scope = app.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        var db = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+        var user = await AddFullUserAsync(users);
+        var saves = 0;
+        db.SavedChanges += (_, _) => saves++;
+
+        db.Roles.Add(new IdentityRole<Guid>("AppsOwnRow") { Id = Guid.NewGuid() });
+        Assert.True((await users.DeleteAsync(user)).Succeeded);
+
+        Assert.Equal(1, saves);
+        Assert.True(await db.Roles.AsNoTracking().AnyAsync(r => r.Name == "AppsOwnRow"));
+        // The store saves by itself again.
+        Assert.True((await users.CreateAsync(new TestUser { UserName = "next@example.com" }, TestApp.Password)).Succeeded);
+        Assert.Equal(2, saves);
+    }
+
+    [Fact]
+    public async Task A_deletion_that_fails_changes_nothing()
+    {
+        await using var app = await TestApp.CreateAsync();
+        Guid id;
+        await using (var scope = app.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+            var user = await AddFullUserAsync(users);
+            id = user.Id;
+            // The app's own row breaks the save: this role name is taken.
+            scope.ServiceProvider.GetRequiredService<TestDbContext>().Roles
+                .Add(new IdentityRole<Guid>("Copy") { Id = Guid.NewGuid(), NormalizedName = "ADMIN" });
+
+            await Assert.ThrowsAnyAsync<DbUpdateException>(() => users.DeleteAsync(user));
+        }
+
+        await using (var scope = app.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+            var kept = await users.FindByLoginAsync(Google.LoginProvider, Google.ProviderKey);
+
+            Assert.Equal(id, kept?.Id);
+            Assert.Equal("olena@example.com", kept?.Email);
+            Assert.Null(kept?.DeletedAt);
+        }
+    }
+
+    [Fact]
+    public async Task Deleting_a_user_someone_changed_meanwhile_is_a_concurrency_failure()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await using var mine = app.CreateAsyncScope();
+        await using var theirs = app.CreateAsyncScope();
+        var users = mine.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        var user = await AddFullUserAsync(users);
+        var others = theirs.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        await others.SetPhoneNumberAsync((await others.FindByIdAsync(user.Id.ToString()))!, "+380670000000");
+
+        var result = await users.DeleteAsync(user);
+
+        Assert.Equal("ConcurrencyFailure", Assert.Single(result.Errors).Code);
     }
 
     private static async Task<TestUser> AddFullUserAsync(UserManager<TestUser> users)

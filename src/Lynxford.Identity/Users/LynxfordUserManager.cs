@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -27,7 +29,39 @@ internal sealed class LynxfordUserManager<TUser>(
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        // First, in one save: no way to sign in, no personal data, open sessions end at their next check.
+        // The EF store saves inside every call. Switched off, the whole deletion is one save: all of it or nothing. The
+        // store is generic over the app's types, so its two members are reached by name.
+        var autoSave = Store.GetType().GetProperty(nameof(UserStore<IdentityUser>.AutoSaveChanges));
+        var context = Store.GetType().GetProperty(nameof(UserStore<IdentityUser>.Context))?.GetValue(Store);
+        if (autoSave is null || context is not DbContext db)
+            return await AnonymizeAsync(user);
+
+        var before = autoSave.GetValue(Store);
+        var stamp = user.ConcurrencyStamp;
+        autoSave.SetValue(Store, false);
+        try
+        {
+            var result = await AnonymizeAsync(user);
+            if (!result.Succeeded)
+                return result;
+            // Every step gave the user a new stamp; the save must look for the one the row still has.
+            db.Entry(user).Property(u => u.ConcurrencyStamp).OriginalValue = stamp;
+            await db.SaveChangesAsync(CancellationToken);
+            return result;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return IdentityResult.Failed(ErrorDescriber.ConcurrencyFailure());
+        }
+        finally
+        {
+            autoSave.SetValue(Store, before);
+        }
+    }
+
+    private async Task<IdentityResult> AnonymizeAsync(TUser user)
+    {
+        // No way to sign in, no personal data, open sessions end at their next check.
         user.UserName = user.Email = $"deleted-{user.Id:N}@deleted.invalid";
         user.EmailConfirmed = false;
         user.PasswordHash = null;
@@ -38,7 +72,7 @@ internal sealed class LynxfordUserManager<TUser>(
         user.Anonymize();
         var result = await UpdateSecurityStampAsync(user);
 
-        // Then what hangs off the user. Each is its own save; a failure here leaves a user who already cannot sign in.
+        // Then what hangs off the user.
         if (result.Succeeded && SupportsUserLogin)
             foreach (var login in await GetLoginsAsync(user))
                 if (!(result = await RemoveLoginAsync(user, login.LoginProvider, login.ProviderKey)).Succeeded)
