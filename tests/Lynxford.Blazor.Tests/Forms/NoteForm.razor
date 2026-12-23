@@ -1,0 +1,39 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+@using Mediator
+
+<LynxForm @ref="Form" Operation="Build" OnSaved="_ => Saved++" Reload="Reload" Reset="@(Reload is null ? default : EventCallback.Factory.Create(this, FillFromRecord))">
+    <LynxTextField @bind-Value="note.Title" Label="Title" maxlength="50" />
+    <LynxTextField @bind-Value="note.Text" Label="Text" Lines="3" />
+    <LynxFormSection Visible="contactsOpen" OnReveal="() => contactsOpen = CanReveal">
+        <LynxTextField @bind-Value="note.Email" Label="Email" />
+    </LynxFormSection>
+    <LynxFieldError For="Readers" Label="Readers" />
+    <LynxFormErrors />
+    <LynxSubmit class="primary">Save</LynxSubmit>
+</LynxForm>
+
+@code {
+    private readonly NoteModel note = new();
+    private bool contactsOpen;
+
+    [Parameter] public Func<Task>? Reload { get; set; }
+    [Parameter] public bool CanReveal { get; set; } = true;
+
+    public LynxForm Form { get; private set; } = default!;
+    public int Saved { get; private set; }
+    public List<string> Readers { get; } = ["Ann"];
+    public int Version { get; set; } = 1;
+    public string RecordTitle { get; set; } = "";
+
+    private IMessage Build() => new SaveNote(new NoteInput(note.Title, note.Text, Readers), note.Email, Version);
+
+    private void FillFromRecord() => note.Title = RecordTitle;
+
+    private sealed class NoteModel
+    {
+        public string? Title { get; set; }
+        public string? Text { get; set; }
+        public string? Email { get; set; }
+    }
+}

@@ -39,8 +39,8 @@ What it has to do:
 - Today a `Conflict` is shown as text plus «close the window and open it again»; the user reopens it by hand.
 - Wanted: the dialog itself reloads the fresh record on `Conflict` and says someone else changed it, keeping what the
   user typed visible, so they decide. Never reload silently: that throws away their input.
-- One place (the dialog shell or the action button in the planned `Lynxford.Blazor`), not an `.OnConflict(...)` after
-  every `Send`.
+- Done for a form: `LynxForm` with `Reload` and `Reset` ([0025](decisions/0025-a-form-sends-an-operation.md)). Still open: an action
+  without a form (a card dragged on a board), where the data reloads and the user is only told.
 - Meaningful once the entity is `IVersioned` and the update calls `ExpectVersion`; without a row version the last save
   wins and no conflict is raised.
 
@@ -79,3 +79,12 @@ What it has to do:
 - One save (or one transaction) for the row and everything that hangs off it, with room for the app's own changes in it.
 - `UserManager` saves in every call (`AutoSaveChanges` of the EF store), so either the calls run inside
   `ExecuteInTransactionAsync` on the store's own context, or a `DbContext` extension does the work without `UserManager`.
+
+## Left out of the first form
+
+Each waits for a page that needs it ([0025](decisions/0025-a-form-sends-an-operation.md)):
+
+- Number, date, select and checkbox fields. They bring values that cannot be read ("abc" in a number): the field must report
+  that itself, before `Operation` builds anything.
+- A button that stays disabled until a phrase is typed, for a dangerous action.
+- A hint under a field, a "show password" button, the number of errors on a tab.

@@ -1,0 +1,347 @@
+using Bunit;
+using Lynxford.Operations;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Lynxford.Blazor.Tests;
+
+public sealed class LynxFormTests : BunitContext
+{
+    private const string Module = "./_content/Lynxford.Blazor/Forms/LynxForm.razor.js";
+    private readonly NoteServer server = new();
+    private readonly BunitJSModuleInterop js;
+
+    public LynxFormTests()
+    {
+        Services.AddMediator((Mediator.MediatorOptions o) =>
+        {
+            o.ServiceLifetime = ServiceLifetime.Scoped;
+            o.PipelineBehaviors = [typeof(ValidationBehavior<,>)];
+        });
+        Services.AddOperationScopes();
+        Services.AddOperationValidators(typeof(SaveNote).Assembly);
+        Services.AddLynxfordBlazor(t => t.CheckFields = "Please check:");
+        Services.AddSingleton(server);
+        js = JSInterop.SetupModule(Module);
+        js.SetupVoid("show", _ => true).SetVoidResult();
+        FirstFieldIs(null);
+    }
+
+    [Fact]
+    public async Task A_valid_form_is_sent_and_says_it_saved()
+    {
+        var page = Render<NoteForm>();
+        await FillAsync(page);
+
+        await SubmitAsync(page);
+
+        Assert.Equal("Plan", Assert.Single(server.Received).Input.Title);
+        Assert.Equal(1, page.Instance.Saved);
+    }
+
+    [Fact]
+    public async Task An_error_appears_under_its_own_field_and_nothing_is_sent()
+    {
+        var page = Render<NoteForm>();
+
+        await SubmitAsync(page);
+
+        Assert.Equal("Title is missing", ErrorUnder(page, "Title"));
+        Assert.Equal("", ErrorUnder(page, "Text"));
+        Assert.Equal("true", Input(page, "Title").GetAttribute("aria-invalid"));
+        Assert.Empty(server.Received);
+        Assert.Equal(0, page.Instance.Saved);
+    }
+
+    [Fact]
+    public async Task Leaving_a_field_checks_only_that_field_and_reads_no_data()
+    {
+        var page = Render<NoteForm>();
+
+        await Input(page, "Text").ChangeAsync(new ChangeEventArgs { Value = "far too long" });
+
+        Assert.Equal("Text is too long", ErrorUnder(page, "Text"));
+        Assert.Equal("", ErrorUnder(page, "Title"));
+        Assert.Equal("", page.Find(".lynx-form-errors").TextContent.Trim());
+        Assert.Equal(0, server.DataRuleRuns);
+    }
+
+    [Fact]
+    public async Task The_fields_to_correct_are_listed_by_name_until_corrected()
+    {
+        var page = Render<NoteForm>();
+        page.Instance.Readers.Clear();
+        await SubmitAsync(page);
+        // The fields of a section come last: they join the form after those around it.
+        Assert.Equal(["Title", "Readers", "Email"], Listed(page));
+        Assert.Contains("Please check:", page.Find(".lynx-form-errors").TextContent, StringComparison.Ordinal);
+
+        await Input(page, "Title").ChangeAsync(new ChangeEventArgs { Value = "Plan" });
+
+        Assert.Equal(["Readers", "Email"], Listed(page));
+    }
+
+    [Fact]
+    public async Task An_app_component_shows_its_error_through_LynxFieldError()
+    {
+        var page = Render<NoteForm>();
+        page.Instance.Readers.Clear();
+
+        await SubmitAsync(page);
+
+        Assert.Equal("Pick a reader", page.Find(".lynx-field-error").TextContent);
+    }
+
+    [Fact]
+    public async Task An_error_no_field_owns_is_shown_by_the_form()
+    {
+        var page = Render<NoteForm>();
+        page.Instance.Version = 0;
+        await FillAsync(page);
+
+        await SubmitAsync(page);
+
+        Assert.Contains("Version is wrong", page.Find(".lynx-form-errors").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_field_the_server_refused_shows_it_until_changed()
+    {
+        server.Answer = _ => Task.FromResult<Result>(Failure.Validation("Title is taken", "Input.Title"));
+        var page = Render<NoteForm>();
+        await FillAsync(page);
+        await SubmitAsync(page);
+        Assert.Equal("Title is taken", ErrorUnder(page, "Title"));
+
+        await Input(page, "Text").ChangeAsync(new ChangeEventArgs { Value = "ok" });
+        Assert.Equal("Title is taken", ErrorUnder(page, "Title"));
+
+        await Input(page, "Title").ChangeAsync(new ChangeEventArgs { Value = "Other" });
+        Assert.Equal("", ErrorUnder(page, "Title"));
+    }
+
+    [Fact]
+    public async Task A_failure_without_fields_is_shown_by_the_form()
+    {
+        server.Answer = _ => Task.FromResult<Result>(Failure.Business("The month is closed"));
+        var page = Render<NoteForm>();
+        await FillAsync(page);
+
+        await SubmitAsync(page);
+
+        Assert.Contains("The month is closed", page.Find(".lynx-form-errors").TextContent, StringComparison.Ordinal);
+        Assert.Equal(0, page.Instance.Saved);
+    }
+
+    [Fact]
+    public async Task The_button_is_never_disabled_and_a_second_click_while_saving_sends_nothing()
+    {
+        using var answered = new SemaphoreSlim(0);
+        server.Answer = async _ =>
+        {
+            await answered.WaitAsync();
+            return Result.Ok();
+        };
+        var page = Render<NoteForm>();
+        Assert.False(page.Find("button.primary").HasAttribute("disabled"));
+        await FillAsync(page);
+
+        var first = SubmitAsync(page);
+        await page.WaitForAssertionAsync(() => Assert.Equal("true", page.Find("button.primary").GetAttribute("aria-busy")));
+        await SubmitAsync(page);
+        answered.Release();
+        await first;
+
+        Assert.Single(server.Received);
+        Assert.Equal(1, page.Instance.Saved);
+        Assert.False(page.Find("button.primary").HasAttribute("aria-busy"));
+    }
+
+    [Fact]
+    public async Task An_exception_leaves_the_form_ready_for_another_try()
+    {
+        server.Answer = _ => throw new InvalidOperationException("The database is away");
+        var page = Render<NoteForm>();
+        await FillAsync(page);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => page.InvokeAsync(page.Instance.Form.SaveAsync));
+        server.Answer = _ => Task.FromResult(Result.Ok());
+
+        Assert.True(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+    }
+
+    [Fact]
+    public async Task SaveAsync_saves_without_closing_the_page()
+    {
+        var page = Render<NoteForm>();
+        await FillAsync(page);
+
+        Assert.True(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+
+        Assert.Single(server.Received);
+        Assert.Equal(0, page.Instance.Saved);
+    }
+
+    [Fact]
+    public async Task A_conflict_reloads_the_record_keeps_the_typed_text_and_waits_for_the_users_choice()
+    {
+        var page = await ConflictedAsync();
+
+        Assert.Equal("Plan", Input(page, "Title").GetAttribute("value"));
+        Assert.Contains("Someone else has changed this record.", page.Find(".lynx-form-errors").TextContent, StringComparison.Ordinal);
+        await SubmitAsync(page);
+        Assert.Single(server.Received);
+    }
+
+    [Fact]
+    public async Task Keeping_ones_own_version_saves_it_over_the_reloaded_one()
+    {
+        var page = await ConflictedAsync();
+
+        await ChooseAsync(page, "Keep mine");
+        await SubmitAsync(page);
+
+        Assert.Equal(("Plan", 2), (server.Received[^1].Input.Title, server.Received[^1].Version));
+        Assert.Equal(1, page.Instance.Saved);
+    }
+
+    [Fact]
+    public async Task Taking_the_fresh_version_fills_the_fields_from_it()
+    {
+        var page = await ConflictedAsync();
+
+        await ChooseAsync(page, "Show their version");
+
+        Assert.Equal("Theirs", Input(page, "Title").GetAttribute("value"));
+        Assert.Equal("", page.Find(".lynx-form-errors").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task Without_Reload_a_conflict_is_an_ordinary_failure()
+    {
+        server.Answer = _ => Task.FromResult<Result>(Failure.Conflict("Changed meanwhile", FailureCodes.Concurrency));
+        var page = Render<NoteForm>();
+        await FillAsync(page);
+
+        await SubmitAsync(page);
+
+        Assert.Contains("Changed meanwhile", page.Find(".lynx-form-errors").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_failed_save_goes_to_the_first_wrong_field()
+    {
+        var page = Render<NoteForm>();
+        FirstFieldIs(Input(page, "Title").Id);
+
+        await SubmitAsync(page);
+
+        await page.WaitForAssertionAsync(() => Assert.Equal(Input(page, "Title").Id, ShownField()));
+    }
+
+    [Fact]
+    public async Task Leaving_a_field_never_moves_the_page()
+    {
+        var page = Render<NoteForm>();
+
+        await Input(page, "Text").ChangeAsync(new ChangeEventArgs { Value = "far too long" });
+
+        Assert.Empty(js.Invocations);
+    }
+
+    [Fact]
+    public async Task A_wrong_field_in_a_closed_section_opens_it_first()
+    {
+        var page = Render<NoteForm>();
+        FirstFieldIs(Input(page, "Email").Id);
+        Assert.True(Section(page).HasAttribute("hidden"));
+
+        await SubmitAsync(page);
+
+        await page.WaitForAssertionAsync(() => Assert.Equal(Input(page, "Email").Id, ShownField()));
+        Assert.False(Section(page).HasAttribute("hidden"));
+    }
+
+    [Fact]
+    public async Task A_section_that_does_not_open_is_asked_once()
+    {
+        var page = Render<NoteForm>(p => p.Add(x => x.CanReveal, false));
+        FirstFieldIs(Input(page, "Email").Id);
+
+        await SubmitAsync(page);
+
+        await page.WaitForAssertionAsync(() => Assert.Single(js.Invocations["show"]));
+    }
+
+    [Fact]
+    public async Task A_click_on_a_listed_name_goes_to_that_field()
+    {
+        var page = Render<NoteForm>();
+        await SubmitAsync(page);
+
+        await ChooseAsync(page, "Email");
+
+        await page.WaitForAssertionAsync(() => Assert.Equal(Input(page, "Email").Id, ShownField()));
+    }
+
+    [Fact]
+    public void A_field_outside_a_form_says_so()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render<LynxTextField>());
+
+        Assert.Contains("only inside a LynxForm", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_label_belongs_to_its_input_and_attributes_reach_it()
+    {
+        var page = Render<NoteForm>();
+
+        Assert.Equal("50", Input(page, "Title").GetAttribute("maxlength"));
+        Assert.Equal("TEXTAREA", Input(page, "Text").TagName);
+    }
+
+    private async Task<IRenderedComponent<NoteForm>> ConflictedAsync()
+    {
+        IRenderedComponent<NoteForm> page = default!;
+        page = Render<NoteForm>(p => p.Add(x => x.Reload, () =>
+        {
+            page.Instance.Version = 2;
+            page.Instance.RecordTitle = "Theirs";
+            return Task.CompletedTask;
+        }));
+        server.Answer = note => Task.FromResult(note.Version == 2
+            ? Result.Ok()
+            : Result.Fail(Failure.Conflict("Changed meanwhile", FailureCodes.Concurrency)));
+        await FillAsync(page);
+        await SubmitAsync(page);
+        return page;
+    }
+
+    private static async Task FillAsync(IRenderedComponent<NoteForm> page)
+    {
+        await Input(page, "Title").ChangeAsync(new ChangeEventArgs { Value = "Plan" });
+        await Input(page, "Email").ChangeAsync(new ChangeEventArgs { Value = "ann@example.com" });
+    }
+
+    private static Task SubmitAsync(IRenderedComponent<NoteForm> page) => page.Find("form").SubmitAsync();
+
+    private static Task ChooseAsync(IRenderedComponent<NoteForm> page, string text) =>
+        page.FindAll(".lynx-form-errors button").Single(b => b.TextContent == text).ClickAsync(new());
+
+    private static List<string> Listed(IRenderedComponent<NoteForm> page) =>
+        page.FindAll(".lynx-form-errors button").Select(b => b.TextContent).ToList();
+
+    private static AngleSharp.Dom.IElement Input(IRenderedComponent<NoteForm> page, string label) =>
+        page.Find($"#{page.FindAll("label").Single(l => l.TextContent == label).GetAttribute("for")}");
+
+    private static string ErrorUnder(IRenderedComponent<NoteForm> page, string label) =>
+        page.Find($"#{Input(page, label).GetAttribute("aria-describedby")}").TextContent;
+
+    private static AngleSharp.Dom.IElement Section(IRenderedComponent<NoteForm> page) =>
+        Input(page, "Email").ParentElement!.ParentElement!;
+
+    private void FirstFieldIs(string? id) => js.Setup<string?>("first", _ => true).SetResult(id);
+
+    private string? ShownField() => (string?)Assert.Single(js.Invocations["show"]).Arguments[0];
+}

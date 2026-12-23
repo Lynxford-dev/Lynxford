@@ -254,6 +254,41 @@ An `AfterSave` handler runs once the data is committed — inside `ExecuteInTran
 commits — and a failing one is logged while the save stands. A `BeforeSave` handler adds its changes to `db`; they are
 saved with the rest, and if it fails nothing is saved.
 
+## A form
+
+Packages: `Lynxford.Blazor`; `builder.Services.AddLynxfordBlazor(t => t.CheckFields = "Перевірте:")` once at startup, with the
+app's own texts. The rules are the operation's validator, nothing is written twice ([0025](decisions/0025-a-form-sends-an-operation.md)).
+
+```razor
+<LynxForm Operation="Build" OnSaved="Close" Reload="ReloadAsync" Reset="FillFromRecord">
+    <LynxTextField @bind-Value="form.Title" Label="Title" Required maxlength="200" />
+    <LynxTextField @bind-Value="form.Text" Label="Text" Lines="5" />
+
+    <ReaderPicker Selected="form.Readers" />
+    <LynxFieldError For="ReaderIds" Label="Readers" />
+
+    <LynxFormErrors />
+    <LynxSubmit class="btn btn-primary">Save</LynxSubmit>
+</LynxForm>
+
+@code {
+    private IMessage Build() => new UpdateNote(note.Id, note.RowVersion, new NoteInput(form.Title, form.Text, form.Readers));
+
+    // After a conflict: the fresh record and its row version. What the user typed stays in `form`…
+    private async Task ReloadAsync() => note = (await Sender.Send(new GetNote(note.Id))).Value ?? note;
+
+    // …unless they choose the saved version.
+    private void FillFromRecord() => form = NoteForm.From(note);
+}
+```
+
+- `Build` runs on every check: it only builds, and must not throw while a field is still empty.
+- A field finds its errors by its name: `form.Title` gets those of `Input.Title`. When the names differ, say `For="Subject"`.
+- `LynxFormSection` around a tab or a folded block lets the form open it when the wrong field is inside:
+  `<LynxFormSection Visible="tab == 2" OnReveal="() => tab = 2">`.
+- `await form.SaveAsync()` (through `@ref`) saves and stays on the page; `OnSaved` is only for the button and Enter.
+- Colours come from the app: `--lynx-danger`, `--lynx-border`, `--lynx-label`, `--lynx-radius`, `--lynx-field-background`.
+
 ## A read operation
 
 The same shape, without validation and events.

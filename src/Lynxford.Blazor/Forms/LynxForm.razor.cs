@@ -1,0 +1,228 @@
+using Lynxford.Operations;
+using Mediator;
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+
+namespace Lynxford.Blazor;
+
+/// <summary>
+/// A form that sends one operation. The operation's own validator checks it while the user fills it in, each error is
+/// shown under its field, and an error no field owns is shown by <see cref="LynxFormErrors"/>.
+/// </summary>
+public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
+{
+    private readonly List<LynxFormField> fields = [];
+    private readonly HashSet<LynxFormField> touched = [];
+    // What the validator says now, and what the last send answered. A send happens only when the first list is empty.
+    private IReadOnlyList<FieldError> requestErrors = [];
+    private List<FieldError> serverErrors = [];
+    private bool submitted;
+    private bool goToFirstError;
+    private LynxFormField? goTo;
+    private LynxFormSection? revealed;
+    private IJSObjectReference? module;
+
+    [Inject] private ISender Sender { get; set; } = default!;
+    [Inject] private RequestValidator Validator { get; set; } = default!;
+    [Inject] private IJSRuntime JS { get; set; } = default!;
+
+    /// <summary>Builds the operation from what is typed now. Called on every check, so it only builds.</summary>
+    [Parameter, EditorRequired] public Func<IMessage> Operation { get; set; } = default!;
+
+    /// <summary>The operation succeeded after the user submitted the form.</summary>
+    [Parameter] public EventCallback<Result> OnSaved { get; set; }
+
+    /// <summary>
+    /// Someone else changed the record: load it again, row version included, and leave what the user typed alone.
+    /// The form then asks whose version to keep. Goes together with <see cref="Reset"/>; without both, a conflict is
+    /// shown as any other failure.
+    /// </summary>
+    [Parameter] public Func<Task>? Reload { get; set; }
+
+    /// <summary>The user chose the saved version: fill the fields from the reloaded record.</summary>
+    [Parameter] public EventCallback Reset { get; set; }
+
+    /// <summary>The fields, <see cref="LynxFormErrors"/> and <see cref="LynxSubmit"/>, in the page's own layout.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    internal event Action? Changed;
+
+    internal bool Saving { get; private set; }
+
+    /// <summary>The user has not yet said whose version to keep; nothing is saved until then.</summary>
+    internal bool InConflict { get; private set; }
+
+    /// <summary>The fields to correct, once the user has tried to save.</summary>
+    internal IEnumerable<LynxFormField> FieldsToCorrect => submitted ? fields.Where(f => ErrorOf(f) is not null) : [];
+
+    /// <summary>What no field on the page can show.</summary>
+    internal IEnumerable<string> OtherErrors =>
+        AllErrors.Where(e => OwnerOf(e) is null).Select(e => e.Message).Distinct();
+
+    private IEnumerable<FieldError> AllErrors => (submitted ? requestErrors : []).Concat(serverErrors);
+
+    /// <summary>
+    /// Checks and sends the operation without <see cref="OnSaved"/>: for a page that saves and stays open. True when
+    /// saved; false when there is something to correct, or a save is already running.
+    /// </summary>
+    public async Task<bool> SaveAsync() => await SendAsync() is not null;
+
+    internal void Add(LynxFormField field) => fields.Add(field);
+
+    internal void Remove(LynxFormField field)
+    {
+        fields.Remove(field);
+        touched.Remove(field);
+    }
+
+    internal string? ErrorOf(LynxFormField field) =>
+        (submitted || touched.Contains(field) ? requestErrors.Concat(serverErrors) : serverErrors)
+        .FirstOrDefault(e => OwnerOf(e) == field)?.Message;
+
+    /// <summary>The user changed a field: what the server said about it is out of date, the validator speaks again.</summary>
+    internal async Task FieldChangedAsync(LynxFormField field)
+    {
+        touched.Add(field);
+        serverErrors.RemoveAll(e => OwnerOf(e) == field);
+        await CheckAsync(Operation());
+        Notify();
+    }
+
+    internal void GoTo(LynxFormField field)
+    {
+        goTo = field;
+        StateHasChanged();
+    }
+
+    internal async Task TakeFreshAsync()
+    {
+        await Reset.InvokeAsync();
+        InConflict = false;
+        submitted = false;
+        touched.Clear();
+        requestErrors = [];
+        Notify();
+    }
+
+    internal void KeepMine()
+    {
+        InConflict = false;
+        Notify();
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        if (Reload is null == Reset.HasDelegate)
+            throw new InvalidOperationException($"{nameof(LynxForm)} needs {nameof(Reload)} and {nameof(Reset)} together, or neither.");
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (goToFirstError)
+        {
+            goToFirstError = false;
+            var ids = fields.Where(f => ErrorOf(f) is not null).Select(f => f.Id).ToArray();
+            var id = await (await ModuleAsync()).InvokeAsync<string?>("first", [ids]);
+            goTo = fields.Find(f => f.Id == id);
+        }
+        if (goTo is not { } field) return;
+        if (field.Section is { Visible: false } section && revealed != section)
+        {
+            // Asked once: opening renders the form again, and that render comes back here with the field in sight.
+            revealed = section;
+            await section.OnReveal.InvokeAsync();
+            StateHasChanged();
+            return;
+        }
+        goTo = null;
+        revealed = null;
+        await (await ModuleAsync()).InvokeVoidAsync("show", field.Id);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (module is not null) await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The tab is gone, and the module with it.
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (await SendAsync() is { } saved)
+            await OnSaved.InvokeAsync(saved);
+    }
+
+    // The successful result; null when nothing was saved.
+    private async Task<Result?> SendAsync()
+    {
+        if (Saving || InConflict) return null;
+        Saving = submitted = true;
+        serverErrors = [];
+        Notify();
+        try
+        {
+            var operation = Operation();
+            await CheckAsync(operation);
+            if (requestErrors.Count == 0)
+            {
+                var result = (Result)(await Sender.Send((object)operation))!;
+                if (result.IsSuccess)
+                {
+                    submitted = false;
+                    touched.Clear();
+                    return result;
+                }
+                await ShowAsync(result.Failure);
+            }
+            goToFirstError = fields.Exists(f => ErrorOf(f) is not null);
+            return null;
+        }
+        finally
+        {
+            Saving = false;
+            Notify();
+        }
+    }
+
+    private async Task ShowAsync(Failure failure)
+    {
+        if (failure.Code == FailureCodes.Concurrency && Reload is not null)
+        {
+            await Reload();
+            InConflict = true;
+            return;
+        }
+        serverErrors = failure.Errors.Count > 0 ? [.. failure.Errors] : [new FieldError("", failure.Message)];
+    }
+
+    private async Task CheckAsync(IMessage operation) =>
+        requestErrors = (await Validator.ValidateAsync(operation))?.Errors ?? [];
+
+    // The surest match wins; two fields equally sure means the page cannot tell, so neither gets it.
+    private LynxFormField? OwnerOf(FieldError error)
+    {
+        var best = fields.Select(f => (Field: f, Match: f.MatchOf(error.Field)))
+            .Where(f => f.Match > 0)
+            .GroupBy(f => f.Match)
+            .MaxBy(g => g.Key)?
+            .ToList();
+        return best is [var only] ? only.Field : null;
+    }
+
+    private void Notify()
+    {
+        Changed?.Invoke();
+        StateHasChanged();
+    }
+
+    private async Task<IJSObjectReference> ModuleAsync() =>
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Lynxford.Blazor/Forms/LynxForm.razor.js");
+}

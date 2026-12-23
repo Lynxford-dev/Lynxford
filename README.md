@@ -8,6 +8,7 @@ Small, readable building blocks for .NET apps — the base you start every proje
 | `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
 | `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names; sign-in that keeps a blocked user out and never tells whether an account exists, two-factor by emailed code, Google by `sub`, anonymizing delete, impersonation, a per-IP sign-in limit |
 | `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; feature installers |
+| `Lynxford.Blazor` | Blazor Server forms: `LynxForm` sends an operation, shows each error under its field, goes to the first wrong one, asks whose version to keep after a conflict |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests |
 
@@ -64,9 +65,10 @@ The UI decides by `Kind`, never by parsing `Message`. `Message` is text for the 
 kind apart when a caller must — Lynxford's own are in `FailureCodes` (`Lynxford.Concurrency`, `Lynxford.Duplicate`,
 `Lynxford.PermissionDenied`), so an app can show its own text for them.
 
-### In Blazor Server: no nested `try`, and the circuit survives (planned: `Lynxford.Blazor`)
+### In Blazor Server: no nested `try`, and the circuit survives
 
-Not built yet: this is the design the coming package follows.
+Only the form exists so far (`LynxForm` in `Lynxford.Blazor`): it shows failures and leaves its button working after an
+exception. The rest of the table is the design the package follows.
 
 An unhandled exception in Blazor Server ends the whole circuit, not one request. Every kind of error has exactly one
 handler, so pages never need their own `try`:
@@ -95,7 +97,7 @@ private async Task SaveAsync()
 }
 ```
 
-The button, the failure message and the dialog boundary come with `Lynxford.Blazor` (planned).
+With `LynxForm` there is no `SaveAsync` to write: see [the guide](docs/guide.md#a-form). The dialog boundary is planned.
 
 ## Lynxford.Data
 

@@ -1,0 +1,26 @@
+@namespace Lynxford.Blazor
+@inherits LynxFormPart
+@inject LynxTexts Texts
+
+<div class="lynx-form-errors" role="alert">
+    @if (Form.InConflict)
+    {
+        <p>@Texts.Conflict</p>
+        <button type="button" @onclick="Form.TakeFreshAsync">@Texts.TakeFresh</button>
+        <button type="button" @onclick="Form.KeepMine">@Texts.KeepMine</button>
+    }
+    @foreach (var message in Form.OtherErrors)
+    {
+        <p>@message</p>
+    }
+    @if (Form.FieldsToCorrect.ToList() is { Count: > 0 } wrong)
+    {
+        <p>
+            @Texts.CheckFields
+            @foreach (var field in wrong)
+            {
+                <button type="button" @key="field" @onclick="() => Form.GoTo(field)">@(field.Label ?? Form.ErrorOf(field))</button>
+            }
+        </p>
+    }
+</div>

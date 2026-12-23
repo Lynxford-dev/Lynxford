@@ -1,0 +1,21 @@
+.lynx-field { display: flex; flex-direction: column; gap: .25rem; }
+
+.lynx-field__label { font-size: .875rem; color: var(--lynx-label, inherit); }
+
+.lynx-field__control {
+    font: inherit;
+    color: inherit;
+    padding: .5rem .75rem;
+    background: var(--lynx-field-background, #fff);
+    border: 1px solid var(--lynx-border, #8a8a8a);
+    border-radius: var(--lynx-radius, .375rem);
+}
+
+.lynx-field--invalid .lynx-field__control { border-color: var(--lynx-danger, #b3261e); }
+
+.lynx-field__error {
+    min-height: 1.25rem;
+    font-size: .8125rem;
+    line-height: 1.25rem;
+    color: var(--lynx-danger, #b3261e);
+}
