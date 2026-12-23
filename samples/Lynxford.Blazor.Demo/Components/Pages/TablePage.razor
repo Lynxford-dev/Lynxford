@@ -19,7 +19,7 @@
     <LynxButton Variant="LynxButtonVariant.Primary" OnClick="() => OpenAsync(null)">New order</LynxButton>
 </div>
 
-<LynxTable T="RepairOrder" @ref="table" @key="endless" Virtual="endless" Highlight="@search" Class="lynx-fill" Operation="q => new ListOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)" Key="o => o.Id"
+<LynxTable T="RepairOrder" @ref="table" @key="endless" Virtual="endless" Highlight="@search" Fill Operation="q => new ListOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)" Key="o => o.Id"
            @bind-Selected="selected" OnRowClick="OpenAsync" RowClass="@(o => o.Urgent ? "demo-urgent" : null)" SortedBy="id" PinFirst>
     <ChildContent>
         <LynxColumn Title="No." Value="o => o.Id" Sort="id" Width="5rem" />

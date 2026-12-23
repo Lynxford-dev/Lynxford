@@ -9,7 +9,7 @@
 <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
 <Later>
     @{ collecting = false; }
-    <div class="lynx-list @Class">
+    <div class="lynx-list @(Dense ? "lynx-dense" : "") @(Fill ? "lynx-fill" : "") @Class">
         @* Another page is another box, so it starts from the top. *@
         <div @key="shownPage" class="lynx-table @(PinFirst ? "lynx-table--pin" : "") @(SelectedChanged.HasDelegate ? "lynx-table--select" : "")" data-virtual="@Virtual" aria-busy="@(loading ? "true" : null)">
             <table @attributes="Attributes">

@@ -11,6 +11,9 @@ public sealed partial class LynxSubmit : LynxFormPart
     /// <summary>What the button says.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>Small enough for a table row or a toolbar.</summary>
+    [Parameter] public bool Dense { get; set; }
+
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 

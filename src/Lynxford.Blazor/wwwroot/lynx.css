@@ -85,7 +85,7 @@
 
 .lynx-control-row { display: flex; align-items: center; gap: .5rem; }
 
-/* For a table row, a toolbar: <LynxTextField Class="lynx-dense" … /> */
+/* For a table row, a toolbar: <LynxTextField Dense … /> */
 .lynx-dense { --lynx-height: 2rem; font-size: .875rem; }
 
 /* ---- A tick and a switch ---- */

@@ -13,6 +13,8 @@ compiled and did nothing.
 - **A component never looks into `Attributes`.** What its own code depends on is a `[Parameter]`.
 - **`Disabled`** is on every field, `LynxButton`, `LynxMenuItem`, `LynxMenu`, `LynxDropdown` and `LynxFilter`.
 - **`Id`** is on `LynxMenu` and `LynxDropdown`: their panel finds its button by it.
+- **`Dense`** (fields, buttons, `LynxTable`) and **`Fill`** (`LynxTable`, `LynxBoard`, `LynxScheduler`) were names of CSS classes to
+  remember. `Class` is for the page's own classes only.
 - **`ReadOnly`** is only on fields one types in (`LynxTextInput<T>`): HTML has no read-only list or tick.
 - The rest (`placeholder`, `maxlength`, `type`, `title`, `aria-…`) stays HTML and goes to the element untouched.
 

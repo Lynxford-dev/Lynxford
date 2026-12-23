@@ -37,6 +37,9 @@ public sealed partial class LynxBoard<T, TColumn> : ComponentBase where T : clas
     /// <summary>The top of a column, instead of its text and the number of cards.</summary>
     [Parameter] public RenderFragment<LynxOption<TColumn>>? Header { get; set; }
 
+    /// <summary>As high as its parent, which needs a height or is a flex column.</summary>
+    [Parameter] public bool Fill { get; set; }
+
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 

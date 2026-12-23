@@ -60,12 +60,12 @@
     <output id="check-out">urgent = @urgent; notify = @notify</output>
 </Sample>
 
-<Sample Title="In a row of a list" Text="Class=&quot;lynx-dense&quot; and no label.">
+<Sample Title="In a row of a list" Text="Dense and no label.">
     <div class="demo-row">
-        <LynxTextField @bind-Value="name" Class="lynx-dense" aria-label="Name" />
-        <LynxSelect @bind-Value="status" Options="Labels.Statuses" Class="lynx-dense" aria-label="Status" />
-        <LynxDateField @bind-Value="date" @bind-Value:after="() => dates++" Class="lynx-dense" aria-label="Date" />
-        <LynxButton Class="lynx-dense">Save</LynxButton>
+        <LynxTextField @bind-Value="name" Dense aria-label="Name" />
+        <LynxSelect @bind-Value="status" Options="Labels.Statuses" Dense aria-label="Status" />
+        <LynxDateField @bind-Value="date" @bind-Value:after="() => dates++" Dense aria-label="Date" />
+        <LynxButton Dense>Save</LynxButton>
     </div>
 </Sample>
 

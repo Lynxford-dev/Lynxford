@@ -27,11 +27,11 @@
                     @if (current.Samples > 1)
                     {
                         <LynxChoice @bind-Value="sample" Options="@([.. Enumerable.Range(0, current.Samples).Select(i => new LynxOption<int>(i, $"{Texts.Sample} {i + 1}"))])"
-                                    aria-label="@Texts.Sample" Class="lynx-dense" />
+                                    aria-label="@Texts.Sample" Dense />
                     }
                     <div class="lynx-gallery__send">
-                        <LynxTextField @bind-Value="address" type="email" placeholder="@Texts.SampleAddress" aria-label="@Texts.SampleAddress" Class="lynx-dense" />
-                        <LynxButton OnClick="SendAsync" Class="lynx-dense">@Texts.SendSample</LynxButton>
+                        <LynxTextField @bind-Value="address" type="email" placeholder="@Texts.SampleAddress" aria-label="@Texts.SampleAddress" Dense />
+                        <LynxButton OnClick="SendAsync" Dense>@Texts.SendSample</LynxButton>
                     </div>
                 </div>
                 @if (!current.KeepContent)

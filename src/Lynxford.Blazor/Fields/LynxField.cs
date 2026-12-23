@@ -14,7 +14,10 @@ public abstract class LynxField : LynxFormField
     /// <summary>A line of help under the field. An error takes its place.</summary>
     [Parameter] public string? Hint { get; set; }
 
-    /// <summary>CSS classes of the whole field. <c>lynx-dense</c> makes it fit a table row or a toolbar.</summary>
+    /// <summary>Small enough for a table row or a toolbar.</summary>
+    [Parameter] public bool Dense { get; set; }
+
+    /// <summary>CSS classes of the whole field.</summary>
     [Parameter] public string? Class { get; set; }
 
     /// <summary>Any other HTML attribute (<c>placeholder</c>, <c>maxlength</c>); it goes to the input as it is.</summary>

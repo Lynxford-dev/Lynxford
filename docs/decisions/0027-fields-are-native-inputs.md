@@ -15,7 +15,7 @@ travels to the server and back.
 - **One frame, `LynxFieldFrame`**: label, input, one line for the hint or the error. Every field uses it, the app's own too.
 - **HTML stays HTML.** `placeholder`, `maxlength`, `disabled`, `type="password"`, `list` are passed to the input untouched and
   have no C# parameter.
-- **A field works without a form**: in a toolbar, in a table row (`Class="lynx-dense"`). `PageOnly` marks one that stands
+- **A field works without a form**: in a toolbar, in a table row (`Dense`). `PageOnly` marks one that stands
   inside a form but is not a part of the operation.
 - **A field never changes what was typed.** Text that is not a number stays on the screen with an error, blocks the save, and
   the page keeps the last good value. A number out of range is the validator's business, not clamped by the field.

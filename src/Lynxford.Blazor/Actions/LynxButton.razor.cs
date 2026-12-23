@@ -25,7 +25,10 @@ public sealed partial class LynxButton : ComponentBase
     /// <summary>It is shown, but cannot be pressed.</summary>
     [Parameter] public bool Disabled { get; set; }
 
-    /// <summary>CSS classes. <c>lynx-dense</c> makes it small.</summary>
+    /// <summary>Small enough for a table row or a toolbar.</summary>
+    [Parameter] public bool Dense { get; set; }
+
+    /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
     /// <summary>What the button says.</summary>

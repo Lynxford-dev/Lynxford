@@ -23,6 +23,9 @@ public sealed partial class LynxMenu : ComponentBase
     /// <summary>The HTML id of the button; one of its own when not given.</summary>
     [Parameter] public string? Id { get; set; }
 
+    /// <summary>Small enough for a table row or a toolbar.</summary>
+    [Parameter] public bool Dense { get; set; }
+
     /// <summary>CSS classes of the button.</summary>
     [Parameter] public string? Class { get; set; }
 

@@ -8,7 +8,7 @@
         <LynxTextField @bind-Value="search" type="search" Live placeholder="@Texts.FindAddress" aria-label="@Texts.FindAddress" Class="lynx-journal__search" />
         <LynxButton OnClick="() => table.ReloadAsync()">@Texts.Refresh</LynxButton>
     </div>
-    <LynxTable T="EmailSummary" @ref="table" Key="e => e.Id" Highlight="@search" OnRowClick="OpenAsync" Class="lynx-fill"
+    <LynxTable T="EmailSummary" @ref="table" Key="e => e.Id" Highlight="@search" OnRowClick="OpenAsync" Fill
                Operation="q => new FindEmails(search, letters, statuses, q.Skip, q.Take)">
         <ChildContent>
             <LynxColumn Title="@Texts.Status" Width="10rem">

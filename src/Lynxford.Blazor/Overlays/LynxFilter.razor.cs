@@ -24,6 +24,9 @@ public sealed partial class LynxFilter<T> : ComponentBase
     /// <summary>It is shown, but cannot be pressed.</summary>
     [Parameter] public bool Disabled { get; set; }
 
+    /// <summary>Small enough for a table row or a toolbar.</summary>
+    [Parameter] public bool Dense { get; set; }
+
     /// <summary>CSS classes of the button.</summary>
     [Parameter] public string? Class { get; set; }
 

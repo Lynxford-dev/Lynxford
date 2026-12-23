@@ -7,7 +7,7 @@ namespace Lynxford.Blazor;
 /// <summary>
 /// A table: <see cref="LynxColumn{T}"/>s in the markup, rows from memory (<see cref="Rows"/>) or found by an operation
 /// (<see cref="Operation"/>), by pages of <see cref="PageSize"/>, or with <see cref="Virtual"/> as one long list. The box scrolls by
-/// itself under a header that stays; it is <c>--lynx-table-height</c> high, or with the class <c>lynx-fill</c> as high as the page lets it.
+/// itself under a header that stays; it is <c>--lynx-table-height</c> high, or with <see cref="Fill"/> as high as the page lets it.
 /// </summary>
 /// <typeparam name="T">The row.</typeparam>
 public sealed partial class LynxTable<T> : ComponentBase, IDisposable
@@ -87,7 +87,13 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
     /// <summary>With <see cref="Virtual"/>: the height of a row in pixels, for the rows not drawn yet.</summary>
     [Parameter] public float RowHeight { get; set; } = 45;
 
-    /// <summary>CSS classes. <c>lynx-dense</c> makes the rows lower.</summary>
+    /// <summary>Lower rows.</summary>
+    [Parameter] public bool Dense { get; set; }
+
+    /// <summary>As high as its parent, which needs a height or is a flex column.</summary>
+    [Parameter] public bool Fill { get; set; }
+
+    /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
     /// <summary>HTML attributes of the table.</summary>

@@ -1,6 +1,6 @@
 @namespace Lynxford.Blazor
 
-<div class="lynx-field @Field.Class" data-invalid="@(Field.Error is not null)"
+<div class="lynx-field @(Field.Dense ? "lynx-dense" : "") @Field.Class" data-invalid="@(Field.Error is not null)"
      role="@(Group ? "group" : null)" aria-labelledby="@(Group && Field.Label is not null ? Field.LabelId : null)">
     @if (Field.Label is not null && !LabelInside)
     {

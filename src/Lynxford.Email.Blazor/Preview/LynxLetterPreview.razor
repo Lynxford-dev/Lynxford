@@ -14,8 +14,8 @@
             <dd class="lynx-letter__subject">@Letter.Subject</dd>
         </dl>
         <div class="lynx-letter__tools">
-            <LynxChoice @bind-Value="asText" Options="[new(false, Texts.Letter), new(true, Texts.PlainText)]" aria-label="@Texts.Part" Class="lynx-dense" />
-            <LynxChoice @bind-Value="onPhone" Options="[new(false, Texts.Desktop), new(true, Texts.Phone)]" aria-label="@Texts.Screen" Class="lynx-dense" />
+            <LynxChoice @bind-Value="asText" Options="[new(false, Texts.Letter), new(true, Texts.PlainText)]" aria-label="@Texts.Part" Dense />
+            <LynxChoice @bind-Value="onPhone" Options="[new(false, Texts.Desktop), new(true, Texts.Phone)]" aria-label="@Texts.Screen" Dense />
         </div>
     </header>
     <div class="lynx-letter__desk" data-phone="@onPhone">

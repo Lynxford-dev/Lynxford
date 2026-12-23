@@ -18,7 +18,7 @@ table of their own, a query object of their own and a reload call after every ch
 - **A header does two things at once**: the title sorts, a funnel beside it (`LynxFilter Compact`) filters.
 - **What was searched for is marked** (`Highlight`) in the columns that show a `Value`. The table only marks; it is the
   operation that searches.
-- **The class `lynx-fill`** makes a table or a board as high as its parent; otherwise the table has a height of its own.
+- **`Fill`** makes a table or a board as high as its parent; otherwise the table has a height of its own.
 - **Ticked rows are compared by `Key`**, not by reference: a reload brings new objects. "Select all" sends the same operation
   for all the rows.
 - **`LynxBoard` uses the browser's own dragging.** A dropped card stands in its new column while the page saves.

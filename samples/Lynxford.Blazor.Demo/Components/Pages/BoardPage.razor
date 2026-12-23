@@ -7,10 +7,10 @@
 <p class="demo-lead">Drag a bike. Nothing goes back to New, and one without a mechanic is refused by the server when moved to Ready.</p>
 
 <div class="demo-full">
-<LynxBoard Class="lynx-fill" T="RepairOrder" TColumn="OrderStatus" Items="orders" Columns="Labels.Statuses" Column="o => o.Status" CanDrop="(o, to) => to != OrderStatus.New" OnMoved="move => MoveAsync(move.Item, move.To)">
+<LynxBoard Fill T="RepairOrder" TColumn="OrderStatus" Items="orders" Columns="Labels.Statuses" Column="o => o.Status" CanDrop="(o, to) => to != OrderStatus.New" OnMoved="move => MoveAsync(move.Item, move.To)">
     <div class="demo-card">
         <strong>@context.Bike</strong>
-        <LynxMenu aria-label="@($"Move order {context.Id}")" Class="lynx-dense">
+        <LynxMenu aria-label="@($"Move order {context.Id}")" Dense>
             @foreach (var status in Labels.Statuses.Where(s => s.Value != OrderStatus.New && s.Value != context.Status))
             {
                 <LynxMenuItem OnClick="() => MoveAsync(context, status.Value)">@status.Text</LynxMenuItem>

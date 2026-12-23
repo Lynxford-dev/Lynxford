@@ -3,7 +3,7 @@
 @typeparam T
 @inject LynxTexts Texts
 
-<div class="lynx-scheduler @Class">
+<div class="lynx-scheduler @(Fill ? "lynx-fill" : "") @Class">
     <div class="lynx-scheduler__bar">
         <div class="lynx-scheduler__nav">
             <button type="button" aria-label="@Texts.Earlier" @onclick="() => TurnAsync(-1)"><LynxIcon Icon="@Icons.Left" /></button>
@@ -13,9 +13,9 @@
         <div class="lynx-scheduler__title" aria-live="polite">@Title</div>
         @if (view != LynxSchedulerView.Day)
         {
-            <LynxCheckbox Class="lynx-dense" Switch Value="weekends" ValueChanged="ToggleWeekendsAsync" Label="@(HiddenCount() is > 0 and var hidden ? $"{Texts.Weekends} · {hidden}" : Texts.Weekends)" />
+            <LynxCheckbox Dense Switch Value="weekends" ValueChanged="ToggleWeekendsAsync" Label="@(HiddenCount() is > 0 and var hidden ? $"{Texts.Weekends} · {hidden}" : Texts.Weekends)" />
         }
-        <LynxChoice T="LynxSchedulerView" Class="lynx-dense" Value="view" ValueChanged="LookAsync"
+        <LynxChoice T="LynxSchedulerView" Dense Value="view" ValueChanged="LookAsync"
                     Options="[new(LynxSchedulerView.Month, Texts.Month), new(LynxSchedulerView.Week, Texts.Week), new(LynxSchedulerView.Day, Texts.Day)]" />
     </div>
     @if (Operation is null)

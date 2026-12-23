@@ -1,4 +1,4 @@
 @namespace Lynxford.Blazor
 @inherits LynxFormPart
 
-<button type="submit" @attributes="Attributes" class="lynx-button lynx-button--primary @Class" aria-busy="@(Form.Saving ? "true" : null)">@ChildContent</button>
+<button type="submit" @attributes="Attributes" class="lynx-button lynx-button--primary @(Dense ? "lynx-dense" : "") @Class" aria-busy="@(Form.Saving ? "true" : null)">@ChildContent</button>

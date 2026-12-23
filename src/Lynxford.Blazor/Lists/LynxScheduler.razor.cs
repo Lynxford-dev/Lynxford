@@ -96,7 +96,10 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
     /// <summary>The task, after its hour.</summary>
     [Parameter] public RenderFragment<T>? ChildContent { get; set; }
 
-    /// <summary>CSS classes. <c>lynx-fill</c> makes it as high as its parent.</summary>
+    /// <summary>As high as its parent, which needs a height or is a flex column.</summary>
+    [Parameter] public bool Fill { get; set; }
+
+    /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
     private DateTimeFormatInfo Format => Texts.Culture.DateTimeFormat;

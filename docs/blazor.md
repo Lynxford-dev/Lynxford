@@ -182,7 +182,7 @@ await order.ReloadAsync();                                              // in bo
 - Pages of 50 (`PageSize`), or `Virtual`: one long list that draws only the rows in sight. A row on its way has a grey bar in
   every cell.
 - `Highlight` marks each word of the search in the columns with a `Value`; in a cell of your own use `<LynxHighlight Text="…" Find="@search" />`.
-- The height is `--lynx-table-height` (70% of the window). `Class="lynx-fill"` makes the table, or a board, as high as its
+- The height is `--lynx-table-height` (70% of the window). `Fill` makes the table, or a board, as high as its
   parent, which needs a height or is a flex column. `PinFirst` keeps the first column in sight.
 - Why so: [0030](decisions/0030-own-table-in-markup.md).
 

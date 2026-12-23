@@ -2,7 +2,7 @@
 @typeparam T
 @typeparam TColumn
 
-<div class="lynx-board @Class">
+<div class="lynx-board @(Fill ? "lynx-fill" : "") @Class">
     @foreach (var column in Columns)
     {
         var cards = Items.Where(i => Same(ColumnOf(i), column.Value)).ToList();

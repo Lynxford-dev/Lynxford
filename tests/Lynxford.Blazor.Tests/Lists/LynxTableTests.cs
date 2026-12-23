@@ -16,6 +16,15 @@ public sealed class LynxTableTests : BunitContext
     }
 
     [Fact]
+    public void Dense_and_fill_are_looks_of_the_table()
+    {
+        var table = Render<LynxTable<int>>(p => p.Add(t => t.Rows, [1]).Add(t => t.Key, i => i).Add(t => t.Dense, true).Add(t => t.Fill, true));
+
+        Assert.Contains("lynx-dense", table.Find(".lynx-list").ClassList);
+        Assert.Contains("lynx-fill", table.Find(".lynx-list").ClassList);
+    }
+
+    [Fact]
     public async Task Rows_in_memory_are_sorted_by_a_click_on_the_header()
     {
         var page = Render<PeoplePage>(p => p.Add(x => x.InMemory, true));

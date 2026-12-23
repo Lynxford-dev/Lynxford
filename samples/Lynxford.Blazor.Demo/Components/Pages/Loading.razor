@@ -37,7 +37,7 @@
             <div class="demo-note">
                 <LynxAvatar Name="Iris Novak" Image="@Labels.Photo(1)" Size="40" />
                 <span><b>Iris Novak</b><br />New chain, gears set.</span>
-                <LynxButton Class="lynx-dense">Undo</LynxButton>
+                <LynxButton Dense>Undo</LynxButton>
             </div>
         </LynxTimelineItem>
         <LynxTimelineItem Title="Picked up" Time="24.12.2026" Ahead />
@@ -54,7 +54,7 @@
                     {
                         <div class="demo-line" @key="order.Id">
                             <span>@order.Id. @order.Customer, @order.Bike</span>
-                            <LynxButton Variant="LynxButtonVariant.Quiet" Class="lynx-dense" OnClick="() => DeleteAsync(order)">Delete</LynxButton>
+                            <LynxButton Variant="LynxButtonVariant.Quiet" Dense OnClick="() => DeleteAsync(order)">Delete</LynxButton>
                         </div>
                     }
                     <LynxPager @bind-Page="page" PageSize="5" Total="found.Total" />

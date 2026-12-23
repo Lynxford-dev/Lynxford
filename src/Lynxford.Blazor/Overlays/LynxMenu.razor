@@ -1,7 +1,7 @@
 @namespace Lynxford.Blazor
 @inject LynxTexts Texts
 
-<button type="button" id="@ButtonId" aria-label="@(Trigger is null ? Texts.Menu : null)" @attributes="Attributes" disabled="@Disabled" class="lynx-button @(Trigger is null ? "lynx-button--quiet" : "") @Class"
+<button type="button" id="@ButtonId" aria-label="@(Trigger is null ? Texts.Menu : null)" @attributes="Attributes" disabled="@Disabled" class="lynx-button @(Trigger is null ? "lynx-button--quiet" : "") @(Dense ? "lynx-dense" : "") @Class"
         aria-haspopup="menu" aria-expanded="@(open ? "true" : "false")"
         @onclick="() => open = !open" @onclick:stopPropagation="true">
     @if (Trigger is null)
