@@ -56,6 +56,19 @@ public sealed class OperationCacheTests : IDisposable
     }
 
     [Fact]
+    public async Task Dropping_everything_forgets_every_group()
+    {
+        await AskAsync(new GetBalance(1, 2026));
+        await AskAsync(new GetBalance(2, 2026));
+
+        cache.DropAll();
+        await AskAsync(new GetBalance(1, 2026));
+        await AskAsync(new GetBalance(2, 2026));
+
+        Assert.Equal(4, calls);
+    }
+
+    [Fact]
     public async Task An_answer_that_was_loading_during_a_drop_is_given_but_not_remembered()
     {
         var stale = await cache.GetOrLoadAsync(new GetBalance(1, 2026), "client:1", Day, _ =>

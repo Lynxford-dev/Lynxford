@@ -51,12 +51,19 @@ public sealed class OperationCache : IDisposable
         return answer;
     }
 
-    /// <summary>Forgets every answer of <paramref name="group"/>. Call it after the change is saved, never before.</summary>
+    /// <summary>Forgets every answer of <paramref name="group"/>. Call it after the change is saved, never before, or when a user asks for fresh data.</summary>
     public void Drop(string group)
     {
         Interlocked.Increment(ref drops);
         foreach (var key in answers.Keys.OfType<Key>().Where(k => k.Group == group))
             answers.Remove(key);
+    }
+
+    /// <summary>Forgets everything: for an administrator's button, when it is not clear what is stale.</summary>
+    public void DropAll()
+    {
+        Interlocked.Increment(ref drops);
+        answers.Clear();
     }
 
     /// <inheritdoc />

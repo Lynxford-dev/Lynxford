@@ -16,7 +16,8 @@ runs. The answers are personal data.
 public async ValueTask<Result<Page>> Handle(GetPayments request, CancellationToken ct) =>
     await cache.GetOrLoadAsync(request, CacheGroups.Tax(request.ClientId), TimeSpan.FromHours(24), ct => AskAsync(request, ct), ct);
 
-cache.Drop(CacheGroups.Tax(clientId));   // the sync, after its save
+cache.Drop(CacheGroups.Tax(clientId));   // the sync, after its save; or a user's "Refresh"
+cache.DropAll();                         // an administrator's button
 ```
 
 - **In the handler, not a pipeline step.** The handler runs after the permission and access steps, so nobody reads an
@@ -26,8 +27,7 @@ cache.Drop(CacheGroups.Tax(clientId));   // the sync, after its save
 - **Forgotten by group, or when the lifetime ends.** An answer that was still loading during a drop is given but not kept: it may
   be older than the change.
 - **In this server's memory only**, 10 000 answers at most. Nothing personal is written anywhere.
-- The operation's span says `operation.cached`, so the receiver of [0050](0050-logs-and-timings-leave-the-app.md) shows
-  whether a cache pays.
+- The operation's span says `operation.cached`, so a tracing receiver shows whether a cache pays.
 
 ## Rejected
 
