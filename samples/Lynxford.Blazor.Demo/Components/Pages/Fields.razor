@@ -1,0 +1,87 @@
+@page "/"
+
+<PageTitle>Fields</PageTitle>
+<h1>Fields</h1>
+<p class="demo-lead">One frame for every field: label, input, then a line for the hint or the error. They work outside a form too, as here.</p>
+
+<Sample Title="Text" Text="The value comes when the field is left. HTML attributes go straight to the input.">
+    <LynxTextField @bind-Value="name" Label="Name" placeholder="Ada Marsh" maxlength="40" Hint="As in the passport" />
+    <LynxTextField @bind-Value="password" Label="Password" type="password" autocomplete="new-password">
+        <End><LynxButton OnClick="() => { password = Guid.NewGuid().ToString()[..8]; }">Generate</LynxButton></End>
+    </LynxTextField>
+    <LynxTextField @bind-Value="notes" Label="Notes" Lines="3" />
+    <LynxTextField Value="Not yours to change" Label="Disabled" disabled />
+    <output>name = @name; password = @password; notes = @notes</output>
+</Sample>
+
+<Sample Title="Search" Text="Live: the value also comes when the typing stops. Nothing is sent for the letters in between.">
+    <LynxTextField @bind-Value="search" @bind-Value:after="() => searches++" Live type="search" placeholder="Search…" aria-label="Search" />
+    <output id="search-out">search = @search; sent @searches times</output>
+</Sample>
+
+<Sample Title="Number" Text="1,5 and 1.5 are the same. What is not a number stays on screen with an error, and the page keeps the last good value.">
+    <LynxNumberField @bind-Value="price" Label="Price" Format="N2" Hint="May be empty" />
+    <LynxNumberField @bind-Value="count" Label="Pieces" Hint="A whole number" />
+    <output id="number-out">price = @(price?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "null"); count = @count</output>
+</Sample>
+
+<Sample Title="Date and time" Text="The browser's own picker. The type of the property decides which one.">
+    <LynxDateField @bind-Value="date" Label="Date" />
+    <LynxDateField @bind-Value="time" Label="Time" />
+    <output id="date-out">date = @(date?.ToString("yyyy-MM-dd") ?? "null"); time = @(time?.ToString("HH:mm") ?? "null"); changed @dates times</output>
+</Sample>
+
+<Sample Title="One of a list" Text="The browser's own drop-down, so it opens at once on any connection.">
+    <LynxSelect @bind-Value="mechanic" Label="Mechanic" Options="Labels.Mechanics" Empty="Not assigned" />
+    <LynxSelect @bind-Value="status" Label="Status" Options="Labels.Statuses" />
+    <output id="select-out">mechanic = @(mechanic?.ToString() ?? "null"); status = @status</output>
+</Sample>
+
+<Sample Title="One of a few" Text="Radio buttons underneath: the arrow keys work.">
+    <LynxChoice @bind-Value="status" Label="Status" Options="Labels.Statuses" />
+    <LynxChoice @bind-Value="agreed" Label="Agreed on the phone?" Options="YesNo" />
+    <LynxChoice @bind-Value="status" Label="Status, with hints" Options="Labels.Statuses" Cards />
+    <output id="choice-out">status = @status; agreed = @(agreed?.ToString() ?? "null")</output>
+</Sample>
+
+<Sample Title="Any of a few" Text="Chips fill a list; for a [Flags] enum there is a field of its own.">
+    <LynxChips @bind-Value="people" Label="Who helps" Options="People">
+        <OptionContent Context="person"><span class="demo-face">@person.Text[0]</span>@person.Text</OptionContent>
+    </LynxChips>
+    <LynxFlags @bind-Value="jobs" Label="Jobs" Options="Labels.Jobs" />
+    <output id="chips-out">people = [@string.Join(", ", people)]; jobs = @jobs</output>
+</Sample>
+
+<Sample Title="Yes or no">
+    <LynxCheckbox @bind-Value="urgent" Label="Urgent" Hint="Goes to the top of the list" />
+    <LynxCheckbox @bind-Value="notify" Label="Notify the customer" Switch />
+    <LynxCheckbox Value="true" Label="Disabled" disabled />
+    <output id="check-out">urgent = @urgent; notify = @notify</output>
+</Sample>
+
+<Sample Title="In a row of a list" Text="Class=&quot;lynx-dense&quot; and no label.">
+    <div class="demo-row">
+        <LynxTextField @bind-Value="name" Class="lynx-dense" aria-label="Name" />
+        <LynxSelect @bind-Value="status" Options="Labels.Statuses" Class="lynx-dense" aria-label="Status" />
+        <LynxDateField @bind-Value="date" @bind-Value:after="() => dates++" Class="lynx-dense" aria-label="Date" />
+        <LynxButton Class="lynx-dense">Save</LynxButton>
+    </div>
+</Sample>
+
+@code {
+    private static readonly LynxOption<bool?>[] YesNo = [new(true, "Yes"), new(false, "No")];
+    private static readonly LynxOption<int>[] People = [.. RepairShop.Mechanics.Select(m => new LynxOption<int>(m.Id, m.Name))];
+
+    private string? name, password, notes, search;
+    private int searches, dates;
+    private decimal? price = 1234.5m;
+    private int count = 1;
+    private DateOnly? date;
+    private TimeOnly? time;
+    private int? mechanic;
+    private OrderStatus status;
+    private bool? agreed;
+    private IReadOnlyList<int> people = [1];
+    private Jobs jobs = Jobs.Brakes;
+    private bool urgent, notify;
+}

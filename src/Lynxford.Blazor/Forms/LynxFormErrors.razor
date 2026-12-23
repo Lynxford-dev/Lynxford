@@ -6,8 +6,8 @@
     @if (Form.InConflict)
     {
         <p>@Texts.Conflict</p>
-        <button type="button" @onclick="Form.TakeFreshAsync">@Texts.TakeFresh</button>
-        <button type="button" @onclick="Form.KeepMine">@Texts.KeepMine</button>
+        <button type="button" class="lynx-link" @onclick="Form.TakeFreshAsync">@Texts.TakeFresh</button>
+        <button type="button" class="lynx-link" @onclick="Form.KeepMine">@Texts.KeepMine</button>
     }
     @foreach (var message in Form.OtherErrors)
     {
@@ -16,10 +16,10 @@
     @if (Form.FieldsToCorrect.ToList() is { Count: > 0 } wrong)
     {
         <p>
-            @Texts.CheckFields
+            <span>@Texts.CheckFields</span>
             @foreach (var field in wrong)
             {
-                <button type="button" @key="field" @onclick="() => Form.GoTo(field)">@(field.Label ?? Form.ErrorOf(field))</button>
+                <button type="button" class="lynx-link" @key="field" @onclick="() => Form.GoTo(field)">@(field.Label ?? field.Error)</button>
             }
         </p>
     }

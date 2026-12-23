@@ -3,9 +3,13 @@ using Microsoft.AspNetCore.Components;
 
 namespace Lynxford.Blazor;
 
-/// <summary>A place in a <see cref="LynxForm"/> where the errors of one field are shown.</summary>
-public abstract class LynxFormField : LynxFormPart
+/// <summary>
+/// A place where the errors of one field are shown. Inside a <see cref="LynxForm"/> they come from the operation; a field
+/// outside a form (a search box, a row of a list) works too and shows only what it cannot read itself.
+/// </summary>
+public abstract class LynxFormField : ComponentBase, IDisposable
 {
+    [CascadingParameter] private LynxForm? Around { get; set; }
     [CascadingParameter] internal LynxFormSection? Section { get; set; }
 
     /// <summary>
@@ -17,36 +21,59 @@ public abstract class LynxFormField : LynxFormPart
     /// <summary>The field's name for the user: above it, and in the list of fields to correct.</summary>
     [Parameter] public string? Label { get; set; }
 
+    /// <summary>The field stands inside the form but is the page's own, such as a search box: the operation never sees it.</summary>
+    [Parameter] public bool PageOnly { get; set; }
+
     /// <summary>The HTML id of the element the form moves the focus to.</summary>
     protected internal string Id { get; } = $"lynx-{Guid.NewGuid():N}";
 
+    /// <summary>The form that checks and sends this field; null when there is none.</summary>
+    internal LynxForm? Form => PageOnly ? null : Around;
+
     /// <summary>The operation's property, as its errors name it.</summary>
     internal string Path { get; private set; } = "";
+
+    /// <summary>What was typed has no value ("abc" for a number), so no rule of the operation can speak about it.</summary>
+    internal string? Unreadable { get; private protected set; }
 
     /// <summary>What the page binds the field to; null when it binds nothing.</summary>
     protected virtual LambdaExpression? BoundTo => null;
 
     /// <summary>The message to show, or null.</summary>
-    protected string? Error => Form.ErrorOf(this);
+    protected internal string? Error => Unreadable ?? Form?.ErrorOf(this);
 
     /// <inheritdoc />
     protected override void OnInitialized()
     {
-        base.OnInitialized();
+        if (Form is null) return;
         Form.Add(this);
+        Form.Changed += StateHasChanged;
     }
 
     /// <inheritdoc />
-    protected override void OnParametersSet() =>
+    protected override void OnParametersSet()
+    {
+        if (Form is null) return;
         Path = FieldPath.Of(For ?? BoundTo) ?? throw new InvalidOperationException(
             $"{GetType().Name} \"{Label}\" does not know which property of the operation it fills. Bind it to the operation, " +
-            $"or name the property: {nameof(For)}=\"(SaveNote o) => o.Title\".");
+            $"name the property ({nameof(For)}=\"(SaveNote o) => o.Title\"), or say it is not sent: {nameof(PageOnly)}.");
+    }
+
+    /// <summary>The page has put another value in: what could not be read is gone from the screen too.</summary>
+    internal virtual void Forget() => Unreadable = null;
 
     /// <inheritdoc />
-    protected override void Dispose(bool disposing)
+    public void Dispose()
     {
-        base.Dispose(disposing);
-        if (disposing)
-            Form?.Remove(this);
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Leaves the form.</summary>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposing || Form is null) return;
+        Form.Changed -= StateHasChanged;
+        Form.Remove(this);
     }
 }

@@ -33,3 +33,5 @@ Format (Michael Nygard's ADR): Context · Decision · Rejected · Consequences �
 | [0023](0023-sign-in-keeps-blocked-users-out.md) | Sign-in keeps a blocked user out on every route and never tells whether an account exists | Accepted |
 | [0024](0024-every-operation-has-its-own-scope.md) | Every operation runs in its own DI scope, not the circuit's | Accepted |
 | [0025](0025-a-form-sends-an-operation.md) | A form sends an operation and shows its errors under the fields | Accepted |
+| [0026](0026-one-plain-stylesheet.md) | Components are styled by one plain stylesheet, one class per rule | Accepted |
+| [0027](0027-fields-are-native-inputs.md) | A field is the browser's own input in one common frame | Accepted |

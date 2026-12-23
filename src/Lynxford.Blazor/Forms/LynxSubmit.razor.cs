@@ -11,6 +11,9 @@ public sealed partial class LynxSubmit : LynxFormPart
     /// <summary>What the button says.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>HTML attributes of the button, <c>class</c> first of all.</summary>
+    /// <summary>CSS classes.</summary>
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>HTML attributes of the button.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

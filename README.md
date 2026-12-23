@@ -8,7 +8,7 @@ Small, readable building blocks for .NET apps — the base you start every proje
 | `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
 | `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names; sign-in that keeps a blocked user out and never tells whether an account exists, two-factor by emailed code, Google by `sub`, anonymizing delete, impersonation, a per-IP sign-in limit |
 | `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; feature installers |
-| `Lynxford.Blazor` | Blazor Server forms: `LynxForm` sends an operation, shows each error under its field, goes to the first wrong one, asks whose version to keep after a conflict |
+| `Lynxford.Blazor` | Blazor Server components ([list](docs/blazor.md)): `LynxForm` sends an operation, shows each error under its field, goes to the first wrong one, asks whose version to keep after a conflict |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests |
 

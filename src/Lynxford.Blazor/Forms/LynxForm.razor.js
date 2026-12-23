@@ -8,7 +8,9 @@ export function first(ids) {
 export function show(id) {
     const field = document.getElementById(id);
     if (!field) return;
+    // Several inputs in one field: the focus goes to the chosen one, or to the first.
+    const input = field.matches('fieldset') ? field.querySelector('input:checked, input') ?? field : field;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    field.focus({ preventScroll: true });
+    input.focus({ preventScroll: true });
     field.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
 }

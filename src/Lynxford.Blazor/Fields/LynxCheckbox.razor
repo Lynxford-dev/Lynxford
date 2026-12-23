@@ -1,0 +1,10 @@
+@namespace Lynxford.Blazor
+@inherits LynxInput<bool>
+
+<LynxFieldFrame Field="this" LabelInside="true">
+    <label class="lynx-check">
+        <input type="checkbox" role="@(Switch ? "switch" : null)" @attributes="Control" class="@(Switch ? "lynx-switch" : "lynx-tick")"
+               @bind:get="Value" @bind:set="SetAsync" />
+        <span>@Label@(Required ? " *" : "")</span>
+    </label>
+</LynxFieldFrame>

@@ -312,7 +312,7 @@ app's own texts. The rules are the operation's validator, nothing is written twi
   only for `LynxSubmit` and Enter:
   `if (await form.SaveAsync() is Result<Guid> { IsSuccess: true } saved) await Sender.Send(new PublishNote(saved.Value));`
 - An app's own field inherits `LynxInput<T>`: put `Id` on the element that takes the focus, call `SetAsync(value)`, show `Error`.
-- Colours come from the app: `--lynx-danger`, `--lynx-border`, `--lynx-label`, `--lynx-radius`, `--lynx-field-background`.
+- Every other component, and how to restyle them: [blazor.md](blazor.md).
 
 ## A read operation
 

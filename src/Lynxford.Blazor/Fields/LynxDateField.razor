@@ -1,0 +1,9 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@inherits LynxInput<T>
+
+<LynxFieldFrame Field="this">
+    @* max: without one the browser lets a year have six digits. *@
+    <input type="@(IsTime ? "time" : "date")" max="@(IsTime ? null : "9999-12-31")" @attributes="Control" @key="Drawn" data-lynx-date
+           value="@Show(Value)" @onlynxdate="ReadAsync" />
+</LynxFieldFrame>

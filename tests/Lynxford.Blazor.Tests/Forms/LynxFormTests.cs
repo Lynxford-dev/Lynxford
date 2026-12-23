@@ -145,18 +145,18 @@ public sealed class LynxFormTests : BunitContext
             return Result.Ok();
         };
         var page = Render<NoteForm>();
-        Assert.False(page.Find("button.primary").HasAttribute("disabled"));
+        Assert.False(page.Find("button[type=submit]").HasAttribute("disabled"));
         await FillAsync(page);
 
         var first = SubmitAsync(page);
-        await page.WaitForAssertionAsync(() => Assert.Equal("true", page.Find("button.primary").GetAttribute("aria-busy")));
+        await page.WaitForAssertionAsync(() => Assert.Equal("true", page.Find("button[type=submit]").GetAttribute("aria-busy")));
         await SubmitAsync(page);
         answered.Release();
         await first;
 
         Assert.Single(server.Received);
         Assert.Equal(1, page.Instance.Saved);
-        Assert.False(page.Find("button.primary").HasAttribute("aria-busy"));
+        Assert.False(page.Find("button[type=submit]").HasAttribute("aria-busy"));
     }
 
     [Fact]
@@ -343,14 +343,6 @@ public sealed class LynxFormTests : BunitContext
             Render<LynxForm>(p => p.Add(f => f.Operation, () => new RenameNote()).AddChildContent<LynxFieldError>(e => e.Add(x => x.Label, "Readers"))));
 
         Assert.Contains("LynxFieldError \"Readers\" does not know which property", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_field_outside_a_form_says_so()
-    {
-        var error = Assert.Throws<InvalidOperationException>(() => Render<LynxTextField>());
-
-        Assert.Contains("only inside a LynxForm", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

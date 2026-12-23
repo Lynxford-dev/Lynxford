@@ -1,0 +1,28 @@
+@namespace Lynxford.Blazor
+@typeparam T
+@inherits LynxInput<T>
+
+<LynxFieldFrame Field="this" Group="true">
+    <fieldset @attributes="Attributes" id="@Id" class="lynx-choice @(Cards ? "lynx-choice--cards" : "")" role="radiogroup"
+              aria-label="@Label" aria-describedby="@HelpId" @key="Drawn">
+        @foreach (var option in Options)
+        {
+            <label class="lynx-choice__option" title="@(Cards ? null : option.Hint)">
+                <input type="radio" name="@Id" checked="@Same(option.Value, Value)"
+                       @onchange="() => SetOrRedrawAsync(option.Value)" />
+                @if (OptionContent is not null)
+                {
+                    @OptionContent(option)
+                }
+                else
+                {
+                    <span>@option.Text</span>
+                    @if (Cards && option.Hint is not null)
+                    {
+                        <small>@option.Hint</small>
+                    }
+                }
+            </label>
+        }
+    </fieldset>
+</LynxFieldFrame>

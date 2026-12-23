@@ -1,0 +1,79 @@
+/* The demo site's own look. Everything about the components is in lynx.css, except the two "looks" at the end. */
+body { margin: 0; }
+
+.demo {
+    --ink: #17202b;
+    --paper: #f3f5f7;
+    --mark: #ff5a1f;
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    min-height: 100vh;
+    font: 400 1rem/1.5 "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", sans-serif;
+    color: var(--lynx-text);
+    background: var(--paper);
+}
+
+.demo-side { position: sticky; top: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 2rem; height: 100vh; padding: 1.5rem 1.25rem; overflow: auto; border-right: 1px solid var(--lynx-line); }
+.demo-brand, .demo h1, .demo h2 { font-family: Bahnschrift, "DIN Alternate", "Avenir Next Condensed", sans-serif; }
+.demo-brand { font-size: 1.375rem; font-stretch: 85%; color: inherit; text-decoration: none; }
+.demo-brand b { color: var(--mark); }
+.demo-side nav { display: flex; flex-direction: column; margin: 0 -1.25rem; }
+.demo-side nav a { padding: .375rem 1.25rem; color: inherit; text-decoration: none; border-left: 3px solid transparent; }
+.demo-side nav a:hover { background: var(--lynx-hover); }
+.demo-side nav a.active { font-weight: 600; border-color: var(--mark); }
+.demo-knobs { display: flex; flex-direction: column; gap: 1rem; margin-top: auto; }
+
+.demo-main { box-sizing: border-box; width: 100%; max-width: 68rem; padding: 2.5rem 3rem 6rem; }
+.demo h1 { margin: 0; font-size: 2.75rem; font-weight: 700; font-stretch: 80%; line-height: 1.1; }
+.demo-lead { max-width: 44rem; margin: .75rem 0 2.5rem; color: var(--lynx-muted); }
+
+.demo-sample { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 1.5rem 2.5rem; padding: 1.75rem 0; border-top: 1px solid var(--lynx-line); }
+.demo-sample h2 { margin: 0 0 .25rem; font-size: 1.25rem; font-weight: 600; font-stretch: 90%; }
+.demo-sample header p { margin: 0; font-size: .875rem; color: var(--lynx-muted); }
+.demo-stage { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.demo-stage output, #form-out { font: .8125rem/1.5 Consolas, "Cascadia Mono", monospace; color: var(--lynx-muted); overflow-wrap: anywhere; }
+
+.demo-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; }
+.demo-row > .lynx-field { flex: 1 1 9rem; }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .5rem 1.5rem; }
+.demo-sheet { display: flex; flex-direction: column; gap: 1rem; padding: 1.75rem; background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
+.demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.demo-face { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-left: -.375rem; font-size: .75rem; font-weight: 700; color: var(--ink); background: #ffd9c9; border-radius: 50%; }
+
+@media (max-width: 52rem) {
+    .demo, .demo-sample { grid-template-columns: minmax(0, 1fr); }
+    .demo-side { position: static; height: auto; gap: 1rem; border: 0; }
+    .demo-main { padding: 1.5rem 1.25rem 4rem; }
+}
+
+/* Dark: only the variables. */
+.look-dark {
+    --paper: #11161d;
+    --lynx-accent: #6fb1ff;
+    --lynx-on-accent: #0c1420;
+    --lynx-danger: #ff8a80;
+    --lynx-warning: #f0b45b;
+    --lynx-success: #74cf95;
+    --lynx-text: #e8edf3;
+    --lynx-muted: #9aa6b4;
+    --lynx-surface: #1a212b;
+    --lynx-hover: #252e3a;
+    --lynx-line: #303a47;
+    --lynx-border: #6b7787;
+    color-scheme: dark;
+}
+.look-dark .lynx-button--danger { color: #2a0b08; }
+
+/* An app's own: a few variables, then one class each for what a variable does not reach. */
+.look-app {
+    --paper: #fbf6ec;
+    --lynx-accent: #22523a;
+    --lynx-text: #2b2417;
+    --lynx-muted: #6f6550;
+    --lynx-hover: #f0e8d6;
+    --lynx-line: #ddd2ba;
+    --lynx-border: #94876c;
+    --lynx-radius: 0;
+}
+.look-app .lynx-control { padding-inline: .125rem; background-color: transparent; border-width: 0 0 2px; }
+.look-app .lynx-label { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; }

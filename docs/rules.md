@@ -77,6 +77,7 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | A form binds to the operation it sends; the page has a form class of its own only when the screen differs from the operation | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review |
 | A field that does not apply is cleared by the operation, not by the page | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review |
 | A submit button is never disabled for an empty field | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | type (`LynxSubmit` does not do it) |
+| `lynx.css` is linked before the app's stylesheet; a component is restyled by a variable or one class, never `!important` | Lynxford, [0026](decisions/0026-one-plain-stylesheet.md) | review |
 | Components work in Chrome 109: no Popover API, new CSS only with a fallback | Lynxford, [0025](decisions/0025-a-form-sends-an-operation.md) | review, in that browser |
 
 ## Shape of an operation

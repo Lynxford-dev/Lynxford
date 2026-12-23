@@ -1,0 +1,200 @@
+using AngleSharp.Dom;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Lynxford.Blazor.Tests;
+
+/// <summary>What each field does with its value inside a form that fills a <see cref="BookVisit"/>.</summary>
+public sealed class FieldTests : BunitContext
+{
+    private readonly VisitServer server = new();
+
+    public FieldTests()
+    {
+        Services.AddMediator((Mediator.MediatorOptions o) => o.ServiceLifetime = ServiceLifetime.Scoped);
+        Services.AddLynxfordBlazor();
+        Services.AddSingleton(server);
+        JSInterop.Mode = JSRuntimeMode.Loose;
+    }
+
+    [Fact]
+    public async Task A_number_is_read_and_shown_in_its_format()
+    {
+        var page = Render<BookVisitForm>();
+
+        await TypeAsync(page, "Price", "1234,5");
+
+        Assert.Equal(1234.5m, page.Instance.Command.Price);
+        Assert.Equal(1234.5m, Read(Control(page, "Price").GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task A_text_that_is_not_a_number_stays_on_screen_and_is_not_sent()
+    {
+        var page = Render<BookVisitForm>();
+
+        await TypeAsync(page, "Price", "abc");
+
+        Assert.Equal("Enter a number.", Help(page, "Price"));
+        Assert.Equal("abc", Control(page, "Price").GetAttribute("value"));
+        Assert.Null(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+        Assert.Empty(server.Booked);
+        Assert.Contains("Price", page.Find(".lynx-form-errors").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_corrected_number_is_sent_even_when_it_is_the_same_as_before()
+    {
+        var page = Render<BookVisitForm>();
+        await TypeAsync(page, "Price", "5");
+        await TypeAsync(page, "Price", "5x");
+
+        await TypeAsync(page, "Price", "5");
+
+        Assert.Equal("", Help(page, "Price"));
+        Assert.NotNull(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+    }
+
+    [Fact]
+    public async Task A_date_and_a_time_come_from_the_browsers_own_format()
+    {
+        var page = Render<BookVisitForm>();
+
+        await PickAsync(page, "Date", new() { Value = "2026-12-31" });
+        await PickAsync(page, "Time", new() { Value = "09:30" });
+
+        Assert.Equal(new DateOnly(2026, 12, 31), page.Instance.Command.Date);
+        Assert.Equal(new TimeOnly(9, 30), page.Instance.Command.Time);
+        Assert.Equal(("date", "2026-12-31"), (Control(page, "Date").GetAttribute("type"), Control(page, "Date").GetAttribute("value")));
+        Assert.Equal(("time", "09:30"), (Control(page, "Time").GetAttribute("type"), Control(page, "Time").GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task Half_a_date_is_an_error_and_an_emptied_one_is_null()
+    {
+        var page = Render<BookVisitForm>();
+        await PickAsync(page, "Date", new() { Value = "2026-12-31" });
+
+        await PickAsync(page, "Date", new() { Half = true });
+        Assert.Equal("Enter a whole date.", Help(page, "Date"));
+        Assert.Null(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+
+        await PickAsync(page, "Date", new() { Value = "" });
+        Assert.Equal("", Help(page, "Date"));
+        Assert.Null(page.Instance.Command.Date);
+    }
+
+    [Fact]
+    public async Task A_select_that_has_no_value_does_not_look_as_if_the_first_option_were_chosen()
+    {
+        var page = Render<BookVisitForm>();
+        Assert.True(Control(page, "Doctor").Children[0].HasAttribute("hidden"));
+
+        await TypeAsync(page, "Doctor", "0");
+
+        Assert.Equal(BookVisitForm.Ann, page.Instance.Command.DoctorId);
+        Assert.Equal(2, Control(page, "Doctor").ChildElementCount);
+    }
+
+    [Fact]
+    public async Task A_select_with_an_empty_line_can_take_the_choice_back()
+    {
+        var page = Render<BookVisitForm>(p => p.Add(x => x.Empty, "Nobody"));
+        await TypeAsync(page, "Doctor", "0");
+
+        await TypeAsync(page, "Doctor", "");
+
+        Assert.Null(page.Instance.Command.DoctorId);
+        Assert.Equal("Nobody", Control(page, "Doctor").Children[0].TextContent);
+    }
+
+    [Fact]
+    public async Task A_choice_has_one_value_and_chips_have_any_number()
+    {
+        var page = Render<BookVisitForm>();
+
+        await ClickAsync(page, "Repeated");
+        await ClickAsync(page, "Mon");
+        await ClickAsync(page, "Fri");
+        await ClickAsync(page, "Mon");
+        await ClickAsync(page, "Dan");
+        await ClickAsync(page, "Eve");
+        await ClickAsync(page, "Dan");
+
+        var command = page.Instance.Command;
+        Assert.Equal((VisitKind.Repeated, WeekDays.Friday), (command.Kind, command.Days));
+        Assert.Equal(["eve"], command.Helpers);
+    }
+
+    [Fact]
+    public async Task A_checkbox_shows_its_hint_and_gives_its_value()
+    {
+        var page = Render<BookVisitForm>();
+        Assert.Contains("in full", page.Markup, StringComparison.Ordinal);
+
+        await page.Find(".lynx-check input").ChangeAsync(new ChangeEventArgs { Value = true });
+
+        Assert.True(page.Instance.Command.Paid);
+    }
+
+    [Fact]
+    public async Task A_field_of_the_pages_own_is_unknown_to_the_form()
+    {
+        var page = Render<BookVisitForm>();
+
+        await TypeAsync(page, "Search", "x");
+
+        Assert.NotNull(await page.InvokeAsync(page.Instance.Form.SaveAsync));
+    }
+
+    [Fact]
+    public async Task A_field_works_without_a_form()
+    {
+        string? typed = null;
+        var field = Render<LynxTextField>(p => p.Add(x => x.ValueChanged, v => typed = v).AddUnmatched("placeholder", "Name"));
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "Ann" });
+
+        Assert.Equal("Ann", typed);
+        Assert.Equal("Name", field.Find("input").GetAttribute("placeholder"));
+        Assert.Empty(field.FindAll(".lynx-help"));
+    }
+
+    [Fact]
+    public async Task An_option_the_page_did_not_accept_does_not_stay_chosen()
+    {
+        var field = Render<LynxChoice<int>>(p => p.Add(x => x.Value, 1).Add(x => x.Options, [new(1, "One"), new(2, "Two")]));
+        await field.FindAll("input")[1].ChangeAsync(new ChangeEventArgs { Value = "on" });
+
+        await field.WaitForAssertionAsync(() => Assert.Equal(1, field.Instance.Drawn));
+        Assert.True(field.FindAll("input")[0].HasAttribute("checked"));
+    }
+
+    [Fact]
+    public async Task An_accepted_option_keeps_its_input_and_so_the_focus()
+    {
+        var page = Render<BookVisitForm>();
+        await ClickAsync(page, "Repeated");
+
+        var choice = page.FindComponent<LynxChoice<VisitKind>>().Instance;
+        Assert.Equal((VisitKind.Repeated, 0), (choice.Value, choice.Drawn));
+    }
+
+    private static decimal? Read(string? text) => NumberText.TryRead<decimal?>(text, out var number) ? number : null;
+
+    private static Task TypeAsync(IRenderedComponent<BookVisitForm> page, string label, string text) =>
+        Control(page, label).ChangeAsync(new ChangeEventArgs { Value = text });
+
+    private static Task PickAsync(IRenderedComponent<BookVisitForm> page, string label, LynxDateEventArgs e) =>
+        Control(page, label).TriggerEventAsync("onlynxdate", e);
+
+    private static Task ClickAsync(IRenderedComponent<BookVisitForm> page, string option) =>
+        page.FindAll("fieldset label").Single(l => l.TextContent.Trim() == option).QuerySelector("input")!.ChangeAsync(new ChangeEventArgs { Value = "on" });
+
+    private static IElement Control(IRenderedComponent<BookVisitForm> page, string label) =>
+        page.Find($"#{page.FindAll("label[for]").Single(l => l.TextContent == label).GetAttribute("for")}");
+
+    private static string Help(IRenderedComponent<BookVisitForm> page, string label) =>
+        page.Find($"#{Control(page, label).GetAttribute("aria-describedby")}").TextContent;
+}

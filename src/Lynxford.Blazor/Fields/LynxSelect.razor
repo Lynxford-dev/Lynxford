@@ -1,0 +1,22 @@
+@namespace Lynxford.Blazor
+@using System.Globalization
+@typeparam T
+@inherits LynxInput<T>
+
+<LynxFieldFrame Field="this">
+    <select @attributes="Control" @bind:get="Chosen" @bind:set="ChooseAsync">
+        @if (Empty is not null)
+        {
+            <option value="">@Empty</option>
+        }
+        else if (Chosen.Length == 0)
+        {
+            @* Without it the browser would show the first option as if it were chosen. *@
+            <option value="" hidden></option>
+        }
+        @for (var i = 0; i < Options.Count; i++)
+        {
+            <option value="@i.ToString(CultureInfo.InvariantCulture)">@Options[i].Text</option>
+        }
+    </select>
+</LynxFieldFrame>

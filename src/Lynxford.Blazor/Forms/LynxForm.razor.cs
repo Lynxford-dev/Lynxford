@@ -53,7 +53,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     internal bool InConflict { get; private set; }
 
     /// <summary>The fields to correct, once the user has tried to save.</summary>
-    internal IEnumerable<LynxFormField> FieldsToCorrect => submitted ? fields.Where(f => ErrorOf(f) is not null) : [];
+    internal IEnumerable<LynxFormField> FieldsToCorrect => submitted ? fields.Where(f => f.Error is not null) : [];
 
     /// <summary>What no field on the page can show.</summary>
     internal IEnumerable<string> OtherErrors =>
@@ -76,7 +76,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         {
             var operation = Operation();
             await CheckAsync(operation);
-            if (requestErrors.Count == 0)
+            if (requestErrors.Count == 0 && !fields.Exists(f => f.Unreadable is not null))
             {
                 var result = (Result)(await Sender.Send((object)operation))!;
                 if (result.IsSuccess)
@@ -87,7 +87,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
                 }
                 await ShowAsync(result.Failure);
             }
-            goToFirstError = fields.Exists(f => ErrorOf(f) is not null);
+            goToFirstError = fields.Exists(f => f.Error is not null);
             return null;
         }
         finally
@@ -127,6 +127,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     internal async Task TakeFreshAsync()
     {
         await Reset.InvokeAsync();
+        fields.ForEach(f => f.Forget());
         InConflict = false;
         submitted = false;
         touched.Clear();
@@ -153,7 +154,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         if (goToFirstError)
         {
             goToFirstError = false;
-            var ids = fields.Where(f => ErrorOf(f) is not null).Select(f => f.Id).ToArray();
+            var ids = fields.Where(f => f.Error is not null).Select(f => f.Id).ToArray();
             var id = await (await ModuleAsync()).InvokeAsync<string?>("first", [ids]);
             goTo = fields.Find(f => f.Id == id);
         }

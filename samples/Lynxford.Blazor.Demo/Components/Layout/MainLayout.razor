@@ -1,0 +1,38 @@
+@inherits LayoutComponentBase
+@inject RepairShop Shop
+
+<div class="demo @look">
+    <aside class="demo-side">
+        <a class="demo-brand" href="">Lynxford<b>.Blazor</b></a>
+        <nav>
+            @foreach (var (href, title) in Pages)
+            {
+                <NavLink href="@href" Match="NavLinkMatch.All">@title</NavLink>
+            }
+        </nav>
+        <div class="demo-knobs">
+            <LynxChoice @bind-Value="look" Label="Style" Options="Looks" Class="lynx-dense" />
+            <LynxCheckbox @bind-Value="Shop.Slow" Label="Slow server" Switch />
+        </div>
+    </aside>
+    <main class="demo-main">
+        @Body
+    </main>
+</div>
+
+@code {
+    private static readonly (string Href, string Title)[] Pages =
+    [
+        ("", "Fields"),
+        ("form", "Form"),
+    ];
+
+    private static readonly LynxOption<string>[] Looks =
+    [
+        new("", "Base"),
+        new("look-dark", "Dark"),
+        new("look-app", "An app's own"),
+    ];
+
+    private string look = "";
+}
