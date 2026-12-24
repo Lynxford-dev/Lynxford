@@ -92,3 +92,25 @@ must not sit in the journal for 90 days, so the letter should hold a reference t
 
 The numbers are collected ([timings](decisions/timings.md)); the page with charts waits for `Lynxford.Blazor` to have
 charts. `OperationTimings` already gives the summary and the problems; a chart over time also needs the totals hour by hour.
+
+## Found by the first page moved onto the packages
+
+**One page with a table, its filters, one form in a dialog and one letter** (2026-12-24). The app keeps its own version of what does
+not fit. An entry moves into a package when a second app needs the same.
+
+Differs from app to app, stays in the app for now:
+
+- A filter that ends with a button: `LynxFilter` has only "Clear", and its content cannot close it. The app built its own on `LynxPopup`.
+- A table whose sort is in the address: `LynxTable` takes the first sort but does not tell the page the next one. Sorting rows by a
+  value also breaks rows that belong together (a parent and its children).
+- An empty table that offers a button, not only a text.
+- "Cancel" beside the main button: `LynxDialog` puts it at the far left, and the app moves it with its own CSS.
+- WebP pictures in a letter: `LetterPicture` refuses them, rightly, so an app that stores WebP logos sends letters without them.
+- The line of text a mail program shows after the subject is not on `RenderedLetter`, so an app's own gallery cannot show it.
+
+Wrong in the package, to be fixed:
+
+- `DialogErrorBoundary` is internal, but Razor still sees it in the app: an app with a component of the same name does not build
+  (RZ9985) until it writes the full name. Rename it to `LynxDialogBoundary`, and check the other internal components.
+- `LynxButton` whose `OnClick` waits for a dialog spins behind that dialog for as long as it is open.
+- `LynxChoice` and `LynxSelect` keep an empty line for a hint, so a form of several choices is taller than it has to be.
