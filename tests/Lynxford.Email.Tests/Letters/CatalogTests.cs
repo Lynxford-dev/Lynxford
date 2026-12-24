@@ -13,7 +13,7 @@ public class CatalogTests
 
         Assert.Equal(
             [
-                new("SignInCode", "SignInCode", null, null, 1, false),
+                new("SignInCode", "A code to sign in", null, null, 1, false),
                 new("Welcome", "Welcome", null, null, 1, true),
                 new("Receipt", "Receipt", "After an order is paid", "Shop", 2, true),
             ], letters);
@@ -76,6 +76,15 @@ public class CatalogTests
     public void A_letter_in_one_file_that_waits_for_its_start_is_refused() =>
         Assert.Contains("OnInitialized", Assert.Throws<InvalidOperationException>(() => new LetterRegistry([new OnlyTypes(typeof(WithStart<int>))])).Message, StringComparison.Ordinal);
 
+    [Fact]
+    public void A_letter_without_a_name_stops_the_app()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => new LetterRegistry([new OnlyTypes(typeof(Nameless<int>))]));
+
+        Assert.Contains("[Display(Name", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Nameless", error.Message, StringComparison.Ordinal);
+    }
+
     // Generic, so that the tests' own app does not take them for its letters.
     private sealed class ViewOfItself<T> : LetterView<ViewOfItself<T>>, ILetter<ViewOfItself<T>>
     {
@@ -100,6 +109,13 @@ public class CatalogTests
         public string Subject { get; private set; } = "";
 
         protected override void OnInitialized() => Subject = "Never set";
+    }
+
+    private sealed class Nameless<T> : ComponentBase, ILetter<Nameless<T>>
+    {
+        public static IReadOnlyList<Nameless<T>> Samples { get; } = [new()];
+
+        public string Subject => "";
     }
 
     // An assembly with only the given types in it.

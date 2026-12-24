@@ -491,3 +491,4 @@ docs/lectures/
 
 # The email demo makes its database anew at every start
 samples/Lynxford.Email.Demo/demo.db*
+samples/Lynxford.Notifications.Demo/demo.db*

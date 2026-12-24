@@ -1,0 +1,18 @@
+@page "/chats/{Name}"
+@inject INoticeSender Notices
+@inject Chats Chats
+
+<h1>Chat with @Name</h1>
+<p class="demo-lead">An answer closes the notice for everybody, whoever gives it.</p>
+<div class="demo-actions"><LynxButton OnClick="AnswerAsync">Answer</LynxButton></div>
+
+@code {
+    /// <summary>The client.</summary>
+    [Parameter] public string Name { get; set; } = "";
+
+    private Task AnswerAsync()
+    {
+        Chats.Answer();
+        return Notices.WithdrawAsync($"chat:{Name}");
+    }
+}

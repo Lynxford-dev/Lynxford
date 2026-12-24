@@ -1,4 +1,5 @@
 @namespace Lynxford.Email.Tests.Model
+@attribute [System.ComponentModel.DataAnnotations.Display(Name = "Welcome")]
 @implements ILetter<Welcome>
 
 <LetterLayout Title="Welcome"><LetterText>Hello, @Name.</LetterText></LetterLayout>

@@ -11,6 +11,8 @@ Small, readable building blocks for .NET apps — the base you start every proje
 | `Lynxford.Blazor` | Blazor Server components ([list](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/blazor.md)): `LynxForm` sends an operation, shows each error under its field, goes to the first wrong one, asks whose version to keep after a conflict; fields, dialogs, menus, messages, tables, a board, parts of a page that load by themselves, themes |
 | `Lynxford.Email` | Letters as `.razor` components ([how](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/email.md)): saved together with the data, sent by Hangfire with retries, kept in an encrypted journal; the mail service is one class of yours |
 | `Lynxford.Email.Blazor` | Two admin components: a gallery of every letter exactly as it is sent, and the journal of who got what, with every attempt |
+| `Lynxford.Notifications` | Notices inside the app ([how](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/notifications.md)): saved together with the data, one for each matter, read by each person or by one for all; every user chooses what to get. And a live signal for any part of a page |
+| `Lynxford.Notifications.Blazor` | The bell, the list, the personal settings, and `LynxLive`, which keeps any part of a page up to date |
 | `Lynxford.Timings` | How long every operation takes, in the app's own database: totals per hour, and each slow or broken call on its own |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests; `ShouldSucceed` / `ShouldFail` for a `Result` |

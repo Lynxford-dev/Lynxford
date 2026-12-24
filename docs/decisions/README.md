@@ -23,6 +23,7 @@ revisited on evidence, not taste.
 | [timings](timings.md) | Timings stay in the app's database, logs leave it |
 | [identity](identity.md) | Users, roles, signing in, deleting, impersonation |
 | [email](email.md) | Letters, their journal, background jobs |
+| [notifications](notifications.md) | A notice is a row for each person; live pages are told only to look again |
 | [forms](forms.md) | A form sends an operation; what a field is |
 | [pages](pages.md) | Loading, errors, dialogs |
 | [lists](lists.md) | The table, the board, the scheduler |

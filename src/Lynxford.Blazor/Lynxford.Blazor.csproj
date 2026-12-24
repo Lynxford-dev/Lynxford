@@ -15,6 +15,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Lynxford.Blazor.Tests" />
     <InternalsVisibleTo Include="Lynxford.Email.Blazor" />
+    <InternalsVisibleTo Include="Lynxford.Notifications.Blazor" />
   </ItemGroup>
 
 </Project>

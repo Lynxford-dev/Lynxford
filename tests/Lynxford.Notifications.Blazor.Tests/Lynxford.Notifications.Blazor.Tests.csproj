@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <!-- CA1515: a test class is public, so its base is too. -->
+    <NoWarn>$(NoWarn);CA1515</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="bunit" />
+    <PackageReference Include="Mediator.SourceGenerator" PrivateAssets="all" />
+    <!-- Only to lift the version bunit brings, which has a known vulnerability. -->
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Lynxford.Notifications.Blazor\Lynxford.Notifications.Blazor.csproj" />
+  </ItemGroup>
+
+</Project>

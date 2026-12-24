@@ -1,0 +1,55 @@
+@namespace Lynxford.Notifications.Blazor
+
+<LynxLive Topic="topic" OnChange="() => load.ReloadAsync()" />
+<section class="lynx-notices @Class" aria-label="@Texts.Title">
+    <header class="lynx-notices__head">
+        <b>@Texts.Title</b>
+        <LynxButton Variant="LynxButtonVariant.Quiet" Dense OnClick="ReadAllAsync">@Texts.ReadAll</LynxButton>
+    </header>
+    <LynxLoad T="IReadOnlyList<NoticeItem>" @ref="load" Operation="new GetNotices(Scope, UnreadOnly, take)" OnLoaded="SeeAsync" Class="lynx-notices__body" Context="notices">
+        @if (notices.Count == 0)
+        {
+            <p class="lynx-notices__none">@Texts.None</p>
+        }
+        <ul>
+            @foreach (var notice in notices)
+            {
+                <li @key="notice.Id" class="lynx-notice" data-unread="@(notice.ReadAt is null)">
+                    <div class="lynx-notice__text">
+                        <span class="lynx-notice__title">
+                            @if (notice.Link is null)
+                            {
+                                @notice.Title
+                            }
+                            else
+                            {
+                                <a href="@notice.Link" @onclick="() => FollowAsync(notice)">@notice.Title</a>
+                            }
+                            @if (notice.Times > 1)
+                            {
+                                <b class="lynx-count">×@notice.Times</b>
+                            }
+                        </span>
+                        @if (notice.Text is not null)
+                        {
+                            <span>@notice.Text</span>
+                        }
+                        <time datetime="@notice.SentAt.ToString("s")Z">@When(notice.SentAt)</time>
+                    </div>
+                    @if (notice.ReadAt is null && notice.Shared)
+                    {
+                        <LynxButton Dense title="@Texts.ConfirmHelp" OnClick="() => ReadAsync(notice)">@Texts.Confirm</LynxButton>
+                    }
+                    else if (notice.ReadAt is null)
+                    {
+                        <LynxButton Dense Variant="LynxButtonVariant.Quiet" title="@Texts.Read" aria-label="@Texts.Read" OnClick="() => ReadAsync(notice)"><LynxIcon Icon="@Icons.Check" /></LynxButton>
+                    }
+                </li>
+            }
+        </ul>
+        @if (notices.Count == take)
+        {
+            <LynxButton Variant="LynxButtonVariant.Quiet" OnClick="() => take += Step">@Texts.More</LynxButton>
+        }
+    </LynxLoad>
+</section>

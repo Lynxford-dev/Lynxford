@@ -10,6 +10,7 @@ src/Lynxford.<Package>/            one folder per NuGet package
 tests/Lynxford.<Package>.Tests/    its tests, folders mirroring the package's folders
 samples/Lynxford.Blazor.Demo/      every Blazor component on a page, to look at and to test in a browser
 samples/Lynxford.Email.Demo/       letters, retries and the mail admin pages; needs neither Docker nor a mail server
+samples/Lynxford.Notifications.Demo/  the bell, the settings and live pages for three people; needs no Docker
 Directory.Build.props              every project: net10.0, Nullable, TreatWarningsAsErrors, code style in build
 src/Directory.Build.props          libraries: package metadata, XML docs required
 tests/Directory.Build.props        test projects: xUnit, never packed

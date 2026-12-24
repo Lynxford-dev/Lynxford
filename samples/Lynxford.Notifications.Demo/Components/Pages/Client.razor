@@ -1,0 +1,11 @@
+@page "/clients/{Name}"
+@inject INoticeSender Notices
+
+<h1>@Name</h1>
+<p class="demo-lead">The page of the client: this is where a notice about the key leads. Fixing the key takes it away from everybody.</p>
+<div class="demo-actions"><LynxButton OnClick="@(() => Notices.WithdrawAsync($"key:{Name}"))">Upload a new key</LynxButton></div>
+
+@code {
+    /// <summary>The client.</summary>
+    [Parameter] public string Name { get; set; } = "";
+}

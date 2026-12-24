@@ -1,0 +1,27 @@
+@inherits LayoutComponentBase
+@inject Chats Chats
+@inject WhoAmI Me
+
+<LynxThemeProvider Theme="@(dark ? LynxTheme.Dark : LynxTheme.Light)" />
+@* Any part of a page can listen like this, not only the bell. *@
+<LynxLive Topic="new ChatsChanged()" OnChange="StateHasChanged" />
+<div class="demo">
+    <header class="demo-top">
+        <a class="demo-brand" href="">Lynxford<b>.Notifications</b></a>
+        <nav>
+            <NavLink href="" Match="NavLinkMatch.All">Send</NavLink>
+            <NavLink href="all">All notifications</NavLink>
+            <NavLink href="settings">My settings</NavLink>
+        </nav>
+        <span>@Me.Person.Name</span>
+        <LynxButton OnClick="Chats.Answer">Chats @if (Chats.Waiting > 0) { <b class="lynx-count">@Chats.Waiting</b> }</LynxButton>
+        <LynxNoticeBell><Footer><a class="lynx-item lynx-item--clear" href="all">All notifications</a></Footer></LynxNoticeBell>
+        <LynxCheckbox @bind-Value="dark" Label="Dark" Switch />
+    </header>
+    <main class="demo-main"><LynxErrorBoundary>@Body</LynxErrorBoundary></main>
+    <LynxHost />
+</div>
+
+@code {
+    private bool dark;
+}

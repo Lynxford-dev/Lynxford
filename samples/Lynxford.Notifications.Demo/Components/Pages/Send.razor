@@ -1,0 +1,54 @@
+@page "/"
+@inject INoticeSender Notices
+@inject Chats Chats
+@inject Letterbox Box
+
+<h1>Make something happen</h1>
+<p class="demo-lead">
+    Open the other people in tabs of their own and watch their bells:
+    @foreach (var person in Person.All)
+    {
+        <a href="/?as=@person.Key" target="_blank" style="margin-left: .5rem">@person.Name</a>@(" ")
+    }
+</p>
+<div class="demo-actions">
+    <LynxButton OnClick="BreakKeyAsync">A client's key breaks</LynxButton>
+    <LynxButton OnClick="@(() => Notices.WithdrawAsync("key:Romashka"))">The key is fixed</LynxButton>
+    <LynxButton OnClick="WriteAsync">A client writes</LynxButton>
+    <LynxButton OnClick="WriteManyAsync">A client writes ten times</LynxButton>
+    <LynxButton OnClick="() => Notices.SendAsync(new VaultReset(), Everybody)">The vault is reset</LynxButton>
+</div>
+<p class="demo-lead">
+    The key: one job for both managers, so the first "Got it" closes it for the other. Ira has a separate notice, which stays until Ira
+    reads it, or until the key is fixed.
+</p>
+<h2>Letters</h2>
+<ul class="demo-log">
+    @foreach (var letter in Box.Letters)
+    {
+        <li>@letter</li>
+    }
+</ul>
+
+@code {
+    private static readonly Guid[] Everybody = [.. Person.All.Select(p => p.Id)];
+    private static readonly Guid[] Managers = [.. Person.All.Where(p => p.IsManager).Select(p => p.Id)];
+    private static readonly Guid[] Accountant = [.. Person.All.Where(p => !p.IsManager).Select(p => p.Id)];
+
+    private async Task BreakKeyAsync()
+    {
+        await Notices.SendAsync(new KeyBroken("Romashka"), Managers, oneForAll: true);
+        await Notices.SendAsync(new KeyBroken("Romashka"), Accountant);
+    }
+
+    private Task WriteAsync()
+    {
+        Chats.Write();
+        return Notices.SendAsync(new ChatWaiting("Romashka"), Accountant);
+    }
+
+    private async Task WriteManyAsync()
+    {
+        for (var i = 0; i < 10; i++) await WriteAsync();
+    }
+}

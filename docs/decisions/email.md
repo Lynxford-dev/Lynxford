@@ -8,6 +8,7 @@ Letters were HTML strings with `{{Name}}` in them: a misspelt one went out to a 
 - **The object the app made is what is drawn**, by its markup alone. `@inject` and lifecycle methods would not work, so they stop the app at its start. A letter
   that needs a service is a record and a `LetterView` of it.
 - **Samples are part of the letter**, or it does not compile. The gallery and a test draw them.
+- **A letter without a name in `[Display]` stops the app at its start**: the journal would show the name of a class.
 - **Building blocks hold the tables and inline styles** that Outlook and Gmail need. The plain text is made from the same view. Pictures travel inside.
 
 ## Decision: the sending

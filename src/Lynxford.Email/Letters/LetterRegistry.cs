@@ -25,6 +25,9 @@ internal sealed class LetterRegistry
         Refuse(found.GroupBy(l => l.Name).Where(g => g.Count() > 1).Select(g => g.Key),
             "The journal knows a letter by the name of its type, and these names are used twice");
 
+        Refuse(found.Where(l => string.IsNullOrWhiteSpace(l.GetCustomAttribute<DisplayAttribute>()?.Name)).Select(l => l.Name),
+            "The journal and the gallery would show the name of the class; put [Display(Name = \"…\")] on these letters");
+
         letters = found.Select(l => Read(l, DrawsItself(l) ? l : views[l].Single())).ToDictionary(e => e.Info.Key);
         Refuse(letters.Values.Where(e => e.Info.Samples == 0).Select(e => e.Info.Key), "These letters have no samples");
         All = [.. letters.Values.Select(e => e.Info).OrderBy(i => i.Group).ThenBy(i => i.Name)];
@@ -66,8 +69,8 @@ internal sealed class LetterRegistry
         // The one reflective call: a static member of an interface is reached only through a type parameter.
         var samples = typeof(LetterRegistry).GetMethod(nameof(SamplesOf), BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(letter).CreateDelegate<Func<IReadOnlyList<ILetter>>>();
-        var display = letter.GetCustomAttribute<DisplayAttribute>();
-        var info = new LetterInfo(letter.Name, display?.GetName() ?? letter.Name, display?.GetDescription(), display?.GetGroupName(),
+        var display = letter.GetCustomAttribute<DisplayAttribute>()!;
+        var info = new LetterInfo(letter.Name, display.GetName()!, display.GetDescription(), display.GetGroupName(),
             samples().Count, samples() is not [var first, ..] || first.KeepContent);
         return new(info, letter, view, samples);
     }

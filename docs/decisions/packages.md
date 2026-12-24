@@ -12,6 +12,8 @@
 | **Lynxford.Blazor** | Operations, ASP.NET Core | the UI project |
 | **Lynxford.Email** | Data, Hangfire.Core, ASP.NET Core | the server project |
 | **Lynxford.Email.Blazor** | Email, Blazor | the UI project |
+| **Lynxford.Notifications** | Data | the server project |
+| **Lynxford.Notifications.Blazor** | Notifications, Blazor | the UI project |
 | **Lynxford.Rules** | analyzers, build only | every project |
 | **Lynxford.Conventions** | Core; knows the rest by name | the test project |
 

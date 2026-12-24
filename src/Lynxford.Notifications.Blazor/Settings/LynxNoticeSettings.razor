@@ -1,0 +1,56 @@
+@namespace Lynxford.Notifications.Blazor
+
+<LynxLoad @ref="load" Operation="new GetNoticeSettings()" Class="@Class" Context="settings">
+    @{ var kinds = settings.Kinds.Where(k => Show?.Invoke(k) ?? true).ToList(); var mailed = kinds.Any(k => k.Email != NoticeEmail.Never); }
+    @if (kinds.Any(k => k.CanChooseEmail))
+    {
+        <LynxCheckbox Value="settings.Letters" ValueChanged="on => ChooseAsync(new ChooseLetters(on))" Label="@Texts.Letters" Hint="@Texts.LettersHelp" Switch />
+    }
+    <table class="lynx-choices">
+        <thead>
+            <tr>
+                <td></td>
+                <th scope="col">@Texts.OnSite</th>
+                @if (mailed)
+                {
+                    <th scope="col">@Texts.ByEmail</th>
+                }
+            </tr>
+        </thead>
+        @foreach (var group in kinds.GroupBy(k => k.Group ?? Texts.Other))
+        {
+            <tbody @key="group.Key">
+                <tr><th scope="rowgroup" class="lynx-choices__group" colspan="@(mailed ? 3 : 2)">@group.Key</th></tr>
+                @foreach (var kind in group)
+                {
+                    <tr @key="kind.Kind">
+                        <th scope="row">@kind.Name @if (kind.Description is not null) { <small>@kind.Description</small> }</th>
+                        <td>
+                            @if (kind.CanChooseSite)
+                            {
+                                <LynxCheckbox Value="kind.OnSite" ValueChanged="on => ChooseAsync(new ChooseNotice(kind.Kind, NoticeChannel.Site, on))" Switch aria-label="@($"{kind.Name}: {Texts.OnSite}")" />
+                            }
+                            else
+                            {
+                                <small>@Texts.Always</small>
+                            }
+                        </td>
+                        @if (mailed)
+                        {
+                            <td>
+                                @if (kind.CanChooseEmail)
+                                {
+                                    <LynxCheckbox Value="kind.ByEmail" Disabled="!settings.Letters" ValueChanged="on => ChooseAsync(new ChooseNotice(kind.Kind, NoticeChannel.Email, on))" Switch aria-label="@($"{kind.Name}: {Texts.ByEmail}")" />
+                                }
+                                else if (kind.ByEmail)
+                                {
+                                    <small>@Texts.Always</small>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        }
+    </table>
+</LynxLoad>

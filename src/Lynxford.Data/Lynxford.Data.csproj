@@ -15,8 +15,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Lynxford.Data.Tests" />
-    <!-- Its startup check looks for the domain event dispatcher. -->
+    <!-- Their startup checks look for the domain event dispatcher. -->
     <InternalsVisibleTo Include="Lynxford.Email" />
+    <InternalsVisibleTo Include="Lynxford.Notifications" />
   </ItemGroup>
 
 </Project>

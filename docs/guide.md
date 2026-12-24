@@ -72,7 +72,8 @@ Every user action is a message sent through one pipeline ([pipeline](decisions/p
 builder.Services.AddMediator((MediatorOptions o) =>
 {
     o.ServiceLifetime = ServiceLifetime.Scoped;   // not the library's Singleton
-    // Named here, only these are looked at: with Lynxford.Email.Blazor add typeof(LynxEmailJournal), or its pages find no handlers.
+    // Named here, only these are looked at: with Lynxford.Email.Blazor add typeof(LynxEmailJournal), with
+    // Lynxford.Notifications.Blazor typeof(LynxNoticeBell), or their components find no handlers.
     o.Assemblies = [typeof(CreateClientRequest)];
     o.PipelineBehaviors =
     [
@@ -514,6 +515,7 @@ One server needs nothing of this. With two, or with a container that is replaced
 - **`OperationCache` is per server**: a drop on one leaves the answers of the others until their time ends. Keep `CacheFor` short.
 - **The per-IP sign-in limit** is counted by each server on its own, so two servers let twice as many tries through.
 - `Lynxford.Timings` and `Lynxford.Email` are made for it: the totals add up in the database, a letter is taken by one server.
+- **`LiveSignals` is per server**: a page on another one shows a new notice at its next load. The notice itself is in the database.
 
 ## Texts in the user's language
 

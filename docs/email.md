@@ -80,7 +80,7 @@ One file in `Letters/`. The folder is a habit: letters are found by type in the 
 }
 ```
 
-It only shows what it was given: `@inject` is refused at the start, and `OnInitialized` and the other lifecycle methods do not run. A letter
+Without a `Name` in `[Display]` the app does not start. The letter only shows what it was given: `@inject` is refused at the start, and `OnInitialized` and the other lifecycle methods do not run. A letter
 that has to live without Blazor, or whose view needs a service, is two files: a record `RepairReady : ILetter<RepairReady>` and a view
 with `@inherits LetterView<RepairReady>`, which reads `@Letter.Bike`.
 

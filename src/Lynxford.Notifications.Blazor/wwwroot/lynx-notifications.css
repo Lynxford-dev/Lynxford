@@ -1,0 +1,33 @@
+/* The bell, the list and the settings of Lynxford.Notifications.Blazor. Needs lynx.css: the colours are its variables. */
+
+.lynx-bell { position: relative; }
+.lynx-bell__count { position: absolute; top: 0; right: 0; min-width: 1.125rem; box-sizing: border-box; padding: 0 .25rem; font-size: .6875rem; line-height: 1.125rem; text-align: center; color: var(--lynx-on-accent); background: var(--lynx-accent); border-radius: 1rem; }
+.lynx-bell__dot { position: absolute; top: .375rem; right: .375rem; width: .4375rem; height: .4375rem; background: var(--lynx-accent); border-radius: 50%; }
+.lynx-bell__panel { box-sizing: border-box; width: min(26rem, 100vw - 1rem); }
+
+.lynx-notices { display: flex; flex-direction: column; min-width: 0; color: var(--lynx-text); }
+.lynx-notices__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem .5rem .5rem; }
+.lynx-notices__body > :where(ul) { margin: 0; padding: 0; list-style: none; }
+.lynx-notices__none { margin: 0; padding: 2rem 1rem; text-align: center; color: var(--lynx-muted); }
+
+.lynx-notice { position: relative; display: flex; align-items: center; gap: .75rem; padding: .625rem .5rem .625rem .75rem; border-top: 1px solid var(--lynx-line); }
+.lynx-notice:where([data-unread]) { box-shadow: inset 3px 0 var(--lynx-accent); }
+.lynx-notice > :where(.lynx-button) { position: relative; z-index: 1; flex: none; }
+.lynx-notice__text { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: .875rem; overflow-wrap: anywhere; }
+.lynx-notice__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .125rem .5rem; font-size: 1rem; }
+.lynx-notice__title :where(a) { color: inherit; text-decoration: none; }
+/* The link covers the whole row; the button lies over it. */
+.lynx-notice__title :where(a)::after { content: ""; position: absolute; inset: 0; }
+.lynx-notice__title :where(a:focus-visible) { outline: none; }
+.lynx-notice__title :where(a:focus-visible)::after { outline: 2px solid var(--lynx-accent); outline-offset: -2px; }
+.lynx-notice:where(:has(a):hover) { background: var(--lynx-hover); }
+.lynx-notice:where([data-unread]) .lynx-notice__title { font-weight: 600; }
+.lynx-notice__text :where(time) { color: var(--lynx-muted); }
+
+.lynx-choices { width: 100%; margin-top: 1rem; border-spacing: 0; color: var(--lynx-text); }
+.lynx-choices :where(th, td) { padding: .5rem .75rem; text-align: start; font-weight: 400; border-bottom: 1px solid var(--lynx-line); }
+.lynx-choices :where(th[scope=col], td) { width: 7rem; }
+.lynx-choices :where(thead td) { width: auto; }
+.lynx-choices :where(thead th) { font-size: .8125rem; color: var(--lynx-muted); }
+.lynx-choices :where(small) { display: block; color: var(--lynx-muted); }
+.lynx-choices__group { padding-top: 1.25rem; font-weight: 600; }
