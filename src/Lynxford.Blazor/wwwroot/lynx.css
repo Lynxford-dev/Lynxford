@@ -339,7 +339,8 @@
 .lynx-loaders { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 1rem; }
 .lynx-loaders > :where(figure) { margin: 0; padding: 0 1rem 1rem; text-align: center; color: var(--lynx-text); background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
 .lynx-loader--line { flex-direction: row; justify-content: flex-start; gap: .5rem; min-height: 2rem; }
-.lynx-loader--line > :where(img, .lynx-loader__ring) { width: 1.125rem; height: 1.125rem; border-width: .125rem; }
+.lynx-loader--line > :where(img, .lynx-loader__ring) { width: 1.125rem; height: 1.125rem; }
+.lynx-loader--line > :where(.lynx-loader__ring) { border-width: .125rem; }
 
 /* ---- Tabs and pages ---- */
 
