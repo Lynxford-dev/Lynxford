@@ -74,6 +74,9 @@ public sealed class LynxTexts
     /// <summary>In the list of a search field.</summary>
     public string NothingFound { get; set; } = "Nothing found";
 
+    /// <summary>In the list of a search field that has nothing to offer until something is typed.</summary>
+    public string TypeToSearch { get; set; } = "Start typing to search";
+
     /// <summary>After a dialog broke and was closed.</summary>
     public string DialogBroke { get; set; } = "The window was closed because of an error. Try again.";
 

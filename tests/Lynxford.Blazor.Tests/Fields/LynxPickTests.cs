@@ -164,18 +164,18 @@ public sealed class LynxPickTests : BunitContext
     }
 
     [Fact]
-    public async Task A_search_that_needs_letters_stays_closed_until_something_is_typed()
+    public async Task A_search_that_needs_letters_asks_for_them_before_it_says_nothing_found()
     {
         var field = Render<LynxPick<int?>>(p => p.Add(x => x.Search, (_, _) => Task.FromResult<IReadOnlyList<LynxOption<int?>>>([])));
 
         await field.Find("input").ClickAsync(new());
-        Assert.Empty(Host.FindAll(".lynx-popup"));
+        Assert.Equal("Start typing to search", Host.Find(".lynx-popup").TextContent.Trim());
 
         await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "Kh" });
         Assert.Equal("Nothing found", Host.Find(".lynx-popup").TextContent.Trim());
 
         await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "" });
-        Assert.Empty(Host.FindAll(".lynx-popup"));
+        Assert.Equal("Start typing to search", Host.Find(".lynx-popup").TextContent.Trim());
     }
 
     [Fact]

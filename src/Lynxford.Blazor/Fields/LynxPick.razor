@@ -29,7 +29,7 @@
         }
         @if (found.Count == 0)
         {
-            <div class="lynx-popup__note">@(broken ?? Texts.NothingFound)</div>
+            <div class="lynx-popup__note">@(broken ?? (Asked ? Texts.NothingFound : Texts.TypeToSearch))</div>
         }
     </LynxPopup>
 </LynxFieldFrame>
