@@ -10,8 +10,10 @@ namespace Lynxford.Email.Blazor;
 internal sealed class PermissionCheck(IServiceCollection services) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken) =>
-        services.Any(s => s.ServiceType == typeof(IPipelineBehavior<GetEmail, Result<EmailDetails>>)
-                && s.ImplementationType == typeof(AuthorizationBehavior<GetEmail, Result<EmailDetails>>))
+        // AddMediator registers the behavior for each operation, an app of its own may do it once for all.
+        services.Any(s => (s.ServiceType, s.ImplementationType) ==
+                    (typeof(IPipelineBehavior<GetEmail, Result<EmailDetails>>), typeof(AuthorizationBehavior<GetEmail, Result<EmailDetails>>))
+                || (s.ServiceType, s.ImplementationType) == (typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>)))
             ? Task.CompletedTask
             : throw new InvalidOperationException(
                 "Nobody checks who may read the mail journal: in AddMediator add typeof(LynxEmailJournal) to Assemblies " +
