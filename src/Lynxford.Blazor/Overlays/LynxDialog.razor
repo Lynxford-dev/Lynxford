@@ -12,6 +12,10 @@
                 <p class="lynx-dialog__subtitle">@Subtitle</p>
             }
         </div>
+        @if (End is not null)
+        {
+            <div class="lynx-dialog__end">@End</div>
+        }
         <button type="button" class="lynx-close" aria-label="@Texts.Close" @onclick="Dialog.Cancel"><LynxIcon Icon="@Icons.Close" /></button>
     </header>
     <div class="lynx-dialog__body">@ChildContent</div>

@@ -26,6 +26,7 @@ public sealed class OverlayTests : BunitContext
         var answer = page.InvokeAsync(() => Dialogs.ShowAsync<NameDialog, int>(new() { { d => d.Title, "Anna" }, { d => d.Greeting, "Hi" } }));
         Assert.Equal("Anna", page.Find(".lynx-dialog__title").TextContent);
         Assert.Equal("Hi", page.Find(".lynx-dialog__subtitle").TextContent);
+        Assert.NotNull(page.Find(".lynx-dialog__head .print"));
 
         await page.Find(".ok").ClickAsync(new());
 

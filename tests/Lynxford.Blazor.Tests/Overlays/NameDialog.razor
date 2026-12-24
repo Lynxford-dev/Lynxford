@@ -3,6 +3,7 @@
 @using Microsoft.AspNetCore.Components.Web
 
 <LynxDialog Title="@Title" Subtitle="@Greeting">
+    <End><button class="print">Print</button></End>
     <ChildContent>text</ChildContent>
     <Actions><button class="ok" @onclick="() => Dialog.Done(Title.Length)">OK</button></Actions>
 </LynxDialog>

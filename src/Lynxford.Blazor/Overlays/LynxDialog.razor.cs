@@ -21,6 +21,9 @@ public sealed partial class LynxDialog : ComponentBase
     /// <summary>What stands before the title: an icon, the photo of the person it is about.</summary>
     [Parameter] public RenderFragment? Start { get; set; }
 
+    /// <summary>What stands in the title bar before the ✕: the buttons of a viewer, whose body needs all the height.</summary>
+    [Parameter] public RenderFragment? End { get; set; }
+
     /// <summary>A CSS width: <c>48rem</c>. The dialog is never wider than the window.</summary>
     [Parameter] public string? Width { get; set; }
 
