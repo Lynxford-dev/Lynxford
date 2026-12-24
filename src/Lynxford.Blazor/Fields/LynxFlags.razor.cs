@@ -15,7 +15,12 @@ public sealed partial class LynxFlags<TEnum> : LynxInput<TEnum> where TEnum : st
 
     private Task ToggleAsync(TEnum flag)
     {
-        var bits = Convert.ToInt64(Value, CultureInfo.InvariantCulture) ^ Convert.ToInt64(flag, CultureInfo.InvariantCulture);
+        // An option may stand for several bits ("weekend"), one of them set already: on means all of them.
+        var bits = Value.HasFlag(flag) ? Bits(Value) & ~Bits(flag) : Bits(Value) | Bits(flag);
         return SetOrRedrawAsync((TEnum)Enum.ToObject(typeof(TEnum), bits));
     }
+
+    private static ulong Bits(TEnum value) => Enum.GetUnderlyingType(typeof(TEnum)) == typeof(ulong)
+        ? Convert.ToUInt64(value, CultureInfo.InvariantCulture)
+        : unchecked((ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture));
 }

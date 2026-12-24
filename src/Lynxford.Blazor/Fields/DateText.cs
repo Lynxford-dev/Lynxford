@@ -10,9 +10,21 @@ internal static class DateText
     public static string Pattern(CultureInfo culture)
     {
         var format = culture.DateTimeFormat;
-        var separator = format.DateSeparator.Trim() is { Length: > 0 } s ? s[..1] : ".";
+        // Arabic puts an invisible mark of direction before it.
+        var separator = format.DateSeparator.FirstOrDefault(c => !char.IsWhiteSpace(c) && char.GetUnicodeCategory(c) != UnicodeCategory.Format) is var s and not '\0' ? s : '.';
         var order = string.Concat(format.ShortDatePattern.Where(c => c is 'd' or 'M' or 'y').Distinct());
         return string.Join(separator, order.Select(c => c switch { 'd' => "dd", 'M' => "MM", _ => "yyyy" }));
+    }
+
+    /// <summary>The language's names for the calendar the days here are counted by; some languages have another one by default.</summary>
+    public static DateTimeFormatInfo Gregorian(CultureInfo culture)
+    {
+        var format = culture.DateTimeFormat;
+        if (format.Calendar is GregorianCalendar) return format;
+        if (culture.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault() is not { } calendar) return CultureInfo.InvariantCulture.DateTimeFormat;
+        format = (DateTimeFormatInfo)format.Clone();
+        format.Calendar = calendar;
+        return format;
     }
 
     public static string Show(DateOnly day, CultureInfo culture) => day.ToString(Pattern(culture).Replace("/", "'/'", StringComparison.Ordinal), CultureInfo.InvariantCulture);

@@ -8,7 +8,7 @@ internal sealed class TimingsBuffer(TimeProvider time)
     public const int LongestName = 200;
     public const int LongestUserId = 50;
 
-    // An operation that breaks on every click must not fill the table; the totals still count every call.
+    // An operation that breaks on every click must not fill the table; the totals still count every call. Per hour.
     private const int ProblemsPerOperation = 20;
 
     // The upper edges of the steps a duration is counted in.
@@ -18,6 +18,8 @@ internal sealed class TimingsBuffer(TimeProvider time)
     private readonly Lock gate = new();
     private Dictionary<(DateTime Hour, string Operation, string Outcome, int UpToMs), OperationTotal> totals = [];
     private List<OperationProblem> problems = [];
+    private readonly Dictionary<string, int> kept = [];
+    private DateTime keptIn;
 
     public static bool IsProblem(OperationCall call) => call.IsSlow || call.ErrorType is not null;
 
@@ -40,7 +42,7 @@ internal sealed class TimingsBuffer(TimeProvider time)
         lock (gate)
         {
             Merge(total);
-            if (IsProblem(call) && problems.Count(p => p.Operation == operation) < ProblemsPerOperation)
+            if (IsProblem(call) && MayKeep(operation, total.Hour))
                 problems.Add(new OperationProblem(
                     now, operation, call.Outcome, (long)ms, call.ErrorType is { } type ? Cut(type, LongestName) : null, userId is null ? null : Cut(userId, LongestUserId)));
         }
@@ -66,6 +68,13 @@ internal sealed class TimingsBuffer(TimeProvider time)
             foreach (var total in unsavedTotals) Merge(total);
             problems.InsertRange(0, unsavedProblems);
         }
+    }
+
+    private bool MayKeep(string operation, DateTime hour)
+    {
+        if (keptIn != hour) kept.Clear();
+        keptIn = hour;
+        return (kept[operation] = kept.GetValueOrDefault(operation) + 1) <= ProblemsPerOperation;
     }
 
     private void Merge(OperationTotal added)

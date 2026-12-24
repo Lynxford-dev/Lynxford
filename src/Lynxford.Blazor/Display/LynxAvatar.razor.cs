@@ -24,10 +24,13 @@ public sealed partial class LynxAvatar : ComponentBase
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>CSS of its own: <c>style="margin:0"</c>.</summary>
+    [Parameter] public string? Style { get; set; }
+
     /// <summary>HTML attributes.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private string Style => string.Create(CultureInfo.InvariantCulture, $"--lynx-avatar:{Size / 16.0}rem;--lynx-hue:{Hue}");
+    private string Look => string.Create(CultureInfo.InvariantCulture, $"--lynx-avatar:{Size / 16.0}rem;--lynx-hue:{Hue};{Style}");
 
     private string Initials => string.Concat((Name ?? "")
         .Split(' ')

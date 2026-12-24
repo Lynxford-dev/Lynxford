@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using Lynxford.Operations;
 using Mediator;
@@ -11,8 +12,20 @@ namespace Lynxford.Blazor;
 /// </summary>
 internal sealed partial class SafeSender(ISender sender, OperationChecker checker, LynxTexts texts, ILogger<SafeSender> logger)
 {
+    private static readonly ConcurrentDictionary<Type, bool> Answers = new();
+
+    // The mediator itself, not a sender with a scope for every operation: they would all share the scoped services of the tab.
+    private readonly ISender sender = sender is not IMediator ? sender
+        : throw new InvalidOperationException("Every operation needs a scope of its own: call AddOperationScopes() after AddMediator.");
+
     public Task<Result> SendAsync(IMessage operation, CancellationToken cancellationToken = default) =>
-        AskAsync(async () => (Result)(await sender.Send((object)operation, cancellationToken))!, failure => failure, operation.GetType().Name, cancellationToken);
+        !AnswersWithResult(operation.GetType())
+            // Before it runs: found out from the answer, the work would be done and the user told to do it again.
+            ? throw new InvalidOperationException($"{operation.GetType().Name} does not answer with a Result, so nobody could say whether it succeeded.")
+            : AskAsync(async () => (Result)(await sender.Send((object)operation, cancellationToken))!, failure => failure, operation.GetType().Name, cancellationToken);
+
+    private static bool AnswersWithResult(Type operation) => Answers.GetOrAdd(operation, static type => type.GetInterfaces()
+        .Any(i => i.IsGenericType && i.GetGenericArguments() is [var answer] && typeof(Result).IsAssignableFrom(answer)));
 
     /// <summary>Null when the operation's own validator finds nothing wrong.</summary>
     public Task<Failure?> CheckAsync(IMessage operation) =>

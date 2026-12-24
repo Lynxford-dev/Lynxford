@@ -16,6 +16,7 @@ public abstract class PageTest : BunitContext, IPermissionChecker
             o.ServiceLifetime = ServiceLifetime.Scoped;
             o.PipelineBehaviors = [typeof(AuthorizationBehavior<,>)];
         });
+        Services.AddOperationScopes();
         Services.AddSingleton<IPermissionChecker>(this);
         Services.AddSingleton<ILetterCatalog>(Catalog);
         Services.AddSingleton<IEmailJournal>(Journal);

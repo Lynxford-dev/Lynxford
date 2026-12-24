@@ -25,6 +25,6 @@
                 <span>@option.Text</span>
             </label>
         }
-        <button type="button" class="lynx-item lynx-item--clear" disabled="@(Selected.Count == 0)" @onclick="() => SelectedChanged.InvokeAsync([])">@Texts.Clear</button>
+        <button type="button" class="lynx-item lynx-item--clear" disabled="@(Selected.Count == 0)" @onclick="() => ChooseAsync([])">@Texts.Clear</button>
     </ChildContent>
 </LynxDropdown>

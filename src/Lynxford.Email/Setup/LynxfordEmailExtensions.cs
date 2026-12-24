@@ -24,6 +24,8 @@ public static class LynxfordEmailExtensions
         ArgumentNullException.ThrowIfNull(configure);
         var options = new LynxfordEmailOptions();
         configure(options);
+        if (options.RetryDelays.Any(d => d < TimeSpan.Zero))
+            throw new InvalidOperationException($"{nameof(LynxfordEmailOptions.RetryDelays)} cannot be negative.");
 
         services.AddDataProtection();
         services.TryAddSingleton(TimeProvider.System);
@@ -34,6 +36,7 @@ public static class LynxfordEmailExtensions
         services.AddScoped<EmailDatabase, EmailDatabase<TContext>>();
         services.AddScoped<PictureStore>();
         services.AddScoped<LetterRenderer>();
+        services.AddSingleton<LettersBeingSaved>();
         services.AddScoped<LetterSender>();
         services.AddScoped<ILetterSender>(s => s.GetRequiredService<LetterSender>());
         services.AddScoped<ILetterCatalog, LetterCatalog>();

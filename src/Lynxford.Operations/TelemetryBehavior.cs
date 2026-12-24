@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using Mediator;
 using Microsoft.Extensions.Logging;
 
@@ -17,12 +18,16 @@ public sealed partial class TelemetryBehavior<TMessage, TResponse>(
     where TMessage : IMessage
     where TResponse : Result, IOperationResult<TResponse>
 {
+    // With the class around it: "Create.Command" and "Delete.Command" are two operations.
+    private static readonly string Operation =
+        typeof(TMessage).DeclaringType is { } around ? $"{around.Name}.{typeof(TMessage).Name}" : typeof(TMessage).Name;
+
     /// <inheritdoc />
     public async ValueTask<TResponse> Handle(
         TMessage message, MessageHandlerDelegate<TMessage, TResponse> next, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(next);
-        var operation = typeof(TMessage).Name;
+        var operation = Operation;
         using var activity = OperationTelemetry.Source.StartActivity(operation);
         var started = Stopwatch.GetTimestamp();
         var outcome = "exception";
@@ -56,9 +61,26 @@ public sealed partial class TelemetryBehavior<TMessage, TResponse>(
             var isSlow = elapsed > OperationTelemetry.SlowThreshold();
             if (isSlow) LogSlow(operation, (long)elapsed.TotalMilliseconds, outcome);
             foreach (var recorder in recorders)
-                await recorder.RecordAsync(new OperationCall(operation, outcome, elapsed, isSlow, errorType));
+                await RecordAsync(recorder, new OperationCall(operation, outcome, elapsed, isSlow, errorType));
         }
     }
+
+    [SuppressMessage("Design", "CA1031", Justification =
+        "The operation is already done: an exception here would tell the user that it was not, and it would be done twice.")]
+    private async Task RecordAsync(IOperationRecorder recorder, OperationCall finished)
+    {
+        try
+        {
+            await recorder.RecordAsync(finished);
+        }
+        catch (Exception e)
+        {
+            LogNotRecorded(e, finished.Operation);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The finished operation {Operation} was not recorded")]
+    private partial void LogNotRecorded(Exception exception, string operation);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Slow operation {Operation}: {ElapsedMs} ms, {Outcome}")]
     private partial void LogSlow(string operation, long elapsedMs, string outcome);

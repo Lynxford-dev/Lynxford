@@ -1,4 +1,5 @@
 using Bunit;
+using Lynxford.Operations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +15,7 @@ public sealed class LynxPickTests : BunitContext
     public LynxPickTests()
     {
         Services.AddMediator((Mediator.MediatorOptions o) => o.ServiceLifetime = ServiceLifetime.Scoped);
+        Services.AddOperationScopes();
         Services.AddSingleton(server);
         Services.AddLynxfordBlazor();
         JSInterop.Mode = JSRuntimeMode.Loose;

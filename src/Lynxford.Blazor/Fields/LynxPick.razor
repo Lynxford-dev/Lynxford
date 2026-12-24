@@ -3,8 +3,8 @@
 @inherits LynxTextInput<T>
 
 <LynxFieldFrame Field="this">
-    <input type="text" autocomplete="off" @attributes="Control" @key="Drawn" role="combobox" data-lynx-live
-           aria-expanded="@(open ? "true" : "false")" aria-controls="@($"{Id}-popup")" aria-autocomplete="list"
+    <input autocomplete="off" @attributes="Control" type="text" @key="Drawn" role="combobox" data-lynx-live
+           aria-expanded="@(open ? "true" : "false")" aria-controls="@(open ? $"{Id}-popup" : null)" aria-autocomplete="list"
            @bind:get="Shown" @bind:set="TypeAsync" @onclick="OpenAsync" @onfocusout="LeaveAsync" />
     <LynxPopup Open="open" OnClose="Close" Anchor="@Id" Kind="LynxPopupKind.List">
         @for (var i = 0; i < found.Count; i++)

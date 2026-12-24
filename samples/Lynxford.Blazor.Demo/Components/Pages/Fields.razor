@@ -73,7 +73,7 @@
     private static readonly LynxOption<bool?>[] YesNo = [new(true, "Yes"), new(false, "No")];
     private static readonly LynxOption<int>[] People = [.. RepairShop.Mechanics.Select(m => new LynxOption<int>(m.Id, m.Name))];
 
-    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+    private static DateOnly Today => DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime);
 
     private string? name, password, notes, search;
     private int searches, dates;

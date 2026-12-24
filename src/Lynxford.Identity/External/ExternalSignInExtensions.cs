@@ -12,7 +12,7 @@ public static class ExternalSignInExtensions
     /// provider's own id (Google's <c>sub</c>), never by email, so a changed address at the provider changes nothing.
     /// Only a first sign-in looks at the email, and only one the provider vouches for (an <c>email_verified</c> claim of
     /// "true"; for Google map it: <c>o.ClaimActions.MapJsonKey("email_verified", "email_verified")</c>): no account →
-    /// <paramref name="newUser"/> makes one; an unconfirmed account → its password goes and the login is added
+    /// <paramref name="newUser"/> makes one; an unconfirmed account → its password and every other way in go, and the login is added
     /// (see <paramref name="takenOver"/>); a confirmed account → <see cref="ExternalSignInOutcome.SignInToLink"/>.
     /// </summary>
     /// <param name="signIn">The sign-in manager.</param>
@@ -64,13 +64,20 @@ public static class ExternalSignInExtensions
         }
         else
         {
-            // Whoever registered this address never proved the mailbox; the provider just did. A password set by
-            // someone else must not open the account its real owner now enters.
-            if (await users.HasPasswordAsync(user))
-                await users.RemovePasswordAsync(user);
+            // Whoever registered this address never proved the mailbox; the provider just did. Nothing set by someone else
+            // may open the account its real owner now enters, so it is confirmed only when all of it is gone. Roles and
+            // claims stay: nobody gives them to themselves.
+            if (await users.HasPasswordAsync(user) && !(await users.RemovePasswordAsync(user)).Succeeded)
+                return ExternalSignInOutcome.Failed;
+            if (!(await users.RemoveWaysInAsync(user)).Succeeded)
+                return ExternalSignInOutcome.Failed;
+            user.TwoFactorEnabled = false;
+            user.PhoneNumber = null;
+            user.PhoneNumberConfirmed = false;
             user.EmailConfirmed = true;
             takenOver?.Invoke(user, info.Principal);
-            await users.UpdateSecurityStampAsync(user);
+            if (!(await users.UpdateSecurityStampAsync(user)).Succeeded)
+                return ExternalSignInOutcome.Failed;
         }
 
         if (!(await users.AddLoginAsync(user, info)).Succeeded)

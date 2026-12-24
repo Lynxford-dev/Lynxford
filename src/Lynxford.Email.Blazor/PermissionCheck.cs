@@ -14,7 +14,8 @@ internal sealed class PermissionCheck(IServiceCollection services) : IHostedServ
                 && s.ImplementationType == typeof(AuthorizationBehavior<GetEmail, Result<EmailDetails>>))
             ? Task.CompletedTask
             : throw new InvalidOperationException(
-                "Nobody checks who may read the mail journal: add typeof(AuthorizationBehavior<,>) to PipelineBehaviors in AddMediator.");
+                "Nobody checks who may read the mail journal: in AddMediator add typeof(LynxEmailJournal) to Assemblies " +
+                "and typeof(AuthorizationBehavior<,>) to PipelineBehaviors.");
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

@@ -5,9 +5,11 @@
 {
     <LoadFailure Text="@failure.Message" OnRetry="ReloadAsync" />
 }
-else
+@* What was there stays under the failure: somebody may be typing in it. *@
+@if (failure is null || loaded is not null)
 {
-    <div class="lynx-load @Class" aria-busy="@(loading ? "true" : null)">
+    @* An answer to another question may be looked at while the new one comes, but not clicked, with the keyboard neither. *@
+    <div class="lynx-load @Class" aria-busy="@(loading ? "true" : null)" inert="@(loading && loaded is not null && !Equals(sent, loadedFor))">
         @if (loaded is { IsSuccess: true })
         {
             @ChildContent?.Invoke(loaded.Value)

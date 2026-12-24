@@ -90,21 +90,18 @@ public class DeliveryTests
     }
 
     [Fact]
-    public async Task A_letter_is_free_again_when_the_app_stops_in_the_middle_of_an_attempt()
+    public async Task An_app_that_stops_while_a_letter_goes_out_does_not_send_it_again()
     {
         await using var app = await TestApp.CreateAsync();
         var id = (await app.SendAsync("olena@example.com", Receipt.Samples[0])).Value;
         using var stop = new CancellationTokenSource();
-        app.Mail.Answer = _ =>
-        {
-            stop.Cancel();
-            throw new OperationCanceledException(stop.Token);
-        };
-        await Assert.ThrowsAsync<OperationCanceledException>(() => app.DoAsync<EmailDelivery>(d => d.RunAsync(id, stop.Token)));
+        // The service has the letter, its answer is still on the way.
+        app.Mail.Arriving = stop.CancelAsync;
+        await app.DoAsync<EmailDelivery>(d => d.RunAsync(id, stop.Token));
 
-        app.Mail.ComeBack();
         await app.RunJobsAsync();
         Assert.Single(app.Mail.Taken);
+        Assert.Equal(EmailStatus.Sent, (await app.ReadAsync(id)).Summary.Status);
     }
 
     [Fact]

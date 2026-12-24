@@ -5,13 +5,18 @@ namespace Lynxford.Blazor;
 /// <summary>
 /// Something that opens at a button or an input and lies over the page: the base of <see cref="LynxMenu"/>,
 /// <see cref="LynxDropdown"/> and <see cref="LynxPick{T}"/>. It is written where it belongs and drawn in <see cref="LynxHost"/>,
-/// so no scrolling table or dialog cuts it off. Values cascaded by the page do not reach its content.
+/// so no scrolling table or dialog cuts it off. The <see cref="LynxForm"/> and the dialog around it are known inside; other values cascaded
+/// by the page do not reach its content.
 /// </summary>
 public sealed class LynxPopup : ComponentBase, IDisposable
 {
     private bool shown;
 
     [Inject] private PopupLayer Layer { get; set; } = default!;
+
+    [CascadingParameter] internal LynxForm? Form { get; set; }
+    [CascadingParameter] internal LynxFormSection? Section { get; set; }
+    [CascadingParameter] internal LynxDialogHandle? Dialog { get; set; }
 
     /// <summary>Whether it is open.</summary>
     [Parameter, EditorRequired] public bool Open { get; set; }

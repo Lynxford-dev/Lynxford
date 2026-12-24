@@ -1,6 +1,7 @@
 using System.Globalization;
 using AngleSharp.Dom;
 using Bunit;
+using Lynxford.Operations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +15,7 @@ public sealed class FieldTests : BunitContext
     public FieldTests()
     {
         Services.AddMediator((Mediator.MediatorOptions o) => o.ServiceLifetime = ServiceLifetime.Scoped);
+        Services.AddOperationScopes();
         Services.AddLynxfordBlazor();
         Services.AddSingleton(server);
         JSInterop.Mode = JSRuntimeMode.Loose;

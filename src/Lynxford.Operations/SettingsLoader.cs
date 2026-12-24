@@ -93,8 +93,8 @@ internal static class SettingsLoader
     private static IEnumerable<object> Inside(object? value) => value switch
     {
         null => [],
-        IDictionary pairs => pairs.Values.Cast<object>().Where(HasRules),
-        IEnumerable items => items.Cast<object>().Where(HasRules),
+        IDictionary pairs => pairs.Values.OfType<object>().Where(HasRules),
+        IEnumerable items => items.OfType<object>().Where(HasRules),
         _ => [value],
     };
 

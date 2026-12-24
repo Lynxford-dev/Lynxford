@@ -10,13 +10,20 @@ namespace Lynxford.Blazor;
 /// <typeparam name="T">What the operation answers with; taken from <see cref="Operation"/>.</typeparam>
 public sealed partial class LynxLoad<T> : ComponentBase, IDisposable
 {
+    // More questions in a row than a page would ask in earnest from inside OnLoaded.
+    private const int MostInARow = 10;
+
     private IQuery<Result<T>>? sent;
+    private IQuery<Result<T>>? loadedFor;
+    private bool telling;
+    private int inARow;
     private Result<T>? loaded;
     private Failure? failure;
     private bool loading;
     private CancellationTokenSource? running;
 
     [Inject] private SafeSender Sender { get; set; } = default!;
+    [Inject] private PageGuard Guard { get; set; } = default!;
 
     /// <summary>
     /// What to load. It is loaded again when the operation is no longer equal to the last one, so make it a record of plain
@@ -39,7 +46,7 @@ public sealed partial class LynxLoad<T> : ComponentBase, IDisposable
     /// <summary>What to show when it has come.</summary>
     [Parameter] public RenderFragment<T>? ChildContent { get; set; }
 
-    /// <summary>Loads the same once more, after a change. What is on the screen stays there until the new comes.</summary>
+    /// <summary>Loads the same once more, after a change. What is on the screen stays there until the new comes, and when it does not come.</summary>
     public async Task ReloadAsync()
     {
         if (running is not null) await running.CancelAsync();
@@ -57,8 +64,14 @@ public sealed partial class LynxLoad<T> : ComponentBase, IDisposable
             loading = false;
             // Without the type: what SafeSender makes of an exception is a plain failure.
             failure = result.Failure;
-            loaded = result.IsSuccess ? (Result<T>)result : null;
-            if (loaded is { IsSuccess: true }) await OnLoaded.InvokeAsync(loaded.Value);
+            if (result.IsSuccess) (loaded, loadedFor) = ((Result<T>)result, sent);
+            else if (!Equals(sent, loadedFor)) loaded = null;
+            if (result.IsSuccess && loaded is { IsSuccess: true })
+            {
+                telling = true;
+                await Guard.RunAsync(() => OnLoaded.InvokeAsync(loaded.Value), nameof(OnLoaded));
+                telling = false;
+            }
             StateHasChanged();
         }
         catch (OperationCanceledException) when (mine.IsCancellationRequested)
@@ -68,7 +81,15 @@ public sealed partial class LynxLoad<T> : ComponentBase, IDisposable
     }
 
     /// <inheritdoc />
-    protected override Task OnParametersSetAsync() => Operation.Equals(sent) ? Task.CompletedTask : ReloadAsync();
+    protected override Task OnParametersSetAsync()
+    {
+        if (Operation.Equals(sent)) return Task.CompletedTask;
+        // OnLoaded renders the page, and the page makes an operation that is never equal to the last one: without an end.
+        inARow = telling ? inARow + 1 : 0;
+        return inARow <= MostInARow ? ReloadAsync() : throw new InvalidOperationException(
+            $"{Operation.GetType().Name} is another one after every {nameof(OnLoaded)}, so it would be loaded for ever. A list inside it " +
+            "is compared by reference: keep the operation in a field of the page.");
+    }
 
     /// <inheritdoc />
     public void Dispose()

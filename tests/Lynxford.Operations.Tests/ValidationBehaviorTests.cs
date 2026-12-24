@@ -84,4 +84,24 @@ public class ValidationBehaviorTests
             Add(context, Failure.Validation("No such tag.", "Tags"));
         });
     }
+
+    [Fact]
+    public async Task A_read_with_a_validator_is_checked_too()
+    {
+        var behavior = new ValidationBehavior<ListNotes, Result<int>>([new ListNotes.Validator()]);
+
+        var answer = await behavior.Handle(new ListNotes(5000), (_, _) => throw new InvalidOperationException("Not reached"), default);
+
+        Assert.Equal(FailureKind.Validation, answer.Failure!.Kind);
+    }
+
+    internal sealed record ListNotes(int Take) : IReadOperation<Result<int>>
+    {
+        public static string Permission => "Notes.Read";
+
+        internal sealed class Validator : FluentValidation.AbstractValidator<ListNotes>
+        {
+            public Validator() => FluentValidation.DefaultValidatorExtensions.LessThan(RuleFor(x => x.Take), 100);
+        }
+    }
 }

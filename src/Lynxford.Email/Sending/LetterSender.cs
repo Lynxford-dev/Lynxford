@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Lynxford.Email;
 
 internal sealed class LetterSender(
-    EmailDatabase database, LetterRenderer renderer, PictureStore pictures, EmailSeal seal, EmailAddresses addresses, TimeProvider time)
+    EmailDatabase database, LetterRenderer renderer, PictureStore pictures, EmailSeal seal, EmailAddresses addresses,
+    LettersBeingSaved saving, TimeProvider time)
     : ILetterSender
 {
     public Task<Result<Guid>> SendAsync(string address, ILetter letter, CancellationToken ct = default) =>
@@ -20,7 +21,28 @@ internal sealed class LetterSender(
         return AddAsync(db, address, letter, ignoreCooldown: false, ct);
     }
 
+    private static readonly Failure TooSoon =
+        Failure.Business("This letter has just been sent. Wait a little before asking for another.", EmailFailureCodes.TooSoon);
+
     private async Task<Result<Guid>> SaveAsync(string address, ILetter letter, bool ignoreCooldown, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(letter);
+        if (ignoreCooldown || letter.Cooldown <= TimeSpan.Zero || string.IsNullOrWhiteSpace(address))
+            return await SaveNowAsync(address, letter, ignoreCooldown, ct);
+        var (to, name) = (address.Trim(), letter.GetType().Name);
+        // "Send the code again" pressed twenty times at once would otherwise find no letter yet twenty times.
+        if (!saving.Begin(to, name)) return TooSoon;
+        try
+        {
+            return await SaveNowAsync(address, letter, ignoreCooldown, ct);
+        }
+        finally
+        {
+            saving.End(to, name);
+        }
+    }
+
+    private async Task<Result<Guid>> SaveNowAsync(string address, ILetter letter, bool ignoreCooldown, CancellationToken ct)
     {
         await using var db = await database.OpenAsync(ct);
         var added = await AddAsync(db, address, letter, ignoreCooldown, ct);
@@ -41,7 +63,7 @@ internal sealed class LetterSender(
         var now = time.GetUtcNow().UtcDateTime;
         var name = letter.GetType().Name;
         if (!ignoreCooldown && letter.Cooldown > TimeSpan.Zero && await SentSinceAsync(db, address, name, now - letter.Cooldown, ct))
-            return Failure.Business("This letter has just been sent. Wait a little before asking for another.", EmailFailureCodes.TooSoon);
+            return TooSoon;
 
         var drawn = await renderer.RenderAsync(letter, ct);
         await pictures.KeepAsync(drawn.Pictures, ct);
@@ -62,7 +84,7 @@ internal sealed class LetterSender(
         return email.Id;
     }
 
-    // Two requests in the same instant can both pass: the worst case is a second copy, not worth a lock.
+    // With SendWithSaveAsync two requests in the same instant can both pass: the save is the caller's, and so is its lock.
     private static Task<bool> SentSinceAsync(DbContext db, string address, string letter, DateTime since, CancellationToken ct) =>
         db.Set<EmailRecord>().AnyAsync(e => e.To == address && e.Letter == letter && e.QueuedAt > since
             && e.Status != EmailStatus.Failed && e.Status != EmailStatus.Expired, ct);

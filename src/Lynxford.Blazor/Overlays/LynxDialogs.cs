@@ -23,7 +23,13 @@ public sealed class LynxDialogs
     /// Shows a dialog that answers with a value (<c>Dialog.Done(link)</c>) and waits for it; default when the user gave up.
     /// </summary>
     public async Task<TValue?> ShowAsync<TDialog, TValue>(LynxParameters<TDialog>? parameters = null) where TDialog : IComponent =>
-        (await OpenAsync(typeof(TDialog), parameters?.Values)).Value is TValue value ? value : default;
+        (await OpenAsync(typeof(TDialog), parameters?.Values)).Value switch
+        {
+            null => default,
+            TValue value => value,
+            // default would mean "the user gave up", and the work done would be lost in silence.
+            var other => throw new InvalidOperationException($"{typeof(TDialog).Name} answered with a {other.GetType().Name}, not a {typeof(TValue).Name}."),
+        };
 
     /// <summary>
     /// Asks before an action: <c>if (await Dialogs.ConfirmAsync("Delete the order?", "It cannot be brought back.", "Delete",
@@ -42,9 +48,12 @@ public sealed class LynxDialogs
             [nameof(ConfirmDialog.Danger)] = danger,
         })).Done;
 
-    internal void CloseAll()
+    internal int Hosts => Changed?.GetInvocationList().Length ?? 0;
+
+    /// <summary>All but those the new page has opened already, while it was being drawn.</summary>
+    internal void CloseAll(string? except = null)
     {
-        foreach (var dialog in open.ToArray()) dialog.End();
+        foreach (var dialog in open.Where(d => except is null || d.Path != except).ToArray()) dialog.End();
     }
 
     internal void Remove(LynxDialogHandle dialog)

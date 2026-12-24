@@ -18,7 +18,6 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
     private LynxLoad<IReadOnlyList<T>>? load;
     private LynxSchedulerView view;
     private IReadOnlyList<T> shown = [];
-    private DateOnly today;
     private DateOnly date;
     private bool weekends;
     private T? held;
@@ -102,7 +101,13 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
-    private DateTimeFormatInfo Format => Texts.Culture.DateTimeFormat;
+    /// <summary>HTML attributes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    private DateTimeFormatInfo Format => DateText.Gregorian(Texts.Culture);
+
+    // Asked each time: the page may stay open overnight.
+    private DateOnly Today => Texts.DayNow(Clock);
 
     private LynxSchedulerQuery Range
     {
@@ -120,11 +125,11 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
         get
         {
             if (view == LynxSchedulerView.Month) return LynxCalendar.TitleOf(date, Texts.Culture);
-            if (view == LynxSchedulerView.Day) return date.ToString("D", Texts.Culture);
+            if (view == LynxSchedulerView.Day) return date.ToString("D", Format);
             var days = Days();
             // "21 – 25 December" where the day comes first, and in one month.
             var from = days[0].Month == days[^1].Month && Format.MonthDayPattern.StartsWith('d') ? "%d" : "M";
-            return $"{days[0].ToString(from, Texts.Culture)} – {days[^1].ToString("M", Texts.Culture)} {days[^1].Year}";
+            return $"{days[0].ToString(from, Format)} – {days[^1].ToString("M", Format)} {days[^1].Year}";
         }
     }
 
@@ -132,7 +137,7 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
     public Task ReloadAsync() => load?.ReloadAsync() ?? Task.CompletedTask;
 
     /// <inheritdoc />
-    protected override void OnInitialized() => date = today = Texts.DayNow(Clock);
+    protected override void OnInitialized() => date = Today;
 
     /// <inheritdoc />
     protected override void OnParametersSet()
@@ -142,7 +147,7 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
         if (Items is not null) shown = Items;
         // Only what the page has changed: the rest is where the user left it, bound or not.
         if (given?.View != View) view = View;
-        if (given?.Date != Date) date = Date ?? today;
+        if (given?.Date != Date) date = Date ?? Today;
         if (given?.Weekends != Weekends) weekends = Weekends;
         given = (View, Date, Weekends);
     }
@@ -191,24 +196,24 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
         return GoAsync(to);
     }
 
-    private Task GoAsync(DateOnly to)
+    private async Task GoAsync(DateOnly to)
     {
         date = to;
         unfolded = null;
-        return DateChanged.InvokeAsync(to);
+        await Guard.RunAsync(() => DateChanged.InvokeAsync(to), nameof(DateChanged));
     }
 
     private Task TodayAsync()
     {
         turn = 0;
-        return GoAsync(today);
+        return GoAsync(Today);
     }
 
     private Task OpenDayAsync(DateOnly day) => ShowAsync(LynxSchedulerView.Day, day);
 
     // From this month to its current week, not to its first one.
     private Task LookAsync(LynxSchedulerView to) =>
-        ShowAsync(to, view == LynxSchedulerView.Month && !Outside(today) && today.Year == date.Year ? today : date);
+        ShowAsync(to, view == LynxSchedulerView.Month && !Outside(Today) && Today.Year == date.Year ? Today : date);
 
     private async Task ShowAsync(LynxSchedulerView to, DateOnly day)
     {
@@ -217,15 +222,15 @@ public sealed partial class LynxScheduler<T> : ComponentBase where T : class
         var moved = day != date;
         // Before the page hears of the view: what it draws then is already the right days.
         date = day;
-        await ViewChanged.InvokeAsync(to);
+        await Guard.RunAsync(() => ViewChanged.InvokeAsync(to), nameof(ViewChanged));
         if (moved) await GoAsync(day);
     }
 
-    private Task ToggleWeekendsAsync(bool shown)
+    private async Task ToggleWeekendsAsync(bool shown)
     {
         turn = 0;
         weekends = shown;
-        return WeekendsChanged.InvokeAsync(shown);
+        await Guard.RunAsync(() => WeekendsChanged.InvokeAsync(shown), nameof(WeekendsChanged));
     }
 
     private async Task DropAsync(DateOnly day, TimeOnly? hour)

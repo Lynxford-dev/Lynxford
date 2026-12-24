@@ -10,6 +10,7 @@ namespace Lynxford.Blazor;
 public sealed partial class LynxLoader : ComponentBase
 {
     private string? image;
+    private string? any;
 
     [Inject] private LynxTexts Texts { get; set; } = default!;
 
@@ -27,6 +28,9 @@ public sealed partial class LynxLoader : ComponentBase
     /// <summary>CSS classes. The size of the picture is <c>--lynx-loader</c>.</summary>
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>HTML attributes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
     /// <inheritdoc />
-    protected override void OnInitialized() => image = Image ?? Loaders.Any();
+    protected override void OnParametersSet() => image = Image ?? (any ??= Loaders.Any());
 }

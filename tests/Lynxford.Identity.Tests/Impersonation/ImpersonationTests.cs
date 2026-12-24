@@ -44,6 +44,50 @@ public class ImpersonationTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_admin_blocked_or_signed_out_everywhere_loses_this_session_too(bool blocked)
+    {
+        await using var app = await TestApp.CreateAsync();
+        var (admin, target) = await AdminAndTargetAsync(app);
+        var (start, startSignIn) = await TestApp.RequestAsync(app);
+        await using var _ = start;
+        await startSignIn.StartImpersonationAsync(admin, target);
+
+        await using (var other = app.CreateAsyncScope())
+        {
+            var users = other.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+            var found = (await users.FindByIdAsync(admin.Id.ToString()))!;
+            if (blocked) found.BlockedAt = new DateTime(2026, 1, 1, 9, 0, 0, DateTimeKind.Utc);
+            Assert.True((blocked ? await users.UpdateAsync(found) : await users.UpdateSecurityStampAsync(found)).Succeeded);
+        }
+
+        var (next, nextSignIn) = await TestApp.RequestAsync(app, startSignIn.Context);
+        await using var __ = next;
+        Assert.Null(await nextSignIn.ValidateSecurityStampAsync(nextSignIn.Context.User));
+        Assert.False(await nextSignIn.StopImpersonationAsync());
+    }
+
+    [Fact]
+    public async Task A_refreshed_session_is_still_marked_with_the_admin()
+    {
+        await using var app = await TestApp.CreateAsync();
+        var (admin, target) = await AdminAndTargetAsync(app);
+        var (start, startSignIn) = await TestApp.RequestAsync(app);
+        await using var _ = start;
+        await startSignIn.StartImpersonationAsync(admin, target);
+        var (refresh, refreshSignIn) = await TestApp.RequestAsync(app, startSignIn.Context);
+        await using var __ = refresh;
+
+        await refreshSignIn.RefreshSignInAsync((await refreshSignIn.UserManager.FindByIdAsync(target.Id.ToString()))!);
+
+        var (next, nextSignIn) = await TestApp.RequestAsync(app, refreshSignIn.Context);
+        await using var ___ = next;
+        Assert.Equal(admin.Id, nextSignIn.Context.User.ImpersonatorId());
+        Assert.True(await nextSignIn.StopImpersonationAsync());
+    }
+
     [Fact]
     public async Task Another_admin_cannot_be_worked_as()
     {

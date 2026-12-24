@@ -1,17 +1,20 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Lynxford.Blazor;
 
 /// <summary>One action of a <see cref="LynxMenu"/>, or a link. The menu closes first, then the action runs.</summary>
 public sealed partial class LynxMenuItem : ComponentBase
 {
+    private bool clicked;
+
     [CascadingParameter] private LynxMenu Menu { get; set; } = default!;
     [Inject] private PageGuard Guard { get; set; } = default!;
 
     /// <summary>What it does.</summary>
-    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
-    /// <summary>Where it leads, instead of <see cref="OnClick"/>.</summary>
+    /// <summary>Where it leads.</summary>
     [Parameter] public string? Href { get; set; }
 
     /// <summary>Deletes, or cannot be undone.</summary>
@@ -29,9 +32,12 @@ public sealed partial class LynxMenuItem : ComponentBase
     /// <summary>HTML attributes.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
-    private async Task ClickAsync()
+    private async Task ClickAsync(MouseEventArgs e)
     {
+        // The menu leaves the screen only when the browser hears of it: a second click may still come. Opened again, it has new items.
+        if (clicked || Disabled) return;
+        clicked = true;
         Menu.Close();
-        await Guard.RunAsync(OnClick.InvokeAsync, nameof(OnClick));
+        await Guard.RunAsync(() => OnClick.InvokeAsync(e), nameof(OnClick));
     }
 }

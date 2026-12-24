@@ -113,6 +113,32 @@ public class LynxfordConventionsTests
     }
 
     [Fact]
+    public void A_check_that_finds_nothing_to_check_fails()
+    {
+        var empty = typeof(string).Assembly;
+
+        Assert.ThrowsAny<Exception>(() => LynxfordConventions.EveryRequestHasAValidator(empty));
+        Assert.ThrowsAny<Exception>(() => LynxfordConventions.EveryMessageIsAnOperation(empty));
+        Assert.ThrowsAny<Exception>(() => LynxfordConventions.HandlersAreInternal(empty));
+        Assert.ThrowsAny<Exception>(() => LynxfordConventions.ComponentsDoNotInjectDbContext(empty));
+        Assert.ThrowsAny<Exception>(() => LynxfordConventions.EveryDbSetIsAnEntity(typeof(string)));
+        Assert.ThrowsAny<Exception>(() => LynxfordConventions.DoesNotDependOn(Samples, "Misspelt.Namespace", "System.Net.Http"));
+    }
+
+    [Fact]
+    public void An_exception_that_is_not_needed_any_more_is_named()
+    {
+        var error = Assert.ThrowsAny<Exception>(() => LynxfordConventions.EveryRequestHasAValidator(Samples, "PlaceOrder", "RenameOrder"));
+
+        Assert.Contains("not needed any more", error.Message, StringComparison.Ordinal);
+        Assert.Contains("RenameOrder", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_stream_is_named_because_nobody_asks_for_its_permission() =>
+        Assert.Contains("AllOrders", Assert.ThrowsAny<Exception>(() => LynxfordConventions.EveryMessageIsAnOperation(Samples)).Message, StringComparison.Ordinal);
+
+    [Fact]
     public void Lynxford_itself_says_why_it_suppresses()
     {
         LynxfordConventions.SuppressionsSayWhy(Folder("../../src"));

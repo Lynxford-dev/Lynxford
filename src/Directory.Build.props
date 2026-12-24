@@ -9,6 +9,10 @@
     <Authors>Vey-Di</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/Lynxford-dev/Lynxford</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <!-- Inside the dll: nuget.org gets no separate symbols, and a debugger needs none. -->
+    <DebugType>embedded</DebugType>
     <!-- On CI: deterministic paths, so the SDK's built-in Source Link points the debugger at the exact commit. -->
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>

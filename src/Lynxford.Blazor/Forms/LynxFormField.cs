@@ -9,6 +9,8 @@ namespace Lynxford.Blazor;
 /// </summary>
 public abstract class LynxFormField : ComponentBase, IDisposable
 {
+    private LynxForm? joined;
+
     [CascadingParameter] private LynxForm? Around { get; set; }
     [CascadingParameter] internal LynxFormSection? Section { get; set; }
 
@@ -24,8 +26,8 @@ public abstract class LynxFormField : ComponentBase, IDisposable
     /// <summary>The field stands inside the form but is the page's own, such as a search box: the operation never sees it.</summary>
     [Parameter] public bool PageOnly { get; set; }
 
-    /// <summary>The HTML id of the element the form moves the focus to.</summary>
-    protected internal string Id { get; } = $"lynx-{Guid.NewGuid():N}";
+    /// <summary>The HTML id of the element the form moves the focus to; one of its own when left out.</summary>
+    [Parameter] public string Id { get; set; } = $"lynx-{Guid.NewGuid():N}";
 
     /// <summary>The form that checks and sends this field; null when there is none.</summary>
     internal LynxForm? Form => PageOnly ? null : Around;
@@ -43,16 +45,15 @@ public abstract class LynxFormField : ComponentBase, IDisposable
     protected internal string? Error => Unreadable ?? Form?.ErrorOf(this);
 
     /// <inheritdoc />
-    protected override void OnInitialized()
-    {
-        if (Form is null) return;
-        Form.Add(this);
-        Form.Changed += StateHasChanged;
-    }
-
-    /// <inheritdoc />
     protected override void OnParametersSet()
     {
+        if (joined != Form)
+        {
+            Leave();
+            joined = Form;
+            joined?.Add(this);
+            if (joined is not null) joined.Changed += StateHasChanged;
+        }
         if (Form is null) return;
         Path = FieldPath.Of(For ?? BoundTo) ?? throw new InvalidOperationException(
             $"{GetType().Name} \"{Label}\" does not know which property of the operation it fills. Bind it to the operation, " +
@@ -75,8 +76,14 @@ public abstract class LynxFormField : ComponentBase, IDisposable
     /// <summary>Leaves the form.</summary>
     protected virtual void Dispose(bool disposing)
     {
-        if (!disposing || Form is null) return;
-        Form.Changed -= StateHasChanged;
-        Form.Remove(this);
+        if (disposing) Leave();
+    }
+
+    private void Leave()
+    {
+        if (joined is null) return;
+        joined.Changed -= StateHasChanged;
+        joined.Remove(this);
+        joined = null;
     }
 }

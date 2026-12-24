@@ -1,10 +1,10 @@
 @namespace Lynxford.Blazor
 
-<div class="lynx-tabs @Class" role="tablist">
+<div @attributes="Attributes" class="lynx-tabs @Class" role="tablist">
     @foreach (var tab in tabs)
     {
         var active = tab == Current;
-        <button @key="tab" type="button" class="lynx-tab" role="tab" id="@tab.Id" aria-controls="@($"{tab.Id}-panel")" aria-selected="@(active ? "true" : "false")"
+        <button @key="tab" type="button" class="lynx-tab" data-lynx-tab role="tab" id="@tab.Id" aria-controls="@(active ? $"{tab.Id}-panel" : null)" aria-selected="@(active ? "true" : "false")"
                 tabindex="@(active ? 0 : -1)" disabled="@tab.Disabled" @onclick="() => OpenAsync(tab)">
             @tab.Title
             @if (tab.Count is not null)

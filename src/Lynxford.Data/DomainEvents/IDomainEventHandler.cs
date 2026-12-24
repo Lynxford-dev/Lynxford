@@ -5,7 +5,7 @@ namespace Lynxford.Data;
 /// <summary>Does the work that follows a <typeparamref name="TEvent"/>. Register it in DI; every handler of an event runs.</summary>
 /// <typeparam name="TEvent">The event.</typeparam>
 #pragma warning disable CA1711 // "domain event handler" is the name people search for; it is an interface, not a delegate
-public interface IDomainEventHandler<in TEvent> where TEvent : IDomainEvent
+public interface IDomainEventHandler<TEvent> where TEvent : IDomainEvent
 #pragma warning restore CA1711
 {
     /// <summary>

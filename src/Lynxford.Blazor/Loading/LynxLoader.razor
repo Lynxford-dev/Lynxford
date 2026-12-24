@@ -1,6 +1,6 @@
 @namespace Lynxford.Blazor
 
-<div class="lynx-loader @(Line ? "lynx-loader--line" : "") @Class" role="status" aria-label="@(Text is "" ? Texts.Loading : null)">
+<div @attributes="Attributes" class="lynx-loader @(Line ? "lynx-loader--line" : "") @Class" role="status" aria-label="@(Text is "" ? Texts.Loading : null)">
     @if (image is null)
     {
         <span class="lynx-loader__ring"></span>

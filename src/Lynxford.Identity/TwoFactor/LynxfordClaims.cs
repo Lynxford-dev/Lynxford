@@ -11,4 +11,7 @@ public static class LynxfordClaims
 
     /// <summary>The user name of the admin working as this user, for a banner.</summary>
     public const string ImpersonatorName = "impersonator_name";
+
+    // The admin's security stamp when they started: "sign out everywhere" and a new password end this session too.
+    internal const string ImpersonatorStamp = "impersonator_stamp";
 }

@@ -12,6 +12,8 @@ public abstract class LynxInput<T> : LynxField
 {
     private T? known;
 
+    [Inject] private PageGuard Guard { get; set; } = default!;
+
     /// <summary>The value.</summary>
     [Parameter] public T? Value { get; set; }
 
@@ -42,9 +44,15 @@ public abstract class LynxInput<T> : LynxField
     /// <summary>The user gave a new value: the page gets it, and the form checks the operation again.</summary>
     protected async Task SetAsync(T? value)
     {
+        // The click or the text may have left the browser before it learned that the field is disabled now.
+        if (Disabled)
+        {
+            Redraw();
+            return;
+        }
         if (Unreadable is null && Same(value, Value)) return;
         Unreadable = null;
-        await ValueChanged.InvokeAsync(value);
+        if (!await Guard.RunAsync(() => ValueChanged.InvokeAsync(value), nameof(ValueChanged))) return;
         if (Form is not null) await Form.FieldChangedAsync(this);
     }
 
@@ -57,8 +65,11 @@ public abstract class LynxInput<T> : LynxField
         await SetAsync(value);
         // Blazor renders the page after this handler lets go, and only then is Value what the page has decided.
         await Task.Yield();
-        if (!Same(value, Value)) Redraw();
+        if (!Taken(value, Value)) Redraw();
     }
+
+    // Whether the page has kept what the user chose; a list may be kept as a copy.
+    private protected virtual bool Taken(T? chosen, T? kept) => Same(chosen, kept);
 
     /// <summary>The user's choice is not taken: the input shows <see cref="Value"/> again.</summary>
     private protected void Redraw() => Drawn++;

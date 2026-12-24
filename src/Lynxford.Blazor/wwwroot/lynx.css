@@ -301,7 +301,8 @@
 .lynx-files:where(:hover, [data-over]) { color: var(--lynx-accent); border-color: var(--lynx-accent); }
 .lynx-files:where([data-over]) { background: var(--lynx-hover); }
 .lynx-files:where(:has(:focus-visible)) { outline: 2px solid var(--lynx-accent); outline-offset: 2px; }
-.lynx-files:where([aria-busy]), .lynx-files:where(:has(:disabled)) { opacity: .6; pointer-events: none; }
+.lynx-files:where([aria-busy]), .lynx-files:where(:has(:disabled)) { opacity: .6; }
+.lynx-files__input:where(:disabled) { pointer-events: none; }
 .lynx-dense :where(.lynx-files) { min-height: 0; padding: .375rem .75rem; }
 
 /* ---- Loading ---- */

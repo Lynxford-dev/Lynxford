@@ -96,6 +96,20 @@ public sealed class OperationTimingsTests
     }
 
     [Fact]
+    public async Task The_limit_of_kept_problems_is_for_an_hour_not_for_a_write()
+    {
+        await using var app = await TestApp.CreateAsync();
+
+        for (var minute = 0; minute < 3; minute++)
+        {
+            for (var i = 0; i < 15; i++) await app.CallAsync("SaveClient", 5, outcome: "exception", error: "System.TimeoutException");
+            await app.Writer.SaveAsync(default);
+        }
+
+        Assert.Equal(20, (await app.ProblemsAsync()).Count);
+    }
+
+    [Fact]
     public async Task A_user_who_cannot_be_read_does_not_break_the_operation()
     {
         await using var app = await TestApp.CreateAsync();
@@ -176,9 +190,11 @@ public sealed class OperationTimingsTests
     {
         await using var app = await TestApp.CreateAsync();
         await app.Writer.StartAsync(default);
+        await app.Writer.StopAsync(default);
+        // A job server that stops after it finishes its work now.
         await app.CallAsync("GetClients", 40);
 
-        await app.Writer.StopAsync(default);
+        await app.Writer.StoppedAsync(default);
 
         Assert.Single(await app.SummaryAsync());
     }

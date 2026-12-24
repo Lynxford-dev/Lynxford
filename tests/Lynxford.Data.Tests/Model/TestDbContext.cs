@@ -8,6 +8,7 @@ internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : D
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<Article> Articles => Set<Article>();
     public DbSet<Label> Labels => Set<Label>();
+    public DbSet<Parcel> Parcels => Set<Parcel>();
     public DbSet<Person> People => Set<Person>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

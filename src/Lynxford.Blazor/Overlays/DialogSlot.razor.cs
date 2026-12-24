@@ -15,6 +15,7 @@ public sealed partial class DialogSlot : ComponentBase, IAsyncDisposable
     public DialogSlot() => browser = new(this);
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private PageGuard Guard { get; set; } = default!;
 
     /// <summary>What is shown.</summary>
     [Parameter, EditorRequired] public LynxDialogHandle Dialog { get; set; } = default!;
@@ -23,8 +24,11 @@ public sealed partial class DialogSlot : ComponentBase, IAsyncDisposable
     [JSInvokable("Close")] public void Close() => Dialog.Cancel();
 
     /// <inheritdoc />
-    protected override Task OnAfterRenderAsync(bool firstRender) =>
-        firstRender ? browser.OpenAsync(JS, "openDialog", layer) : Task.CompletedTask;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Without its script the keyboard would stay on the page under it.
+        if (firstRender && !await Guard.RunAsync(() => browser.OpenAsync(JS, "openDialog", layer), "openDialog")) Dialog.End();
+    }
 
     /// <inheritdoc />
     public ValueTask DisposeAsync() => browser.DisposeAsync();

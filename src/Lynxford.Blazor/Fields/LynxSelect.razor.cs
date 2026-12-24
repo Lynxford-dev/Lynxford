@@ -10,11 +10,25 @@ namespace Lynxford.Blazor;
 /// <typeparam name="T">The value's type.</typeparam>
 public sealed partial class LynxSelect<T> : LynxInput<T>
 {
+    private const string Unknown = "?";
+
     /// <summary>What to choose from.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<LynxOption<T>> Options { get; set; } = [];
 
     /// <summary>The first line, for "nothing chosen" (null): <c>Empty="Not assigned"</c>. Without it a choice cannot be taken back.</summary>
     [Parameter] public string? Empty { get; set; }
+
+    /// <summary>What it shows for a value that is not on the list (any more): the name of an archived client.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (Empty is not null && default(T) is { } zero && Options.Any(o => Same(o.Value, zero)))
+            throw new InvalidOperationException(
+                $"{nameof(LynxSelect<>)} \"{Label}\": \"{Empty}\" would choose {zero}, which is on the list itself. Make the value nullable.");
+    }
 
     private string Chosen
     {
@@ -23,7 +37,7 @@ public sealed partial class LynxSelect<T> : LynxInput<T>
             for (var i = 0; i < Options.Count; i++)
                 if (Same(Options[i].Value, Value))
                     return KeyOf(i);
-            return "";
+            return Value is null || Same(Value, default) ? "" : Unknown;
         }
     }
 

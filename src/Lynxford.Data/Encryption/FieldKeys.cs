@@ -66,7 +66,15 @@ public sealed class FieldKeys
         ArgumentNullException.ThrowIfNull(stored);
         if (!stored.StartsWith(Prefix, StringComparison.Ordinal))
             throw new CryptographicException($"{label} holds a value that is not encrypted.");
-        var payload = Convert.FromBase64String(stored[Prefix.Length..]);
+        byte[] payload;
+        try
+        {
+            payload = Convert.FromBase64String(stored[Prefix.Length..]);
+        }
+        catch (FormatException ex)
+        {
+            throw new CryptographicException($"{label} holds a damaged value.", ex);
+        }
         if (payload.Length < HeaderBytes + TagBytes)
             throw new CryptographicException($"{label} holds a value that is too short to be encrypted.");
 
@@ -86,6 +94,12 @@ public sealed class FieldKeys
     /// beside the encrypted one and query that. The <paramref name="domain"/> (say <c>"telegram-id"</c>) keeps equal
     /// text of different kinds apart. It does not change when a new encryption key is added.
     /// </summary>
-    public string LookupHash(string domain, string value) =>
-        Convert.ToHexString(HMACSHA256.HashData(lookupKey, Encoding.UTF8.GetBytes(domain + "|" + value)));
+    public string LookupHash(string domain, string value)
+    {
+        ArgumentNullException.ThrowIfNull(domain);
+        // With it, "a|b" + "c" and "a" + "b|c" would be one hash.
+        if (domain.Contains('|', StringComparison.Ordinal))
+            throw new ArgumentException("The domain cannot contain '|'.", nameof(domain));
+        return Convert.ToHexString(HMACSHA256.HashData(lookupKey, Encoding.UTF8.GetBytes(domain + "|" + value)));
+    }
 }

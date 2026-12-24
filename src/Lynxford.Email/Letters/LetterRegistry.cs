@@ -17,6 +17,9 @@ internal sealed class LetterRegistry
         var found = types.Where(IsLetter).ToList();
         Refuse(found.Where(l => DrawsItself(l) && (views[l].Any() || HasServices(l))).Select(l => l.Name),
             "These letters draw themselves: their markup reads its own properties, so @inherits LetterView and @inject do not work in them");
+        Refuse(found.Where(l => DrawsItself(l) && HasLifecycle(l)).Select(l => l.Name),
+            "These letters draw themselves and are never started as a component, so OnInitialized, OnParametersSet and the like would not run; " +
+            "compute in a property");
         Refuse(found.Where(l => !DrawsItself(l) && views[l].Count() != 1).Select(l => l.Name),
             "These letters need exactly one view (a .razor with @inherits LetterView<TheLetter>)");
         Refuse(found.GroupBy(l => l.Name).Where(g => g.Count() > 1).Select(g => g.Key),
@@ -45,6 +48,10 @@ internal sealed class LetterRegistry
 
     private static bool HasServices(Type letter) =>
         letter.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Any(p => p.IsDefined(typeof(InjectAttribute)));
+
+    private static bool HasLifecycle(Type letter) =>
+        letter.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Any(m => m.IsVirtual
+            && m.DeclaringType != typeof(ComponentBase) && m.GetBaseDefinition().DeclaringType == typeof(ComponentBase) && m.Name != "BuildRenderTree");
 
     private static Type? LetterOf(Type view)
     {

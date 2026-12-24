@@ -8,9 +8,9 @@ public sealed class RepairShop
     private readonly Dictionary<int, RepairOrder> orders;
     private readonly Lock gate = new();
 
-    public RepairShop()
+    public RepairShop(TimeProvider time)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
         orders = Enumerable.Range(1, 1200).ToDictionary(i => i, i => new RepairOrder
         {
             Id = i,

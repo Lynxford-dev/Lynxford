@@ -16,6 +16,8 @@ public sealed partial class LynxPick<T> : LynxTextInput<T>
     private LynxOption<T>? picked;
     private CancellationTokenSource? searching;
     private string? broken;
+    // The text that found is the answer to.
+    private string? foundFor;
 
     [Inject] private LynxTexts Texts { get; set; } = default!;
     [Inject] private SafeSender Sender { get; set; } = default!;
@@ -91,6 +93,7 @@ public sealed partial class LynxPick<T> : LynxTextInput<T>
                 : await Sender.AskAsync(() => Search!(text, ct), $"{nameof(LynxPick<>)} \"{Label}\"", ct);
             if (mine != searching) return;
             found = options.IsSuccess ? options.Value : [];
+            foundFor = text;
             broken = options.Failure?.Message;
             open = true;
         }
@@ -126,12 +129,16 @@ public sealed partial class LynxPick<T> : LynxTextInput<T>
         if (await TakeTypedAsync()) return;
         typed = null;
         // The value is back on the screen, and there is nothing wrong with it.
+        if (Unreadable is null) return;
         Unreadable = null;
+        Form?.Tell();
     }
 
     /// <summary>False when the text means no value.</summary>
     private async Task<bool> TakeTypedAsync()
     {
+        // Typed quickly and left: what is on the list is not known until the search for this very text has answered.
+        if (Search is not null && !string.IsNullOrWhiteSpace(typed) && typed != foundFor && typed.Trim() != TextOf(Value)) await FindAsync(typed);
         Close();
         if (typed is null) return true;
         var text = typed.Trim();

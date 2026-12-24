@@ -40,6 +40,7 @@ public sealed class LynxSchedulerTests : BunitContext
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-GB");
         Services.AddMediator((MediatorOptions o) => o.ServiceLifetime = ServiceLifetime.Scoped);
+        Services.AddOperationScopes();
         Services.AddSingleton(server);
         Services.AddLynxfordBlazor();
     }

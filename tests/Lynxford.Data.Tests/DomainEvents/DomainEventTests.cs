@@ -54,6 +54,96 @@ public sealed class DomainEventTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task An_event_of_a_failed_save_goes_with_the_entity_dropped_after_it()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid(), services);
+        await using var db = await FailedSaveAsync(database, NoteRaising(new NoteSaved("lost")));
+
+        db.ChangeTracker.Clear();
+        db.Notes.Add(new Note());
+        Assert.True((await db.SaveAsync()).IsSuccess);
+
+        Assert.Empty(handled);
+    }
+
+    [Fact]
+    public async Task An_event_of_a_failed_save_runs_when_the_save_is_tried_again()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid(), services);
+        await using var db = await FailedSaveAsync(database, NoteRaising(new NoteSaved("kept")));
+
+        db.Tags.Local.Single().Name = "free";
+        Assert.True((await db.SaveAsync()).IsSuccess);
+
+        Assert.Equal(["kept"], handled);
+    }
+
+    [Fact]
+    public async Task A_handler_that_cannot_be_created_does_not_fail_the_save()
+    {
+        // Records asks for a list nobody registered.
+        await using var broken = new ServiceCollection().AddScoped<IDomainEventHandler<NoteSaved>, Records>().BuildServiceProvider();
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid(), broken);
+        await using var db = database.CreateDbContext();
+        db.Notes.Add(NoteRaising(new NoteSaved("x")));
+
+        Assert.True((await db.SaveAsync()).IsSuccess);
+    }
+
+    [Fact]
+    public async Task Events_are_refused_inside_a_transaction_scope()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid(), services);
+        using var scope = new System.Transactions.TransactionScope(System.Transactions.TransactionScopeAsyncFlowOption.Enabled);
+        await using var db = database.CreateDbContext();
+        db.Notes.Add(NoteRaising(new NoteSaved("undone")));
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => db.SaveAsync());
+        Assert.Empty(handled);
+    }
+
+    [Fact]
+    public async Task A_commit_that_cannot_dispatch_is_refused_before_it_happens()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid(), services);
+        await using (var db = database.CreateDbContext())
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            db.Notes.Add(NoteRaising(new NoteSaved("x")));
+            await db.SaveAsync();
+            Assert.Throws<InvalidOperationException>(transaction.Commit);
+        }
+
+        await using var after = database.CreateDbContext();
+        Assert.False(await after.Notes.AnyAsync());
+    }
+
+    [Fact]
+    public async Task Handlers_that_raise_events_for_ever_are_stopped()
+    {
+        await using var loop = new ServiceCollection().AddSingleton<IDomainEventHandler<NoteLooped>, RaisesAgain>().BuildServiceProvider();
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid(), loop);
+        await using var db = database.CreateDbContext();
+        db.Notes.Add(NoteRaising(new NoteLooped()));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveAsync());
+    }
+
+    private static async Task<TestDbContext> FailedSaveAsync(TestDatabase database, Note note)
+    {
+        await using (var first = database.CreateDbContext())
+        {
+            first.Tags.Add(new Tag { Name = "taken" });
+            await first.SaveAsync();
+        }
+        var db = database.CreateDbContext();
+        db.Notes.Add(note);
+        db.Tags.Add(new Tag { Name = "taken" });
+        Assert.Equal(FailureCodes.Duplicate, (await db.SaveAsync()).Failure?.Code);
+        return db;
+    }
+
+    [Fact]
     public async Task What_a_before_save_handler_adds_is_saved_with_the_rest()
     {
         await using var database = await TestDatabase.CreateAsync(Guid.NewGuid(), services);
@@ -140,6 +230,20 @@ public sealed class DomainEventTests : IAsyncDisposable
     private sealed record NoteTagged(string Tag) : IDomainEvent
     {
         public DispatchAt DispatchAt => DispatchAt.BeforeSave;
+    }
+
+    private sealed record NoteLooped : IDomainEvent
+    {
+        public DispatchAt DispatchAt => DispatchAt.BeforeSave;
+    }
+
+    private sealed class RaisesAgain : IDomainEventHandler<NoteLooped>
+    {
+        public Task HandleAsync(NoteLooped domainEvent, DbContext db, CancellationToken ct)
+        {
+            db.Set<Note>().Local.Single().DomainEvents.Add(new NoteLooped());
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class Records(List<string> handled) : IDomainEventHandler<NoteSaved>

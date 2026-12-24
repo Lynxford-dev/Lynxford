@@ -18,7 +18,8 @@
 <div class="lynx-toasts" aria-live="polite">
     @foreach (var toast in Toasts.Shown)
     {
-        <div @key="toast" class="lynx-toast @toast.Tone.CssClass()">
+        <div @key="toast" class="lynx-toast @toast.Tone.CssClass()" data-lynx-leaves @onmouseenter="() => toast.Held = true" @onmouseleave="() => toast.Held = false"
+             @onfocusin="() => toast.Held = true" @onfocusout="() => toast.Held = false" role="@(toast.Tone is LynxTone.Danger ? "alert" : null)">
             <span>@toast.Text</span>
             <button type="button" class="lynx-close" aria-label="@Texts.Close" @onclick="() => Toasts.Close(toast)"><LynxIcon Icon="@Icons.Close" /></button>
         </div>

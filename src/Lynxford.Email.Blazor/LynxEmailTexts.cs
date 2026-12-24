@@ -3,8 +3,8 @@ namespace Lynxford.Email.Blazor;
 /// <summary>What the pages say, set once in <see cref="LynxfordEmailBlazorExtensions.AddLynxfordEmailBlazor"/>.</summary>
 public sealed class LynxEmailTexts
 {
-    /// <summary>The time zone the journal shows times in; the server's by default.</summary>
-    public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Local;
+    /// <summary>The time zone the journal shows times in; by default that of <c>LynxTexts</c>, or else the server's.</summary>
+    public TimeZoneInfo? TimeZone { get; set; }
 
     /// <summary>Over the letters that belong to no group.</summary>
     public string Other { get; set; } = "Other";
@@ -139,5 +139,5 @@ public sealed class LynxEmailTexts
         _ => Expired,
     };
 
-    internal DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZone);
+    internal DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZone ?? TimeZoneInfo.Local);
 }

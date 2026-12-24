@@ -1,3 +1,4 @@
+using Lynxford.Blazor;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Email.Blazor;
@@ -14,6 +15,10 @@ public static class LynxfordEmailBlazorExtensions
         var configured = new LynxEmailTexts();
         texts?.Invoke(configured);
         services.AddHostedService(_ => new PermissionCheck(services));
-        return services.AddSingleton(configured);
+        return services.AddSingleton(s =>
+        {
+            configured.TimeZone ??= s.GetService<LynxTexts>()?.TimeZone;
+            return configured;
+        });
     }
 }

@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -29,6 +31,8 @@ public static class IdentityBuilderExtensions
         builder.AddTokenProvider<EmailCodeTokenProvider<TUser>>(LynxfordTokenProviders.EmailCode);
         builder.AddSignInManager<LynxfordSignInManager<TUser>>();
         builder.AddUserManager<LynxfordUserManager<TUser>>();
+        if (builder.RoleType is { } role)
+            builder.Services.AddScoped(typeof(IRoleClaims), typeof(RoleClaims<>).MakeGenericType(role));
         builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
         // After every app's own Configure, so an app handler of its own runs too instead of replacing this one.
         builder.Services.PostConfigure<SecurityStampValidatorOptions>(o =>
@@ -53,7 +57,7 @@ public static class IdentityBuilderExtensions
             {
                 var options = http.RequestServices.GetRequiredService<IOptions<LynxfordIdentityOptions>>().Value;
                 return RateLimitPartition.GetFixedWindowLimiter(
-                    http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    Client(http.Connection.RemoteIpAddress),
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = options.SignInRequestsPerIp, Window = options.SignInWindow, QueueLimit = 0,
@@ -61,5 +65,13 @@ public static class IdentityBuilderExtensions
             });
         });
         return builder;
+    }
+
+    // One IPv6 customer is given a whole /64 of addresses: counted one by one, there would be no limit.
+    private static string Client(IPAddress? ip)
+    {
+        if (ip is null) return "unknown";
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        return ip.AddressFamily == AddressFamily.InterNetworkV6 ? Convert.ToHexString(ip.GetAddressBytes(), 0, 8) : ip.ToString();
     }
 }

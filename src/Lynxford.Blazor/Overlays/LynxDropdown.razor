@@ -1,7 +1,7 @@
 @namespace Lynxford.Blazor
 
 <button type="button" id="@ButtonId" @attributes="Attributes" disabled="@Disabled" class="lynx-button lynx-dropdown @(Dense ? "lynx-dense" : "") @Class"
-        aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">
+        aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")" @onclick="ToggleAsync" @onclick:stopPropagation="true">
     @Trigger
     @if (Arrow)
     {

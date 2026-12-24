@@ -145,10 +145,25 @@ public sealed class OperationCacheTests : IDisposable
         var services = Services(new Access());
         services.AddScoped(typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>));
         await using var provider = services.BuildServiceProvider();
-        var check = Assert.IsType<StartupCheck>(provider.GetRequiredService<IHostedService>());
+        var check = Assert.IsType<StartupCheck>(provider.GetServices<IHostedService>().Last());
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => check.StartingAsync(default));
         Assert.Contains("AddOperationCache last", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Operations_whose_permissions_nobody_asks_for_stop_the_start()
+    {
+        var services = new ServiceCollection();
+        services.AddMediator((MediatorOptions o) => o.ServiceLifetime = ServiceLifetime.Scoped);
+        services.AddOperationScopes();
+        foreach (var step in services.Where(s => s.ImplementationType is { IsGenericType: true } t && t.GetGenericTypeDefinition() == typeof(AuthorizationBehavior<,>)).ToList())
+            services.Remove(step);
+        await using var provider = services.BuildServiceProvider();
+        var check = Assert.IsType<StartupCheck>(provider.GetRequiredService<IHostedService>());
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => check.StartingAsync(default));
+        Assert.Contains("AuthorizationBehavior", error.Message, StringComparison.Ordinal);
     }
 
     private static ServiceCollection Services(Access access)

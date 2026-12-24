@@ -3,7 +3,7 @@
 @typeparam T
 @inject LynxTexts Texts
 
-<div class="lynx-scheduler @(Fill ? "lynx-fill" : "") @Class">
+<div @attributes="Attributes" class="lynx-scheduler @(Fill ? "lynx-fill" : "") @Class">
     <div class="lynx-scheduler__bar">
         <div class="lynx-scheduler__nav">
             <button type="button" aria-label="@Texts.Earlier" @onclick="() => TurnAsync(-1)"><LynxIcon Icon="@Icons.Left" /></button>
@@ -67,7 +67,7 @@
                             @foreach (var day in Days())
                             {
                                 <th scope="col">
-                                    <button type="button" class="lynx-slot__date" aria-label="@day.ToString("D", Texts.Culture)" aria-current="@(day == today ? "date" : null)" @onclick="() => OpenDayAsync(day)">
+                                    <button type="button" class="lynx-slot__date" aria-label="@day.ToString("D", Format)" aria-current="@(day == Today ? "date" : null)" @onclick="() => OpenDayAsync(day)">
                                         <span>@Format.AbbreviatedDayNames[(int)day.DayOfWeek]</span><b>@day.Day</b>
                                     </button>
                                 </th>
@@ -103,17 +103,17 @@
     {
         var month = view == LynxSchedulerView.Month;
         var folded = month && tasks.Count > MaxItems && unfolded != day;
-        <td @key="day" class="lynx-slot" data-day="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-weekend="@LynxCalendar.Weekend(day)" data-other="@Outside(day)" data-today="@(day == today)"
+        <td @key="day" class="lynx-slot" data-day="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-weekend="@LynxCalendar.Weekend(day)" data-other="@Outside(day)" data-today="@(day == Today)"
             data-click="@OnSlot.HasDelegate" data-lynx-drop="@OnMoved.HasDelegate" @onclick="() => Guard.RunAsync(() => OnSlot.InvokeAsync((day, hour)), nameof(OnSlot))"
             @ondragover:preventDefault="OnMoved.HasDelegate" @ondrop="() => DropAsync(day, hour)" @ondrop:preventDefault="OnMoved.HasDelegate">
             @if (month)
             {
-                <button type="button" class="lynx-slot__day" aria-label="@day.ToString("D", Texts.Culture)" aria-current="@(day == today ? "date" : null)"
+                <button type="button" class="lynx-slot__day" aria-label="@day.ToString("D", Format)" aria-current="@(day == Today ? "date" : null)"
                         @onclick="() => OpenDayAsync(day)" @onclick:stopPropagation="true">@day.Day</button>
             }
             @foreach (var item in folded ? tasks.Take(MaxItems) : tasks)
             {
-                <div @key="item" class="lynx-event @ItemClass?.Invoke(item)" role="@(OnOpen.HasDelegate ? "button" : null)" tabindex="@(OnOpen.HasDelegate ? 0 : null)"
+                <div @key="item" data-lynx-event class="lynx-event @ItemClass?.Invoke(item)" role="@(OnOpen.HasDelegate ? "button" : null)" tabindex="@(OnOpen.HasDelegate ? 0 : null)"
                      draggable="@(Movable(item) ? "true" : "false")" data-lynx-card aria-busy="@(moving.ContainsKey(item) ? "true" : null)"
                      @onclick="() => Guard.RunAsync(() => OnOpen.InvokeAsync(item), nameof(OnOpen))" @onclick:stopPropagation="true" @ondragstart="() => held = item" @ondragend="() => held = null">
                     @if (PlaceOf(item).Time is { } time)

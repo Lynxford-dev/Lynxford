@@ -9,7 +9,7 @@ namespace Lynxford.Timings;
 // Once a minute, and once more when the app stops, moves the buffer into the database; once a day deletes what is old.
 internal sealed partial class TimingsWriter(
     IServiceScopeFactory scopes, TimingsBuffer buffer, OperationTimingsOptions options, TimeProvider time, ILogger<TimingsWriter> logger)
-    : BackgroundService
+    : BackgroundService, IHostedLifecycleService
 {
     private DateTime cleanedOn;
 
@@ -23,11 +23,14 @@ internal sealed partial class TimingsWriter(
         await base.StartAsync(cancellationToken);
     }
 
-    public override async Task StopAsync(CancellationToken cancellationToken)
-    {
-        await base.StopAsync(cancellationToken);
-        await SaveAsync(cancellationToken);
-    }
+    public Task StartingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StartedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task StoppingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    // After every service has stopped: a job server that stops later than this one is still finishing its operations.
+    public Task StoppedAsync(CancellationToken cancellationToken) => SaveAsync(cancellationToken);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -39,7 +42,7 @@ internal sealed partial class TimingsWriter(
         }
         catch (OperationCanceledException)
         {
-            // The app is stopping: StopAsync writes the rest.
+            // The app is stopping: StoppedAsync writes the rest.
         }
     }
 
@@ -107,10 +110,17 @@ internal sealed partial class TimingsWriter(
         var now = time.GetUtcNow().UtcDateTime;
         if (cleanedOn == now.Date) return;
 
-        var oldTotals = now - options.KeepTotalsFor;
-        await db.Set<OperationTotal>().Where(t => t.Hour < oldTotals).ExecuteDeleteAsync(ct);
-        var oldProblems = now - options.KeepProblemsFor;
-        await db.Set<OperationProblem>().Where(p => p.At < oldProblems).ExecuteDeleteAsync(ct);
+        // TimeSpan.MaxValue is for ever.
+        if (options.KeepTotalsFor < now - DateTime.UnixEpoch)
+        {
+            var old = now - options.KeepTotalsFor;
+            await db.Set<OperationTotal>().Where(t => t.Hour < old).ExecuteDeleteAsync(ct);
+        }
+        if (options.KeepProblemsFor < now - DateTime.UnixEpoch)
+        {
+            var old = now - options.KeepProblemsFor;
+            await db.Set<OperationProblem>().Where(p => p.At < old).ExecuteDeleteAsync(ct);
+        }
         cleanedOn = now.Date;
     }
 

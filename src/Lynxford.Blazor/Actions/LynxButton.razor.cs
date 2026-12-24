@@ -47,7 +47,8 @@ public sealed partial class LynxButton : ComponentBase
 
     private async Task ClickAsync(MouseEventArgs e)
     {
-        if (Busy || running) return;
+        // Clicked before the browser learned that it cannot be pressed any more.
+        if (Busy || running || Disabled) return;
         running = true;
         try
         {

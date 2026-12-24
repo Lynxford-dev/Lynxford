@@ -19,7 +19,7 @@ public class StartupTests
     {
         var jobs = await StartAsync<ShopDbContext>((sp, o) => o.UseDomainEvents(sp), withTransport: true);
 
-        Assert.Equal(["lynxford-emails-forgotten", "lynxford-emails-old"], jobs.Added);
+        Assert.Collection(jobs.Added, j => Assert.StartsWith("lynxford-emails-forgotten-", j, StringComparison.Ordinal), j => Assert.StartsWith("lynxford-emails-old-", j, StringComparison.Ordinal));
     }
 
     [Fact]

@@ -16,8 +16,9 @@ internal static class AuditStamps
                     entry.Entity.CreatedBy = userId;
                     break;
                 case EntityState.Modified:
-                    entry.Entity.UpdatedAt = now;
-                    entry.Entity.UpdatedBy = userId;
+                    // Through the entry: with AutoDetectChangesEnabled off, a value set on the entity is not seen.
+                    entry.Property(e => e.UpdatedAt).CurrentValue = now;
+                    entry.Property(e => e.UpdatedBy).CurrentValue = userId;
                     // Marked, not only set: ExpectVersion may have marked just CreatedAt, unmarked below, and a stamp
                     // equal to the last one is no change, so no UPDATE would go out and the version go unchecked.
                     entry.Property(e => e.UpdatedAt).IsModified = true;
@@ -39,13 +40,5 @@ internal static class AuditStamps
     // ponytail: walks from the owner, so an owned value set to null or removed from an owned collection is not seen;
     // match Deleted owned entries to their owner by key if an app needs that.
     private static bool OwnedValueChanged(EntityEntry entry) =>
-        entry.Navigations
-            .Where(n => n.Metadata.TargetEntityType.IsOwned())
-            .SelectMany(n => n switch
-            {
-                ReferenceEntry r => r.TargetEntry is { } target ? [target] : [],
-                CollectionEntry c => c.CurrentValue?.Cast<object>().Select(c.EntityEntry.Context.Entry) ?? [],
-                _ => [],
-            })
-            .Any(owned => owned.State is not EntityState.Unchanged || OwnedValueChanged(owned));
+        OwnedEntries.Of(entry).Any(owned => owned.State is not EntityState.Unchanged || OwnedValueChanged(owned));
 }

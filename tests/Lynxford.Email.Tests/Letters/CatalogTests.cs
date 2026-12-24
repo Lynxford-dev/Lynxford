@@ -72,6 +72,10 @@ public class CatalogTests
         static string Refusal(Type letter) => Assert.Throws<InvalidOperationException>(() => new LetterRegistry([new OnlyTypes(letter)])).Message;
     }
 
+    [Fact]
+    public void A_letter_in_one_file_that_waits_for_its_start_is_refused() =>
+        Assert.Contains("OnInitialized", Assert.Throws<InvalidOperationException>(() => new LetterRegistry([new OnlyTypes(typeof(WithStart<int>))])).Message, StringComparison.Ordinal);
+
     // Generic, so that the tests' own app does not take them for its letters.
     private sealed class ViewOfItself<T> : LetterView<ViewOfItself<T>>, ILetter<ViewOfItself<T>>
     {
@@ -87,6 +91,15 @@ public class CatalogTests
         public string Subject => "";
 
         [Inject] public TimeProvider Time { get; set; } = default!;
+    }
+
+    private sealed class WithStart<T> : ComponentBase, ILetter<WithStart<T>>
+    {
+        public static IReadOnlyList<WithStart<T>> Samples { get; } = [new()];
+
+        public string Subject { get; private set; } = "";
+
+        protected override void OnInitialized() => Subject = "Never set";
     }
 
     // An assembly with only the given types in it.

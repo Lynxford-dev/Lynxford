@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Lynxford.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lynxford.Email;
@@ -22,9 +21,15 @@ internal sealed partial class PictureStore(EmailDatabase database, TimeProvider 
         foreach (var picture in pictures.Where(p => !stored.Contains(p.Id)))
         {
             var added = db.Add(new EmailPicture { Id = picture.Id, Content = picture.Content.ToArray(), ContentType = picture.ContentType, UsedAt = now });
-            var saved = await db.SaveAsync(ct);
-            if (!saved.IsSuccess && saved.Failure.Code != FailureCodes.Duplicate)
-                throw new InvalidOperationException($"A picture of a letter was not saved: {saved.Failure.Message}");
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                // Asked, not told by the kind of the error: that needs a package the app may not have.
+                if (!await db.Set<EmailPicture>().AnyAsync(p => p.Id == picture.Id, ct)) throw;
+            }
             added.State = EntityState.Detached;
         }
     }

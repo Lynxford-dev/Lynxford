@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Lynxford.Identity.Tests.Model;
@@ -78,6 +79,8 @@ public class TwoFactorTests
         var signIn = TestApp.SignIn(scope.ServiceProvider);
 
         var without = await signIn.CreateUserPrincipalAsync(user);
+        user.Email = user.UserName;
+        user.EmailConfirmed = true;
         await users.SetTwoFactorEnabledAsync(user, true);
         var with = await signIn.CreateUserPrincipalAsync(user);
 
@@ -85,6 +88,59 @@ public class TwoFactorTests
         Assert.False(without.HasClaim(LynxfordClaims.TwoFactor, "true"));
         Assert.True(with.IsInRole(LynxfordRoles.Admin));
         Assert.True(with.HasClaim(LynxfordClaims.TwoFactor, "true"));
+    }
+
+    [Fact]
+    public async Task A_role_left_out_takes_the_claims_it_brought_with_it()
+    {
+        await using var app = await TestApp.CreateAsync(configure: s =>
+            s.Configure<LynxfordIdentityOptions>(o => o.RolesThatNeedTwoFactor.Add(LynxfordRoles.Admin)));
+        await using var scope = app.CreateAsyncScope();
+        var signIn = TestApp.SignIn(scope.ServiceProvider);
+        var user = await TestApp.AddUserAsync(scope.ServiceProvider);
+        await AddAdminClaimAsync(scope.ServiceProvider, new Claim("permission", "users.delete"));
+        await AddAdminClaimAsync(scope.ServiceProvider, new Claim("permission", "users.read"));
+        await signIn.UserManager.AddToRoleAsync(user, LynxfordRoles.Admin);
+        await signIn.UserManager.AddClaimAsync(user, new Claim("permission", "users.read"));
+
+        var session = await signIn.CreateUserPrincipalAsync(user);
+
+        Assert.False(session.HasClaim("permission", "users.delete"));
+        Assert.True(session.HasClaim("permission", "users.read"));
+    }
+
+    [Fact]
+    public async Task Two_factor_with_no_way_to_get_a_code_does_not_count()
+    {
+        await using var app = await TestApp.CreateAsync(configure: s =>
+            s.Configure<LynxfordIdentityOptions>(o => o.RolesThatNeedTwoFactor.Add(LynxfordRoles.Admin)));
+        await using var scope = app.CreateAsyncScope();
+        var signIn = TestApp.SignIn(scope.ServiceProvider);
+        var user = await TestApp.AddUserAsync(scope.ServiceProvider);
+        await signIn.UserManager.AddToRoleAsync(user, LynxfordRoles.Admin);
+        await signIn.UserManager.SetTwoFactorEnabledAsync(user, true);
+
+        Assert.False((await signIn.CreateUserPrincipalAsync(user)).IsInRole(LynxfordRoles.Admin));
+    }
+
+    [Fact]
+    public async Task Wrong_codes_for_a_purpose_of_the_apps_own_lock_the_account_too()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await using var scope = app.CreateAsyncScope();
+        var user = await AddTwoFactorUserAsync(scope.ServiceProvider);
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        var code = await users.GenerateUserTokenAsync(user, EmailCode, "confirm");
+        for (var i = 0; i < users.Options.Lockout.MaxFailedAccessAttempts; i++)
+            await users.VerifyUserTokenAsync(user, EmailCode, "confirm", "wrong");
+
+        Assert.False(await users.VerifyUserTokenAsync(user, EmailCode, "confirm", code));
+    }
+
+    private static async Task AddAdminClaimAsync(IServiceProvider scope, Claim claim)
+    {
+        var roles = scope.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        await roles.AddClaimAsync((await roles.FindByNameAsync(LynxfordRoles.Admin))!, claim);
     }
 
     [Fact]

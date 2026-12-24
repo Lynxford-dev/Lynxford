@@ -10,7 +10,7 @@
     <ProjectReference Include="..\..\src\Lynxford.Timings\Lynxford.Timings.csproj" />
   </ItemGroup>
 
-  <!-- The same SQL Server in Docker as the Data tests (ADR 0020). -->
+  <!-- The same SQL Server in Docker as the Data tests (docs/decisions/rules-and-tests.md). -->
   <ItemGroup>
     <Compile Include="..\Lynxford.Data.Tests\SqlServer.cs" Link="SqlServer.cs" />
   </ItemGroup>

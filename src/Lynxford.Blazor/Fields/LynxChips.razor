@@ -3,7 +3,7 @@
 @inherits LynxInput<IReadOnlyList<T>>
 
 <LynxFieldFrame Field="this" Group="true">
-    <fieldset aria-label="@Label" @attributes="Attributes" disabled="@Disabled" id="@Id" class="lynx-chips" aria-describedby="@HelpId" @key="Drawn">
+    <fieldset aria-label="@Label" @attributes="Control" class="lynx-chips" @key="Drawn">
         @foreach (var option in Options)
         {
             <label class="lynx-chip" title="@option.Hint">

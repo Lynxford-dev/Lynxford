@@ -8,7 +8,12 @@
         {
             <option value="">@Empty</option>
         }
-        else if (Chosen.Length == 0)
+        @if (Chosen == Unknown)
+        {
+            @* A client in the archive, say: the record has it, the list no longer does. *@
+            <option value="@Unknown" hidden>@(Text ?? "?")</option>
+        }
+        else if (Empty is null && Chosen.Length == 0)
         {
             @* Without it the browser would show the first option as if it were chosen. *@
             <option value="" hidden></option>

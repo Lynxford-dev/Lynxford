@@ -5,7 +5,7 @@ namespace Lynxford.Operations;
 /// <summary>
 /// Rules that check a request against stored data. <see cref="ValidationBehavior{TMessage, TResponse}"/> runs them only
 /// after every request-only validator passed, so a malformed request costs no query, and they report every broken rule
-/// at once. Register as scoped: they take a context factory.
+/// at once. Register as scoped: they take the operation's context.
 /// </summary>
 /// <typeparam name="T">The request.</typeparam>
 public abstract class DataRules<T> : AbstractValidator<T>

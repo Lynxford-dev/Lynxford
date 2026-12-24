@@ -9,7 +9,6 @@ namespace Lynxford.Blazor;
 /// </summary>
 public sealed partial class LynxCalendar : ComponentBase
 {
-    private DateOnly today;
     private DateOnly month;
     private DateOnly? known;
     private bool months;
@@ -36,19 +35,25 @@ public sealed partial class LynxCalendar : ComponentBase
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
-    private DateTimeFormatInfo Format => Texts.Culture.DateTimeFormat;
+    /// <summary>HTML attributes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    // Asked each time: the page may stay open overnight.
+    private DateOnly Today => Texts.DayNow(Time);
+
+    private DateTimeFormatInfo Format => DateText.Gregorian(Texts.Culture);
 
     private string Title => TitleOf(month, Texts.Culture);
 
     /// <summary>The day Tab stops at.</summary>
-    private DateOnly Focus => Value is { } v && InMonth(v) ? v : InMonth(today) ? today : month;
+    private DateOnly Focus => Value is { } v && InMonth(v) ? v : InMonth(Today) ? Today : month;
 
     /// <summary>Saturday or Sunday; for <see cref="Off"/>.</summary>
     public static bool Weekend(DateOnly day) => day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
 
     internal static string TitleOf(DateOnly month, CultureInfo culture)
     {
-        var title = culture.DateTimeFormat.MonthNames[month.Month - 1];
+        var title = DateText.Gregorian(culture).MonthNames[month.Month - 1];
         return $"{char.ToUpper(title[0], culture)}{title[1..]} {month.Year}";
     }
 
@@ -58,8 +63,7 @@ public sealed partial class LynxCalendar : ComponentBase
     /// <inheritdoc />
     protected override void OnInitialized()
     {
-        today = Texts.DayNow(Time);
-        month = FirstOf(today);
+        month = FirstOf(Today);
     }
 
     /// <inheritdoc />

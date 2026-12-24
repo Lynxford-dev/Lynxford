@@ -15,6 +15,7 @@ public sealed partial class PopupSlot : ComponentBase, IAsyncDisposable
     public PopupSlot() => browser = new(this);
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
+    [Inject] private PageGuard Guard { get; set; } = default!;
 
     /// <summary>What is shown.</summary>
     [Parameter, EditorRequired] public LynxPopup Popup { get; set; } = default!;
@@ -28,9 +29,12 @@ public sealed partial class PopupSlot : ComponentBase, IAsyncDisposable
     protected override void OnInitialized() => Popup.Slot = this;
 
     /// <inheritdoc />
-    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender
-        ? browser.OpenAsync(JS, "openPopup", element, Popup.Anchor, Popup.Kind.ToString())
-        : Task.CompletedTask;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Without its script it could be neither placed nor closed.
+        if (firstRender && !await Guard.RunAsync(() => browser.OpenAsync(JS, "openPopup", element, Popup.Anchor, Popup.Kind.ToString()), "openPopup"))
+            await CloseAsync();
+    }
 
     /// <inheritdoc />
     public ValueTask DisposeAsync()

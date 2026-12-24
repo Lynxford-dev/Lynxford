@@ -1,6 +1,6 @@
 @namespace Lynxford.Blazor
 
-<div class="lynx-dialog-layer" @ref="layer">
+<div class="lynx-dialog-layer" data-lynx-dialog data-lynx-leaves @ref="layer">
     <CascadingValue Value="Dialog" IsFixed="true">
         <DialogErrorBoundary Dialog="Dialog">
             <DynamicComponent Type="Dialog.Component" Parameters="Dialog.Parameters" />

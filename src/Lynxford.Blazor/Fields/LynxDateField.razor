@@ -5,12 +5,12 @@
 <LynxFieldFrame Field="this">
     @if (IsTime)
     {
-        <input type="time" @attributes="Control" @key="Drawn" data-lynx-date value="@ShowTime(Value)" @onlynxdate="ReadTimeAsync" />
+        <input @attributes="Control" type="time" @key="Drawn" data-lynx-date value="@ShowTime(Value)" @onlynxdate="ReadTimeAsync" />
     }
     else
     {
         <div class="lynx-date" id="@($"{Id}-box")">
-            <input type="text" inputmode="numeric" autocomplete="off" placeholder="@Placeholder" @attributes="Control" @key="Drawn" data-lynx-mask="@DateText.Pattern(Texts.Culture)"
+            <input inputmode="numeric" autocomplete="off" placeholder="@Placeholder" @attributes="Control" type="text" @key="Drawn" data-lynx-mask="@DateText.Pattern(Texts.Culture)"
                    @bind:get="Text" @bind:set="ReadAsync" />
             <button type="button" class="lynx-date__open" aria-label="@Texts.OpenCalendar" aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")"
                     disabled="@Locked" @onclick="() => open = !open"><LynxIcon Icon="@Icons.Calendar" /></button>

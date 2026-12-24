@@ -44,6 +44,14 @@ public sealed partial class LynxDateField<T> : LynxTextInput<T>
         _ => null,
     };
 
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (!IsTime && Kind != typeof(DateOnly) && Kind != typeof(DateTime))
+            throw new InvalidOperationException($"{nameof(LynxDateField<>)} \"{Label}\" holds a DateOnly, a DateTime or a TimeOnly, not a {Kind.Name}.");
+    }
+
     private Task ReadAsync(string? text)
     {
         typed = text;
@@ -58,7 +66,9 @@ public sealed partial class LynxDateField<T> : LynxTextInput<T>
         return SetOrRedrawAsync(day is { } picked ? From(picked) : default);
     }
 
-    private static T From(DateOnly day) => (T)(Kind == typeof(DateTime) ? day.ToDateTime(TimeOnly.MinValue) : (object)day);
+    // Only the day is chosen here: the time of a DateTime, and what it is counted from, stay.
+    private T From(DateOnly day) => (T)(Kind != typeof(DateTime) ? (object)day
+        : Value is DateTime before ? day.ToDateTime(TimeOnly.FromDateTime(before), before.Kind) : day.ToDateTime(TimeOnly.MinValue));
 
     // HTML's own format, whatever the language of the page.
     private static string? ShowTime(T? value) => (value as IFormattable)?.ToString("HH:mm", CultureInfo.InvariantCulture);

@@ -1,0 +1,29 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+@using Microsoft.AspNetCore.Components.Web
+
+<table><tbody><tr @onclick="@(() => Hits.Add("row"))"><td>
+    <LynxDropdown @onclick="@(() => Hits.Add("dropdown"))"><Trigger>x</Trigger></LynxDropdown>
+    <LynxMenu Disabled="Off" @onclick="@(() => Hits.Add("menu"))">
+        <LynxMenuItem Href="/z" OnClick="@(() => Hits.Add("link"))" Danger>link</LynxMenuItem>
+        <LynxMenuItem @onclick="@(() => Hits.Add("item"))">button</LynxMenuItem>
+    </LynxMenu>
+</td></tr></tbody></table>
+<LynxFilter T="int" Label="Size" Options="Sizes" SelectedChanged="@(_ => throw new InvalidOperationException("page"))" />
+<LynxAvatar Name="Ann" style="margin:3px" />
+<LynxAlert role="note" />
+<LynxTabs aria-label="Parts">
+    <LynxTab Title="First"><i id="one" /></LynxTab>
+    <LynxTab Title="@Second"><i id="two" /></LynxTab>
+    <LynxTab Title="Same"><i id="three" /></LynxTab>
+    <LynxTab Title="Same"><i id="four" /></LynxTab>
+</LynxTabs>
+<LynxHost />
+
+@code {
+    private static readonly LynxOption<int>[] Sizes = [new(1, "Small")];
+
+    public List<string> Hits { get; } = [];
+    [Parameter] public bool Off { get; set; }
+    [Parameter] public string Second { get; set; } = "Orders (3)";
+}

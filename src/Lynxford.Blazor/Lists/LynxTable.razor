@@ -1,14 +1,13 @@
 @namespace Lynxford.Blazor
 @typeparam T
 @attribute [CascadingTypeParameter(nameof(T))]
-@inject LynxTexts Texts
 
 @* The columns draw nothing: each only adds itself, in the order of the markup, every time the table is drawn. One inside another
    component comes after the rows have begun: it stays from one drawing to the next, behind the others. *@
-@{ columns.RemoveAll(c => !c.Late); collecting = true; }
+@{ Collect(); }
 <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
 <Later>
-    @{ collecting = false; }
+    @{ Collected(); }
     <div class="lynx-list @(Dense ? "lynx-dense" : "") @(Fill ? "lynx-fill" : "") @Class">
         @* Another page is another box, so it starts from the top. *@
         <div @key="shownPage" class="lynx-table @(PinFirst ? "lynx-table--pin" : "") @(SelectedChanged.HasDelegate ? "lynx-table--select" : "")" data-virtual="@Virtual" aria-busy="@(loading ? "true" : null)">

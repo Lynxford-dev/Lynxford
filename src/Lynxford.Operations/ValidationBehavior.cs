@@ -11,7 +11,7 @@ namespace Lynxford.Operations;
 /// <typeparam name="TResponse">Its result.</typeparam>
 public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidator<TMessage>> validators)
     : IPipelineBehavior<TMessage, TResponse>
-    where TMessage : IOperation<TResponse>
+    where TMessage : IMessage, IAuthorizedMessage
     where TResponse : Result, IOperationResult<TResponse>
 {
     /// <inheritdoc />

@@ -1,4 +1,5 @@
 P:System.DateTime.Now;Inject TimeProvider: time a test can set (docs: TimeProvider overview)
+P:System.DateTime.Today;Inject TimeProvider: time a test can set (docs: TimeProvider overview)
 P:System.DateTime.UtcNow;Inject TimeProvider: time a test can set (docs: TimeProvider overview)
 P:System.DateTimeOffset.Now;Inject TimeProvider: time a test can set (docs: TimeProvider overview)
 P:System.DateTimeOffset.UtcNow;Inject TimeProvider: time a test can set (docs: TimeProvider overview)

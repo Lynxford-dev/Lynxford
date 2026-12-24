@@ -4,16 +4,16 @@
 <LynxFieldFrame Field="this">
     @if (Lines > 1)
     {
-        <textarea @attributes="Control" rows="@Lines" data-lynx-live="@Live" @bind:get="Value" @bind:set="SetAsync"></textarea>
+        <textarea @attributes="Control" rows="@Lines" data-lynx-live="@Live" @bind:get="Value" @bind:set="TypeAsync"></textarea>
     }
     else if (End is null)
     {
-        <input type="text" @attributes="Control" data-lynx-live="@Live" @bind:get="Value" @bind:set="SetAsync" />
+        <input type="text" @attributes="Control" data-lynx-live="@Live" @bind:get="Value" @bind:set="TypeAsync" />
     }
     else
     {
         <div class="lynx-control-row">
-            <input type="text" @attributes="Control" data-lynx-live="@Live" @bind:get="Value" @bind:set="SetAsync" />
+            <input type="text" @attributes="Control" data-lynx-live="@Live" @bind:get="Value" @bind:set="TypeAsync" />
             @End
         </div>
     }

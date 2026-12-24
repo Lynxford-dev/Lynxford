@@ -14,6 +14,8 @@ public sealed partial class LynxChips<T> : LynxInput<IReadOnlyList<T>>
 
     private bool Has(T value) => Value?.Contains(value) == true;
 
+    private protected override bool Taken(IReadOnlyList<T>? chosen, IReadOnlyList<T>? kept) => (chosen ?? []).SequenceEqual(kept ?? []);
+
     // A new list each time: the operation the form has already sent keeps the old one.
     private Task ToggleAsync(T value) =>
         SetOrRedrawAsync(Has(value) ? [.. Value!.Where(v => !EqualityComparer<T>.Default.Equals(v, value))] : [.. Value ?? [], value]);

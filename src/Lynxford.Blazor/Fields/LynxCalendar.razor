@@ -2,7 +2,7 @@
 @using System.Globalization
 @inject LynxTexts Texts
 
-<div class="lynx-calendar @Class" data-lynx-calendar>
+<div @attributes="Attributes" class="lynx-calendar @Class" data-lynx-calendar>
     <div class="lynx-calendar__head">
         <button type="button" class="lynx-close" data-step="-1" aria-label="@(months ? Texts.PreviousYear : Texts.PreviousMonth)" @onclick="() => Turn(-1)"><LynxIcon Icon="@Icons.Left" /></button>
         <button type="button" class="lynx-calendar__title" aria-live="polite" @onclick="() => months = !months">
@@ -34,14 +34,14 @@
             {
                 var off = !CanPick(day, Min, Max, Off);
                 <button type="button" class="lynx-day" data-day="@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" data-other="@(day.Month != month.Month)" data-weekend="@Weekend(day)"
-                        aria-label="@day.ToString("D", Texts.Culture)" aria-current="@(day == today ? "date" : null)"
+                        aria-label="@day.ToString("D", Format)" aria-current="@(day == Today ? "date" : null)"
                         aria-pressed="@(day == Value ? "true" : null)" aria-disabled="@(off ? "true" : null)"
                         tabindex="@(day == Focus ? 0 : -1)" autofocus="@(day == Focus)" @onclick="() => PickAsync(day)">@day.Day</button>
             }
         </div>
-        @if (CanPick(today, Min, Max, Off))
+        @if (CanPick(Today, Min, Max, Off))
         {
-            <button type="button" class="lynx-calendar__today" @onclick="() => PickAsync(today)">@Texts.Today</button>
+            <button type="button" class="lynx-calendar__today" @onclick="() => PickAsync(Today)">@Texts.Today</button>
         }
     }
 </div>

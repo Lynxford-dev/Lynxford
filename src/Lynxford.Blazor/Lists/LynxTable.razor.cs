@@ -13,6 +13,8 @@ namespace Lynxford.Blazor;
 public sealed partial class LynxTable<T> : ComponentBase, IDisposable
 {
     private readonly List<LynxColumn<T>> columns = [];
+    private List<LynxColumn<T>> before = [];
+    private HashSet<object> ticked = [];
     private Virtualize<T>? virtualize;
     private bool answered;
     private CancellationTokenSource? running;
@@ -29,13 +31,15 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
 
     [Inject] private SafeSender Sender { get; set; } = default!;
     [Inject] private PageGuard Guard { get; set; } = default!;
+    [Inject] private LynxTexts Texts { get; set; } = default!;
 
     /// <summary>All the rows, when they are in memory.</summary>
     [Parameter] public IReadOnlyList<T>? Rows { get; set; }
 
     /// <summary>
     /// Finds the rows to show: <c>Operation="q => new FindOrders(search, statuses, q.Sort, q.Descending, q.Skip, q.Take)"</c>.
-    /// When the search or a filter in it changes, the table asks again by itself.
+    /// When the search or a filter in it changes, the table asks again by itself. A list inside is compared by reference: pass the one
+    /// the page keeps, a new copy at every drawing (<c>[.. statuses]</c>) would ask again and go back to the first page each time.
     /// </summary>
     [Parameter] public Func<LynxTableQuery, IQuery<Result<PagedList<T>>>>? Operation { get; set; }
 
@@ -124,12 +128,31 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
     {
         if (Rows is null == Operation is null)
             throw new InvalidOperationException($"{nameof(LynxTable<>)} needs either {nameof(Rows)} or {nameof(Operation)}.");
+        if (PageSize < 1) throw new InvalidOperationException($"{nameof(LynxTable<>)}: {nameof(PageSize)} is at least 1, not {PageSize}.");
+        ticked = [.. Selected.Select(Key)];
         if (Rows is not null)
         {
             total = Rows.Count;
             shownPage = page = Math.Min(page, LastPage);
         }
         return AskAgainAsync();
+    }
+
+    // Blazor does not draw again a column whose parameters are all plain texts, so it does not add itself either.
+    private void Collect()
+    {
+        before = [.. columns];
+        columns.RemoveAll(c => !c.Late);
+        collecting = true;
+    }
+
+    // Those that stayed silent are still there: each goes back behind the one it stood behind.
+    private void Collected()
+    {
+        collecting = false;
+        for (var i = 0; i < before.Count; i++)
+            if (!columns.Contains(before[i]))
+                columns.Insert(i == 0 ? 0 : columns.IndexOf(before[i - 1]) + 1, before[i]);
     }
 
     internal void Add(LynxColumn<T> column)
@@ -143,6 +166,7 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
 
     internal void Remove(LynxColumn<T> column)
     {
+        before.Remove(column);
         if (columns.Remove(column) && column.Late) StateHasChanged();
     }
 
@@ -161,7 +185,8 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
 
     private Task TurnAsync(int to)
     {
-        page = to;
+        // Two quick clicks on "next" may lead past the end.
+        page = Math.Clamp(to, 0, LastPage);
         if (Operation is not null) return LoadPageAsync();
         shownPage = page;
         return Task.CompletedTask;
@@ -232,6 +257,8 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
         try
         {
             result = await Sender.SendAsync(Operation!(new(sort, descending, request.StartIndex, request.Count)), request.CancellationToken);
+            // A handler that does not look at the token answers all the same, to a question nobody asks any more.
+            request.CancellationToken.ThrowIfCancellationRequested();
         }
         catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
         {
@@ -246,22 +273,29 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
     private List<T> Sorted()
     {
         var by = sort is null ? null : columns.Find(c => c.Sort == sort)?.Value;
-        return by is null ? [.. Rows!] : descending ? [.. Rows!.OrderByDescending(by)] : [.. Rows!.OrderBy(by)];
+        return by is null ? [.. Rows!] : descending ? [.. Rows!.OrderByDescending(by, InOrder)] : [.. Rows!.OrderBy(by, InOrder)];
     }
+
+    // Texts in the order of the page's language, not of the server's.
+    private Comparer<object?> InOrder => Comparer<object?>.Create((one, other) => one is string a && other is string b
+        ? Texts.Culture.CompareInfo.Compare(a, b)
+        : Comparer<object?>.Default.Compare(one, other));
 
     // After another filter there may be more ticks than rows, on rows that are not shown.
     private bool AllTicked => total > 0 && Selected.Count >= total && (Rows ?? found).All(Has);
 
-    private bool Has(T row) => Selected.Any(s => Key(s).Equals(Key(row)));
+    private bool Has(T row) => ticked.Contains(Key(row));
 
     private Task SelectAsync(T row) =>
-        SelectedChanged.InvokeAsync(Has(row) ? [.. Selected.Where(s => !Key(s).Equals(Key(row)))] : [.. Selected, row]);
+        ChooseAsync(Has(row) ? [.. Selected.Where(s => !Key(s).Equals(Key(row)))] : [.. Selected, row]);
+
+    private async Task ChooseAsync(IReadOnlyList<T> rows) => await Guard.RunAsync(() => SelectedChanged.InvokeAsync(rows), nameof(SelectedChanged));
 
     private async Task SelectAllAsync(ChangeEventArgs e)
     {
         if (e.Value is not true)
         {
-            await SelectedChanged.InvokeAsync([]);
+            await ChooseAsync([]);
             return;
         }
         var all = Rows;
@@ -272,6 +306,6 @@ public sealed partial class LynxTable<T> : ComponentBase, IDisposable
             if (!result.IsSuccess) return;
             all = ((Result<PagedList<T>>)result).Value!.Items;
         }
-        await SelectedChanged.InvokeAsync(all!);
+        await ChooseAsync(all!);
     }
 }

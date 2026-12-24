@@ -6,6 +6,8 @@ namespace Lynxford.Blazor;
 /// <typeparam name="T">The type of one value.</typeparam>
 public sealed partial class LynxFilter<T> : ComponentBase
 {
+    [Inject] private PageGuard Guard { get; set; } = default!;
+
     /// <summary>What is filtered: "Status".</summary>
     [Parameter, EditorRequired] public string Label { get; set; } = "";
 
@@ -33,8 +35,10 @@ public sealed partial class LynxFilter<T> : ComponentBase
     /// <summary>HTML attributes of the button.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
+    private async Task ChooseAsync(IReadOnlyList<T> values) => await Guard.RunAsync(() => SelectedChanged.InvokeAsync(values), nameof(SelectedChanged));
+
     private bool Has(T value) => Selected.Contains(value);
 
-    private Task ToggleAsync(T value) => SelectedChanged.InvokeAsync(
+    private Task ToggleAsync(T value) => ChooseAsync(
         Has(value) ? [.. Selected.Where(v => !EqualityComparer<T>.Default.Equals(v, value))] : [.. Selected, value]);
 }

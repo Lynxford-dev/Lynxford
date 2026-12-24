@@ -4,18 +4,25 @@ const seen = e => e.getClientRects().length > 0;
 // tabindex -1: a day of the calendar, reached with the arrows and not with Tab.
 const inside = box => [...box.querySelectorAll(focusable)].filter(e => seen(e) && e.tabIndex >= 0);
 
+// A second Escape may come after the server has closed it and let go of it: there is nobody to hear it, and nothing is wrong.
+const ask = owner => owner.invokeMethodAsync('Close').catch(() => { });
+
 const dialogs = [];
 const popups = [];
 
 export function openDialog(owner, layer) {
-    const before = document.activeElement;
+    // A popup it was opened from would lie over it and take its keys: it closes, and the focus comes back to its button later.
+    const from = popups.find(p => p.popup.contains(document.activeElement));
+    const before = from ? target(from.anchor) : document.activeElement;
+    for (const popup of [...popups]) popup.close();
     const box = layer.querySelector('[role=dialog]') ?? layer;
     let typed = false;
     let pressed = null;
 
-    const close = () => owner.invokeMethodAsync('Close');
+    const close = () => ask(owner);
     const onKey = e => {
-        if (dialogs.at(-1) !== layer) return;
+        // Escape that ends the choice of a word (Chinese, Japanese) is not for the dialog.
+        if (dialogs.at(-1) !== layer || e.isComposing) return;
         if (e.key === 'Escape') close();
         if (e.key === 'Tab') keepInside(box, e);
     };
@@ -51,7 +58,8 @@ export function openDialog(owner, layer) {
 
 export function openPopup(owner, popup, anchorId, kind) {
     const anchor = document.getElementById(anchorId);
-    const close = () => owner.invokeMethodAsync('Close');
+    if (!anchor) throw new Error(`There is no element with the id "${anchorId}" to open a popup at.`);
+    const close = () => ask(owner);
     const items = () => [...popup.querySelectorAll('[data-lynx-item]:not(:disabled)')];
     // In a list the focus stays in the input, so the option the arrows stand on is marked here and never sent to the server.
     let marked = null;
@@ -59,7 +67,7 @@ export function openPopup(owner, popup, anchorId, kind) {
     // A calendar opened from a field in this popup lies beside it in the page, and still belongs to it.
     const holds = node => popup.contains(node) || popups.some(p => p !== me && popup.contains(p.anchor) && p.holds(node));
     const beside = node => !holds(node) && !anchor.contains(node);
-    const me = { popup, anchor, holds, beside };
+    const me = { popup, anchor, holds, beside, close };
 
     const mark = item => {
         marked?.removeAttribute('data-marked');
@@ -79,7 +87,7 @@ export function openPopup(owner, popup, anchorId, kind) {
     };
 
     const onKey = e => {
-        if (popups.at(-1) !== me) return;
+        if (popups.at(-1) !== me || e.isComposing) return;
         if (e.key === 'Escape') close();
         // No items: the arrows are for what is inside, the days of a calendar.
         else if (e.key.startsWith('Arrow') && items().length === 0) return;
@@ -139,16 +147,18 @@ export function openPopup(owner, popup, anchorId, kind) {
             document.removeEventListener('keydown', onKey, true);
             document.removeEventListener('pointerdown', onPress, true);
             anchor.removeAttribute('aria-activedescendant');
-            // The anchor of a date is the box around its input: the focus goes to the button, or a phone would show its keyboard.
-            if (loses(popup)) (anchor.matches(focusable) ? anchor : inside(anchor).at(-1))?.focus({ preventScroll: true });
+            if (loses(popup)) target(anchor)?.focus({ preventScroll: true });
         },
     };
 }
 
+// The anchor of a date is the box around its input: the focus goes to the button, or a phone would show its keyboard.
+const target = anchor => anchor.matches(focusable) ? anchor : inside(anchor).at(-1);
+
 // The dialog an element stands in, also when it stands in a popup opened from there.
 function dialogOf(element) {
     const under = popups.find(p => p.popup.contains(element));
-    return under ? dialogOf(under.anchor) : element.closest('.lynx-dialog-layer');
+    return under ? dialogOf(under.anchor) : element.closest('[data-lynx-dialog]');
 }
 
 // The focus is about to leave the page together with this dialog or popup, or has just left. Not when it already stands

@@ -49,9 +49,11 @@ public static class DbContextExtensions
         rowVersion.OriginalValue = version;
 
         // EF checks the version in the row's UPDATE, and sends none for a row with nothing changed. One column written
-        // with its own value is enough; it must be in the table that holds the version.
+        // with its own value is enough; it must be in the table that holds the version. Not DeletedAt: SoftDeletion takes
+        // back a mark on it without a change.
         var touched = rowVersion.Metadata.DeclaringType.GetProperties()
-            .First(p => p.GetAfterSaveBehavior() == PropertySaveBehavior.Save);
+            .First(p => p.GetAfterSaveBehavior() == PropertySaveBehavior.Save
+                && !(entity is ISoftDelete && p.Name == nameof(ISoftDelete.DeletedAt)));
         entry.Property(touched).IsModified = true;
     }
 }

@@ -2,6 +2,7 @@ using Lynxford.Identity.Tests.Model;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Identity.Tests.SignIn;
@@ -26,6 +27,36 @@ public class OpenTabsTests
 
         await changed.WaitAsync(TimeSpan.FromSeconds(20));
         Assert.False((await provider.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated ?? false);
+    }
+
+    [Fact]
+    public async Task A_role_taken_away_ends_the_session()
+    {
+        await using var app = await AppAsync();
+        await using var tab = app.CreateAsyncScope();
+        var users = tab.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        var user = await TestApp.AddUserAsync(tab.ServiceProvider);
+        await users.AddToRoleAsync(user, LynxfordRoles.Admin);
+        var signIn = TestApp.SignIn(tab.ServiceProvider);
+        var session = await signIn.CreateUserPrincipalAsync(user);
+
+        await users.RemoveFromRoleAsync(user, LynxfordRoles.Admin);
+
+        Assert.Null(await signIn.ValidateSecurityStampAsync(session));
+    }
+
+    [Fact]
+    public async Task A_check_that_breaks_signs_nobody_out()
+    {
+        await using var app = await AppAsync();
+        await using var tab = app.CreateAsyncScope();
+        var (_, provider) = await OpenAsync(tab.ServiceProvider);
+        var changed = NextStateAsync(provider);
+
+        await tab.ServiceProvider.GetRequiredService<TestDbContext>().Database.ExecuteSqlRawAsync("EXEC sp_rename 'AspNetUsers', 'Gone'");
+        await Task.Delay(TimeSpan.FromMilliseconds(600));
+
+        Assert.False(changed.IsCompleted);
     }
 
     [Fact]

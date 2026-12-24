@@ -69,6 +69,32 @@ internal sealed class LynxfordUserManager<TUser>(
         }
     }
 
+    // A role taken away has to leave the sessions that have it. An open Blazor Server tab keeps the roles it was opened with, so
+    // the session ends, and the user signs in again without the role.
+    public override async Task<IdentityResult> RemoveFromRoleAsync(TUser user, string role)
+    {
+        var result = await base.RemoveFromRoleAsync(user, role);
+        return result.Succeeded ? await UpdateSecurityStampAsync(user) : result;
+    }
+
+    public override async Task<IdentityResult> RemoveFromRolesAsync(TUser user, IEnumerable<string> roles)
+    {
+        var taken = roles.ToList();
+        var result = await base.RemoveFromRolesAsync(user, taken);
+        return result.Succeeded && taken.Count > 0 ? await UpdateSecurityStampAsync(user) : result;
+    }
+
+    // A code of six digits is safe only while the guesses are counted. TwoFactorSignInAsync counts its own; a code for a purpose
+    // of the app's own (confirming an address) is counted here, towards the same lockout.
+    public override async Task<bool> VerifyUserTokenAsync(TUser user, string tokenProvider, string purpose, string token)
+    {
+        var counted = tokenProvider == LynxfordTokenProviders.EmailCode && purpose != "TwoFactor" && SupportsUserLockout;
+        if (counted && await IsLockedOutAsync(user)) return false;
+        var right = await base.VerifyUserTokenAsync(user, tokenProvider, purpose, token);
+        if (counted && !right) await AccessFailedAsync(user);
+        return right;
+    }
+
     // The context lives on after a deletion that failed, and its next save must not finish it. What the app had changed stays.
     private static void TakeBack(DbContext db, EntityEntry<TUser> user, PropertyValues values, EntityState state, HashSet<object> changedByApp)
     {
@@ -108,23 +134,10 @@ internal sealed class LynxfordUserManager<TUser>(
         var result = await UpdateSecurityStampAsync(user);
 
         // Then what hangs off the user.
-        if (result.Succeeded && SupportsUserLogin)
-            foreach (var login in await GetLoginsAsync(user))
-                if (!(result = await RemoveLoginAsync(user, login.LoginProvider, login.ProviderKey)).Succeeded)
-                    return result;
         if (result.Succeeded && SupportsUserRole)
             result = await RemoveFromRolesAsync(user, await GetRolesAsync(user));
         if (result.Succeeded && SupportsUserClaim)
             result = await RemoveClaimsAsync(user, await GetClaimsAsync(user));
-        // The store always says it supports passkeys; their table exists only from schema version 3.
-        if (result.Succeeded && SupportsUserPasskey && Options.Stores.SchemaVersion >= IdentitySchemaVersions.Version3)
-            foreach (var passkey in await GetPasskeysAsync(user))
-                if (!(result = await RemovePasskeyAsync(user, passkey.CredentialId)).Succeeded)
-                    return result;
-        if (result.Succeeded && SupportsUserAuthenticatorKey)
-            result = await ResetAuthenticatorKeyAsync(user);
-        if (result.Succeeded && SupportsUserTwoFactorRecoveryCodes)
-            await GenerateNewTwoFactorRecoveryCodesAsync(user, 0);
-        return result;
+        return result.Succeeded ? await this.RemoveWaysInAsync(user) : result;
     }
 }

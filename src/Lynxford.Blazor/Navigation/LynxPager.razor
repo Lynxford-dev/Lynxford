@@ -2,10 +2,10 @@
 @using System.Globalization
 @inject LynxTexts Texts
 
-@if (Total > PageSize)
+@if (Total > PageSize || Page > 0)
 {
-    <nav class="lynx-pager @Class" aria-label="@Texts.Pages">
-        <span>@string.Format(Texts.Culture, Texts.Range, Page * PageSize + 1, Math.Min(Total, (Page + 1) * PageSize), Total)</span>
+    <nav aria-label="@Texts.Pages" @attributes="Attributes" class="lynx-pager @Class">
+        <span>@string.Format(Texts.Culture, Texts.Range, Math.Min(Total, Page * PageSize + 1), Math.Min(Total, (Page + 1) * PageSize), Total)</span>
         <LynxButton Variant="LynxButtonVariant.Quiet" aria-label="@Texts.Previous" Disabled="@(Page <= 0)" OnClick="() => PageChanged.InvokeAsync(Page - 1)"><LynxIcon Icon="@Icons.Left" /></LynxButton>
         <LynxButton Variant="LynxButtonVariant.Quiet" aria-label="@Texts.Next" Disabled="@((Page + 1) * PageSize >= Total)" OnClick="() => PageChanged.InvokeAsync(Page + 1)"><LynxIcon Icon="@Icons.Right" /></LynxButton>
     </nav>

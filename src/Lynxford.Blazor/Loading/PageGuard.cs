@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 
 namespace Lynxford.Blazor;
 
@@ -9,7 +10,7 @@ namespace Lynxford.Blazor;
 /// </summary>
 internal sealed partial class PageGuard(LynxToasts toasts, LynxTexts texts, ILogger<PageGuard> logger)
 {
-    /// <summary>False when it threw.</summary>
+    /// <summary>False when it threw or was cancelled: either way it is not done.</summary>
     [SuppressMessage("Design", "CA1031", Justification = "This is the edge of the app; the exception is logged.")]
     public async Task<bool> RunAsync(Func<Task> act, string where, string? told = null)
     {
@@ -18,10 +19,15 @@ internal sealed partial class PageGuard(LynxToasts toasts, LynxTexts texts, ILog
             await act();
             return true;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException e) when (e.CancellationToken.IsCancellationRequested && e.InnerException is not TimeoutException)
         {
-            // As Blazor itself does: whoever cancelled it knows.
-            return true;
+            // Whoever cancelled it knows. A timeout (of HttpClient, of a call to the browser) is a failure nobody knows of yet.
+            return false;
+        }
+        catch (JSDisconnectedException)
+        {
+            // The tab is gone: nobody to tell.
+            return false;
         }
         catch (Exception e)
         {

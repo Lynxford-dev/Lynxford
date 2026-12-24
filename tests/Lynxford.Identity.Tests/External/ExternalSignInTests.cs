@@ -85,6 +85,30 @@ public class ExternalSignInTests
     }
 
     [Fact]
+    public async Task Nothing_a_stranger_added_to_an_account_taken_over_opens_it()
+    {
+        await using var app = await TestApp.CreateAsync();
+        await using (var before = app.CreateAsyncScope())
+        {
+            var users = before.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+            var squatted = await AddAccountAsync(users, confirmed: false);
+            Assert.True((await users.AddLoginAsync(squatted, new UserLoginInfo("Google", "stranger", "Google"))).Succeeded);
+            await users.SetPhoneNumberAsync(squatted, "+380000000000");
+            await users.SetTwoFactorEnabledAsync(squatted, true);
+        }
+
+        await using (var owner = app.CreateAsyncScope())
+            Assert.Equal(ExternalSignInOutcome.SignedIn,
+                await TestApp.SignIn(owner.ServiceProvider).ExternalSignInAsync(Google("owner", "olena@example.com"), NewUser));
+
+        await using var after = app.CreateAsyncScope();
+        var now = after.ServiceProvider.GetRequiredService<UserManager<TestUser>>();
+        Assert.Null(await now.FindByLoginAsync("Google", "stranger"));
+        var taken = (await now.FindByLoginAsync("Google", "owner"))!;
+        Assert.Equal((false, null), (taken.TwoFactorEnabled, taken.PhoneNumber));
+    }
+
+    [Fact]
     public async Task The_app_corrects_what_a_stranger_typed_into_an_account_taken_over()
     {
         await using var app = await TestApp.CreateAsync();

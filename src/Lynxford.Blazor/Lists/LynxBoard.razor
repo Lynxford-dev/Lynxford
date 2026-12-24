@@ -2,7 +2,7 @@
 @typeparam T
 @typeparam TColumn
 
-<div class="lynx-board @(Fill ? "lynx-fill" : "") @Class">
+<div @attributes="Attributes" class="lynx-board @(Fill ? "lynx-fill" : "") @Class">
     @foreach (var column in Columns)
     {
         var cards = Items.Where(i => Same(ColumnOf(i), column.Value)).ToList();
@@ -10,7 +10,7 @@
         // Until the server has heard which card was taken every column lets it fall; DropAsync has the last word.
         var open = held is null || takes;
         <section @key="column.Value" class="lynx-board__column" data-takes="@takes" aria-label="@column.Text"
-                 @ondragenter:preventDefault="open" @ondragover:preventDefault="open" @ondrop="() => DropAsync(column.Value)">
+                 @ondragenter:preventDefault="open" @ondragover:preventDefault="open" @ondrop:preventDefault="true" @ondrop="() => DropAsync(column.Value)">
             <header class="lynx-board__head">
                 @if (Header is null)
                 {

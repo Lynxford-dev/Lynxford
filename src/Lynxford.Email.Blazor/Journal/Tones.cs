@@ -12,11 +12,5 @@ internal static class Tones
         _ => LynxTone.Danger,
     };
 
-    public static string ClassOf(EmailStatus status) => Of(status) switch
-    {
-        LynxTone.Success => "lynx-tone--success",
-        LynxTone.Info => "lynx-tone--info",
-        LynxTone.Warning => "lynx-tone--warning",
-        _ => "lynx-tone--danger",
-    };
+    public static string ClassOf(EmailStatus status) => Of(status).CssClass();
 }

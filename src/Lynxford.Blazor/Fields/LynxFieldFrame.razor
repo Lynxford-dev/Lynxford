@@ -14,8 +14,7 @@
         }
     }
     @ChildContent
-    @* In a form the line is always there: one that appeared on leaving the field would push the button from under the click. *@
-    @if (Field.Form is not null || Field.Error is not null || Field.Hint is not null)
+    @if (Field.HasHelp)
     {
         <div class="lynx-help" id="@Field.HelpId">@(Field.Error ?? Field.Hint)</div>
     }

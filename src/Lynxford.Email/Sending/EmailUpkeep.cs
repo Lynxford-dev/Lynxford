@@ -22,13 +22,15 @@ internal sealed class EmailUpkeep(EmailDatabase database, IBackgroundJobClient j
             .OrderBy(e => e.NextAttemptAt).Select(e => e.Id).Take(500).ToListAsync(ct);
         await db.Set<EmailRecord>().Where(e => forgotten.Contains(e.Id)).ExecuteUpdateAsync(s => s.SetProperty(e => e.FoundAt, now), ct);
         foreach (var id in forgotten)
-            jobs.Enqueue<EmailDelivery>(d => d.RunAsync(id, CancellationToken.None));
+            jobs.Enqueue(id, options);
     }
 
     [JobDisplayName("Emails: delete old")]
     public async Task DeleteOldAsync(CancellationToken ct)
     {
-        var old = time.GetUtcNow().UtcDateTime - options.KeepFor;
+        var now = time.GetUtcNow().UtcDateTime;
+        if (options.KeepFor >= now - DateTime.UnixEpoch) return;   // TimeSpan.MaxValue: for ever
+        var old = now - options.KeepFor;
         await using var db = await database.OpenAsync(ct);
         await db.Set<EmailRecord>().Where(e => e.QueuedAt < old && e.Status != EmailStatus.Queued).ExecuteDeleteAsync(ct);
         // Two days more: UsedAt is written once a day.

@@ -43,6 +43,9 @@ public sealed partial class LynxBoard<T, TColumn> : ComponentBase where T : clas
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>HTML attributes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
     private TColumn ColumnOf(T item) => moving.TryGetValue(item, out var to) ? to : Column(item);
 
     private bool CanMove(T item) => !moving.ContainsKey(item) && Columns.Any(c => Allowed(item, c.Value));

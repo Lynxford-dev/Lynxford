@@ -15,7 +15,7 @@ public sealed class LynxAvatarTests : BunitContext
 
     [Fact]
     public void The_same_name_always_has_the_same_colour() =>
-        Assert.Equal("--lynx-avatar:1.375rem;--lynx-hue:227", Render<LynxAvatar>(p => p.Add(x => x.Name, "Iris").Add(x => x.Size, 22)).Find("span").GetAttribute("style"));
+        Assert.Equal("--lynx-avatar:1.375rem;--lynx-hue:227;", Render<LynxAvatar>(p => p.Add(x => x.Name, "Iris").Add(x => x.Size, 22)).Find("span").GetAttribute("style"));
 
     [Fact]
     public void A_photo_takes_the_place_of_the_initials()

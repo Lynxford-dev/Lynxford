@@ -22,6 +22,9 @@ public sealed class LynxDialogHandle
     [SuppressMessage("Usage", "VSTHRD003", Justification = "The task ends when the user closes the dialog; nothing is blocked meanwhile.")]
     internal Task<DialogOutcome> Closed => closed.Task;
 
+    /// <summary>The page it was opened on; set by <see cref="LynxHost"/>.</summary>
+    internal string? Path { get; set; }
+
     /// <summary>The <see cref="LynxForm"/> inside is saving: closing now would hide how it ended.</summary>
     internal bool Saving { get; set; }
 

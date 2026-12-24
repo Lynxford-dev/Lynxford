@@ -1,0 +1,43 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+@using Microsoft.AspNetCore.Components.Forms
+
+<LynxForm @ref="Form" id="edge" Operation="@(() => Broken ? throw new InvalidOperationException("page bug") : new SaveNote(new NoteInput(title, "text", ["Ann"]), "ann@example.com", 1))" OnSaved="_ => Saved++">
+    @if (InDropdown)
+    {
+        <LynxDropdown><Trigger>More</Trigger><ChildContent><LynxTextField @bind-Value="title" For="(SaveNote o) => o.Input.Title" Label="Title" /></ChildContent></LynxDropdown>
+    }
+    else if (File)
+    {
+        <LynxFiles For="(SaveNote o) => o.Input.Title" Label="File" OnFiles="ReadAsync" />
+    }
+    else
+    {
+        <LynxTextField @bind-Value="title" For="(SaveNote o) => o.Input.Title" Label="Title" PageOnly="PageOnly" />
+    }
+    <LynxFormErrors />
+    <LynxSubmit>Save</LynxSubmit>
+</LynxForm>
+<LynxHost />
+
+@code {
+    private string? title;
+
+    public LynxForm Form { get; private set; } = default!;
+    public int Saved { get; private set; }
+
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Broken { get; set; }
+    [Parameter] public bool PageOnly { get; set; }
+    [Parameter] public bool InDropdown { get; set; }
+    [Parameter] public bool File { get; set; }
+    [Parameter] public bool SaveAtOnce { get; set; }
+
+    protected override void OnInitialized() => title = Title;
+
+    private async Task ReadAsync(IReadOnlyList<IBrowserFile> files)
+    {
+        title = files[0].Name;
+        if (SaveAtOnce) await Form.SaveAsync();
+    }
+}

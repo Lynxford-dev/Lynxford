@@ -1,4 +1,5 @@
 using Bunit;
+using Lynxford.Operations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,6 +12,7 @@ public sealed class BrokenPageTests : BunitContext
     public BrokenPageTests()
     {
         Services.AddMediator((Mediator.MediatorOptions o) => o.ServiceLifetime = ServiceLifetime.Scoped);
+        Services.AddOperationScopes();
         Services.AddSingleton(new VisitServer());
         Services.AddLynxfordBlazor();
         JSInterop.Mode = JSRuntimeMode.Loose;

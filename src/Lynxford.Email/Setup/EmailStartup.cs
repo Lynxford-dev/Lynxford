@@ -26,6 +26,9 @@ internal sealed partial class EmailStartup(
                 $"This is {environment.EnvironmentName}, and its letters would go to real people: set {nameof(settings.RedirectAllTo)} to your own " +
                 $"address, or {nameof(settings.AllowRealAddresses)} if that is what you want.");
 
+        // A server started without the name of its environment counts as production: here is where it can be seen.
+        LogWhere(logger, environment.EnvironmentName, addresses.RedirectAllTo is null ? "to the people they are for" : "to one address, RedirectAllTo");
+
         if (scope.ServiceProvider.GetService<IEmailTransport>() is null)
             throw new InvalidOperationException($"Nothing sends the letters: register an {nameof(IEmailTransport)}.");
 
@@ -41,11 +44,15 @@ internal sealed partial class EmailStartup(
                 $"{db.GetType().Name} does not dispatch domain events, so no letter would leave right after its save: " +
                 "call UseLynxford<TUserId>(sp) or UseDomainEvents(sp) where the context is registered.");
 
-        jobs.AddOrUpdate<EmailUpkeep>("lynxford-emails-forgotten", u => u.FindForgottenAsync(CancellationToken.None), Cron.Minutely);
-        jobs.AddOrUpdate<EmailUpkeep>("lynxford-emails-old", u => u.DeleteOldAsync(CancellationToken.None), Cron.Daily(3));
+        // With the name of the app: two of them on one Hangfire storage would take each other's job away.
+        jobs.AddOrUpdate<EmailUpkeep>($"lynxford-emails-forgotten-{environment.ApplicationName}", u => u.FindForgottenAsync(CancellationToken.None), Cron.Minutely);
+        jobs.AddOrUpdate<EmailUpkeep>($"lynxford-emails-old-{environment.ApplicationName}", u => u.DeleteOldAsync(CancellationToken.None), Cron.Daily(3));
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    [LoggerMessage(LogLevel.Information, "This is {Environment}: letters go {Where}.")]
+    private static partial void LogWhere(ILogger logger, string environment, string where);
 
     [LoggerMessage(LogLevel.Warning, "The letters are sealed with Data Protection keys, and nothing says where those are kept. In a container, or on " +
         "several servers, the letters in the queue and in the journal can then not be opened: call AddDataProtection().PersistKeysTo…().")]

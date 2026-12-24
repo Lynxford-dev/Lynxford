@@ -20,11 +20,14 @@ public abstract class LynxField : LynxFormField
     /// <summary>CSS classes of the whole field.</summary>
     [Parameter] public string? Class { get; set; }
 
-    /// <summary>Any other HTML attribute (<c>placeholder</c>, <c>maxlength</c>); it goes to the input as it is.</summary>
+    /// <summary>Any other HTML attribute (<c>placeholder</c>, <c>maxlength</c>); it goes to the input as it is. Not <c>@onchange</c>: that is the field's own, use <c>ValueChanged</c>.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 
     internal string LabelId => $"{Id}-label";
     internal string HelpId => $"{Id}-help";
+
+    // In a form the line is always there: one that appeared on leaving the field would push the button from under the click.
+    internal bool HasHelp => Form is not null || Error is not null || Hint is not null;
 
     /// <summary>
     /// The attributes of the element the user types in: <c>&lt;input @attributes="Control" … /&gt;</c>. The page's own ones,
@@ -38,8 +41,8 @@ public abstract class LynxField : LynxFormField
             {
                 ["id"] = Id,
                 ["class"] = "lynx-control",
-                ["aria-describedby"] = HelpId,
             };
+            if (HasHelp) control["aria-describedby"] = control.TryGetValue("aria-describedby", out var own) ? $"{own} {HelpId}" : HelpId;
             if (Disabled) control["disabled"] = true;
             if (Required) control["aria-required"] = "true";
             if (Error is not null) control["aria-invalid"] = "true";

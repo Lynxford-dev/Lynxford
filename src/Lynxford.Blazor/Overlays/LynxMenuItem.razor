@@ -3,7 +3,7 @@
 @* A link cannot be disabled, a button can. *@
 @if (Href is not null && !Disabled)
 {
-    <a href="@Href" @attributes="Attributes" class="lynx-item @Class" role="menuitem" data-lynx-item @onclick="Menu.Close">@ChildContent</a>
+    <a href="@Href" @attributes="Attributes" class="lynx-item @(Danger ? "lynx-item--danger" : "") @Class" role="menuitem" data-lynx-item @onclick="ClickAsync">@ChildContent</a>
 }
 else
 {

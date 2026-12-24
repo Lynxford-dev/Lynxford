@@ -14,7 +14,7 @@ public static class ImpersonationExtensions
     /// <summary>
     /// Replaces the admin's session with <paramref name="target"/>'s, marked with
     /// <see cref="LynxfordClaims.ImpersonatorId"/> and <see cref="LynxfordClaims.ImpersonatorName"/>; the mark survives the
-    /// periodic session rebuild. Refused while already impersonating, and for a target who is blocked, deleted or an
+    /// periodic session rebuild. The session ends when the admin is blocked, deleted or signed out everywhere. Refused while already impersonating, and for a target who is blocked, deleted or an
     /// <see cref="LynxfordRoles.Admin"/> (working as another admin would be a way to their powers). The session is not
     /// persistent: closing the browser ends it.
     /// </summary>
@@ -41,24 +41,24 @@ public static class ImpersonationExtensions
         var identity = (ClaimsIdentity)principal.Identity!;
         identity.AddClaim(new Claim(LynxfordClaims.ImpersonatorId, admin.Id.ToString()));
         identity.AddClaim(new Claim(LynxfordClaims.ImpersonatorName, adminName ?? admin.UserName ?? ""));
+        identity.AddClaim(new Claim(LynxfordClaims.ImpersonatorStamp, admin.SecurityStamp ?? ""));
         await signIn.Context.SignInAsync(
             IdentityConstants.ApplicationScheme, principal, new AuthenticationProperties { IsPersistent = false });
         return Result.Ok();
     }
 
     /// <summary>
-    /// Ends impersonation: the admin is signed back in as themselves, or, if they are blocked or deleted by now, simply
-    /// signed out. Returns whether the admin is back in; false also when the session was not an impersonation.
+    /// Ends impersonation: the admin is signed back in as themselves, or, if they are blocked, deleted or signed out
+    /// everywhere by now, simply signed out. Returns whether the admin is back in; false also when the session was not an impersonation.
     /// </summary>
     public static async Task<bool> StopImpersonationAsync<TUser>(this SignInManager<TUser> signIn) where TUser : LynxfordUser
     {
         ArgumentNullException.ThrowIfNull(signIn);
-        if (signIn.Context.User.ImpersonatorId() is not { } adminId)
+        if (signIn.Context.User.ImpersonatorId() is null)
             return false;
 
         await signIn.SignOutAsync();
-        var admin = await signIn.UserManager.FindByIdAsync(adminId.ToString());
-        if (admin is null || admin.BlockedAt is not null || admin.DeletedAt is not null)
+        if (await signIn.UserManager.FindImpersonatorAsync(signIn.Context.User) is not { } admin)
             return false;
         await signIn.SignInAsync(admin, isPersistent: false);
         return true;
@@ -80,11 +80,23 @@ public static class ImpersonationExtensions
     public static Guid? ImpersonatorId(this ClaimsPrincipal user) =>
         Guid.TryParse(user?.FindFirstValue(LynxfordClaims.ImpersonatorId), CultureInfo.InvariantCulture, out var id) ? id : null;
 
+    // The admin behind the session, or null when their own session would be over by now.
+    internal static async Task<TUser?> FindImpersonatorAsync<TUser>(this UserManager<TUser> users, ClaimsPrincipal session)
+        where TUser : LynxfordUser =>
+        session.ImpersonatorId() is { } id
+        && await users.FindByIdAsync(id.ToString()) is { BlockedAt: null, DeletedAt: null } admin
+        && session.HasClaim(LynxfordClaims.ImpersonatorStamp, admin.SecurityStamp ?? "")
+            ? admin
+            : null;
+
+    internal static IEnumerable<Claim> Marks(ClaimsPrincipal session) =>
+        session.FindAll(c => c.Type is LynxfordClaims.ImpersonatorId or LynxfordClaims.ImpersonatorName or LynxfordClaims.ImpersonatorStamp)
+            .Select(c => new Claim(c.Type, c.Value));
+
     internal static void CarryOver(ClaimsPrincipal? from, ClaimsPrincipal? to)
     {
         if (from is null || to?.Identity is not ClaimsIdentity identity || identity.HasClaim(c => c.Type == LynxfordClaims.ImpersonatorId))
             return;
-        foreach (var claim in from.FindAll(c => c.Type is LynxfordClaims.ImpersonatorId or LynxfordClaims.ImpersonatorName))
-            identity.AddClaim(new Claim(claim.Type, claim.Value));
+        identity.AddClaims(Marks(from));
     }
 }

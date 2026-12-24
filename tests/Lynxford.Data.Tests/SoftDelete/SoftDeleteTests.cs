@@ -44,6 +44,73 @@ public class SoftDeleteTests
     }
 
     [Fact]
+    public async Task Owned_values_inside_owned_ones_and_in_a_collection_survive_a_soft_delete()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        await AddParcelAsync(database);
+
+        await using (var db = database.CreateDbContext())
+        {
+            db.Remove(await db.Parcels.SingleAsync());
+            await db.SaveChangesAsync();
+        }
+
+        var row = await DeletedParcelAsync(database);
+        Assert.Equal(("Kyiv", "Lviv"), (row.Route.From, row.Route.To.City));
+        Assert.Equal("Book", Assert.Single(row.Items).Text);
+    }
+
+    [Fact]
+    public async Task Removing_writes_only_the_mark_so_an_edit_made_meanwhile_stays()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        var note = await database.AddNoteAsync();
+        await using var mine = database.CreateDbContext();
+        var known = await mine.Notes.SingleAsync();
+        var someone = Guid.NewGuid();
+        await using (var theirs = database.CreateDbContext())
+            await theirs.Notes.ExecuteUpdateAsync(s => s.SetProperty(n => n.CreatedBy, someone).SetProperty(n => n.Address.City, "Odesa"));
+
+        mine.Remove(known);
+        await mine.SaveChangesAsync();
+
+        await using var db = database.CreateDbContext();
+        var row = await db.Notes.IgnoreQueryFilters([ISoftDelete.FilterName]).SingleAsync(n => n.Id == note.Id);
+        Assert.Equal(("Odesa", someone), (row.Address.City, row.CreatedBy));
+        Assert.NotNull(row.UpdatedAt);
+    }
+
+    [Fact]
+    public async Task Removing_by_id_alone_keeps_the_rest_of_the_row()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        var parcel = await AddParcelAsync(database);
+
+        await using (var db = database.CreateDbContext())
+        {
+            db.Remove(new Parcel { Id = parcel.Id, RowVersion = parcel.RowVersion });
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal("Gift", (await DeletedParcelAsync(database)).Title);
+    }
+
+    private static async Task<Parcel> AddParcelAsync(TestDatabase database)
+    {
+        var parcel = new Parcel { Title = "Gift", Route = new() { From = "Kyiv", To = new() { City = "Lviv" } }, Items = { new() { Text = "Book" } } };
+        await using var db = database.CreateDbContext();
+        db.Parcels.Add(parcel);
+        await db.SaveChangesAsync();
+        return parcel;
+    }
+
+    private static async Task<Parcel> DeletedParcelAsync(TestDatabase database)
+    {
+        await using var db = database.CreateDbContext();
+        return await db.Parcels.IgnoreQueryFilters([ISoftDelete.FilterName]).SingleAsync(p => p.DeletedAt != null);
+    }
+
+    [Fact]
     public async Task A_child_that_is_not_soft_deleted_follows_its_map_cascade_deletes_it()
     {
         await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());

@@ -3,10 +3,10 @@
 
 @if (string.IsNullOrEmpty(Image))
 {
-    <span @attributes="Attributes" class="lynx-avatar @Class" style="@Style" title="@Title" role="@(Title is null ? null : "img")"
+    <span @attributes="Attributes" class="lynx-avatar @Class" style="@Look" title="@Title" role="@(Title is null ? null : "img")"
           aria-label="@Title" aria-hidden="@(Title is null ? "true" : null)">@Initials</span>
 }
 else
 {
-    <img @attributes="Attributes" class="lynx-avatar @Class" style="@Style" title="@Title" src="@Image" alt="@(Title ?? "")" loading="lazy" />
+    <img @attributes="Attributes" class="lynx-avatar @Class" style="@Look" title="@Title" src="@Image" alt="@(Title ?? "")" loading="lazy" />
 }

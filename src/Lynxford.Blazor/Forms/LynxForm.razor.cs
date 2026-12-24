@@ -17,6 +17,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     private List<FieldError> serverErrors = [];
     private bool submitted;
     private bool goToFirstError;
+    private bool gone;
     private LynxFormField? goTo;
     private LynxFormSection? revealed;
     private int check;
@@ -48,6 +49,9 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     /// <summary>The fields, <see cref="LynxFormErrors"/> and <see cref="LynxSubmit"/>, in the page's own layout.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>HTML attributes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
     internal event Action? Changed;
 
     internal bool Saving { get; private set; }
@@ -74,7 +78,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         if (Saving) return null;
         // Still undecided from the last time: without an answer this save would silently replace the other person's version.
         if (!InConflict && await SendAsync() is { } saved) return saved;
-        return InConflict ? await AskWhoseAsync() : null;
+        return InConflict && !gone ? await AskWhoseAsync() : null;
     }
 
     private async Task<Result?> AskWhoseAsync()
@@ -101,7 +105,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         try
         {
             foreach (var field in fields.ToArray()) await field.FinishAsync();
-            var operation = Operation();
+            if (await BuildAsync() is not { } operation) return null;
             if ((await CheckAsync(operation)).Count == 0 && !fields.Exists(f => f.Unreadable is not null))
             {
                 var result = await Sender.SendAsync(operation);
@@ -140,9 +144,24 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     {
         touched.Add(field);
         serverErrors.RemoveAll(e => e.Field == field.Path);
-        await CheckAsync(Operation());
+        if (await BuildAsync() is { } operation) await CheckAsync(operation);
         Notify();
     }
+
+    // Null when the page's own code threw; the user has been told.
+    private async Task<IMessage?> BuildAsync()
+    {
+        IMessage? operation = null;
+        await Guard.RunAsync(() =>
+        {
+            operation = Operation();
+            return Task.CompletedTask;
+        }, nameof(Operation));
+        return operation;
+    }
+
+    /// <summary>A field has something else to say about itself: the list of fields to correct shows it too.</summary>
+    internal void Tell() => Notify();
 
     internal void GoTo(LynxFormField field)
     {
@@ -152,7 +171,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
 
     private async Task TakeFreshAsync()
     {
-        await Reset.InvokeAsync();
+        if (!await Guard.RunAsync(Reset.InvokeAsync, nameof(Reset))) return;
         fields.ForEach(f => f.Forget());
         InConflict = false;
         submitted = false;
@@ -183,7 +202,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
         {
             // Asked once: opening renders the form again, and that render comes back here with the field in sight.
             revealed = section;
-            await section.OnReveal.InvokeAsync();
+            await Guard.RunAsync(section.OnReveal.InvokeAsync, nameof(section.OnReveal));
             StateHasChanged();
             return;
         }
@@ -195,6 +214,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
+        gone = true;
         try
         {
             if (module is not null) await module.DisposeAsync();
@@ -207,7 +227,8 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
 
     private async Task SubmitAsync()
     {
-        if (await SaveAsync() is not { } saved) return;
+        // The user has left the page meanwhile: its OnSaved would take them somewhere else.
+        if (await SaveAsync() is not { } saved || gone) return;
         // The page may still load its list or clear the form: a click now would send the same once more. The dialog around may
         // close, though, the work is done.
         Saving = true;

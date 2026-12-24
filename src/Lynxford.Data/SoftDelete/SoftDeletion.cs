@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Lynxford.Data;
 
@@ -17,15 +18,23 @@ internal static class SoftDeletion
 
         foreach (var entry in context.ChangeTracker.Entries<ISoftDelete>().Where(e => e.State == EntityState.Deleted))
         {
-            entry.State = EntityState.Modified;
-            entry.Entity.DeletedAt = now;
+            // Only the mark is written, not the whole row: it may have been edited by someone else meanwhile, or be known here
+            // by its id alone.
+            entry.State = EntityState.Unchanged;
+            var deletedAt = entry.Property(e => e.DeletedAt);
+            deletedAt.CurrentValue = now;
+            deletedAt.IsModified = true;
+            KeepOwned(entry);
+        }
+    }
 
-            // Owned types share the owner's row; left Deleted, EF would set their columns to NULL.
-            foreach (var owned in entry.References)
-            {
-                if (owned.TargetEntry is { State: EntityState.Deleted } target && target.Metadata.IsOwned())
-                    target.State = EntityState.Unchanged;
-            }
+    // Owned values went Deleted together with the owner; left so, EF would clear their columns and delete their rows.
+    private static void KeepOwned(EntityEntry owner)
+    {
+        foreach (var owned in OwnedEntries.Of(owner).ToList())
+        {
+            if (owned.State == EntityState.Deleted) owned.State = EntityState.Unchanged;
+            KeepOwned(owned);
         }
     }
 }

@@ -13,7 +13,8 @@ function start(blazor) {
 
     // A search box reports a pause in the typing as a change, so the server hears one word and not each letter.
     document.addEventListener('input', e => {
-        if (e.target.hasAttribute?.('data-lynx-live') && !e.isComposing) hold(e.target, 'change', 350);
+        // On a phone every letter is a composition: a longer pause, or a word would be cut in the middle.
+        if (e.target.hasAttribute?.('data-lynx-live')) hold(e.target, 'change', e.isComposing ? 700 : 350);
     });
     // A date input reports a change after every digit of the year (0002, 0020, 0202): wait for the last one.
     document.addEventListener('change', e => {
@@ -32,6 +33,12 @@ function start(blazor) {
     };
     document.addEventListener('dragover', e => mark(e.target.closest?.('[data-lynx-drop]')));
     for (const event of ['drop', 'dragend']) document.addEventListener(event, () => mark());
+    // Where nothing is taken now, a file let go would be opened by the browser in place of the page.
+    for (const event of ['dragover', 'drop']) document.addEventListener(event, e => {
+        if (!e.target.closest?.('[data-lynx-drop]')?.querySelector('input:disabled')) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'none';
+    });
     // Out of the window.
     document.addEventListener('dragleave', e => { if (!e.relatedTarget && !e.clientX && !e.clientY) mark(); });
     // Firefox drags only what carries something.
@@ -40,13 +47,17 @@ function start(blazor) {
     document.addEventListener('click', e => {
         if (document.activeElement === document.body) e.target.closest?.('button')?.focus({ preventScroll: true });
     }, true);
-    // Enter on a row, or on an event of a scheduler, is a click on it.
-    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr[data-lynx-row], .lynx-event')) e.target.click(); });
+    // Enter on a row, or on an event of a scheduler, is a click on it; the event is a button, so Space is too.
+    document.addEventListener('keydown', e => {
+        const space = e.key === ' ' && e.target.matches?.('[data-lynx-event]');
+        if (space) e.preventDefault();
+        if (space || e.key === 'Enter' && e.target.matches?.('tr[data-lynx-row], [data-lynx-event]')) e.target.click();
+    });
     // Arrows move along the tabs and open them, Tab goes into the open one.
     document.addEventListener('keydown', e => {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-        if (!step || !e.target.matches?.('.lynx-tab')) return;
-        const tabs = [...e.target.parentElement.querySelectorAll('.lynx-tab:not(:disabled)')];
+        if (!step || !e.target.matches?.('[data-lynx-tab]')) return;
+        const tabs = [...e.target.parentElement.querySelectorAll('[data-lynx-tab]:not(:disabled)')];
         const next = tabs[(tabs.indexOf(e.target) + step + tabs.length) % tabs.length];
         next.focus();
         next.click();
@@ -150,7 +161,7 @@ function walk(e) {
     })();
 }
 
-const leaving = '.lynx-dialog-layer, .lynx-popup, .lynx-toast';
+const leaving = '[data-lynx-leaves]';
 const came = new WeakMap();
 
 // Blazor takes a closed dialog, popup or message off the page at once. It is put back to fade away, deaf to clicks and keys.

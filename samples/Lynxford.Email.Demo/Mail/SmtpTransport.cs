@@ -17,7 +17,7 @@ internal sealed class SmtpTransport(ISmtpSettings smtp, MailServiceSwitch mail) 
         foreach (var picture in email.Pictures)
         {
             using var content = new MemoryStream(picture.Content.ToArray());
-            var part = await body.LinkedResources.AddAsync($"{picture.Id[..8]}.png", content, ContentType.Parse(picture.ContentType), ct);
+            var part = await body.LinkedResources.AddAsync($"{picture.Id[..8]}.{picture.ContentType["image/".Length..]}", content, ContentType.Parse(picture.ContentType), ct);
             part.ContentId = picture.Id;
         }
         using var message = new MimeMessage { Subject = email.Subject, Body = body.ToMessageBody(), MessageId = MimeUtils.GenerateMessageId("velo.example") };
@@ -26,7 +26,10 @@ internal sealed class SmtpTransport(ISmtpSettings smtp, MailServiceSwitch mail) 
         if (email.ReplyTo is not null) message.ReplyTo.Add((MailboxAddress)email.ReplyTo);
 
         using var client = new SmtpClient();
-        await client.ConnectAsync(smtp.Host!, smtp.Port, SecureSocketOptions.Auto, ct);
+        // Auto takes no encryption for an answer, and the password would follow in the clear.
+        var security = smtp.Port == 465 ? SecureSocketOptions.SslOnConnect
+            : smtp.User is { Length: > 0 } ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto;
+        await client.ConnectAsync(smtp.Host!, smtp.Port, security, ct);
         if (smtp.User is { Length: > 0 } user)
             await client.AuthenticateAsync(user, smtp.Password ?? "", ct);
         try

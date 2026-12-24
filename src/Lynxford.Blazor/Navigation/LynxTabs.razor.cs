@@ -10,8 +10,12 @@ namespace Lynxford.Blazor;
 public sealed partial class LynxTabs : ComponentBase
 {
     private readonly List<LynxTab> tabs = [];
+    // The tab itself, so that a new title ("Files (4)") does not close it; the name when only the page has spoken.
+    private LynxTab? opened;
     private string? chosen;
     private string? given;
+
+    [Inject] private PageGuard Guard { get; set; } = default!;
 
     /// <summary>The name of the open tab: <c>@bind-Active</c>. Not needed when the page does not care.</summary>
     [Parameter] public string? Active { get; set; }
@@ -22,11 +26,14 @@ public sealed partial class LynxTabs : ComponentBase
     /// <summary>CSS classes of the row of titles.</summary>
     [Parameter] public string? Class { get; set; }
 
+    /// <summary>HTML attributes of the row of titles, such as <c>aria-label</c>.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
     /// <summary>The <see cref="LynxTab"/>s.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     // A name that is not there (an old link) opens the first tab.
-    internal LynxTab? Current => tabs.Find(t => t.Key == chosen && !t.Disabled) ?? tabs.Find(t => !t.Disabled);
+    internal LynxTab? Current => opened is { Disabled: false } ? opened : tabs.Find(t => t.Key == chosen && !t.Disabled) ?? tabs.Find(t => !t.Disabled);
 
     internal event Action? Changed;
 
@@ -40,6 +47,7 @@ public sealed partial class LynxTabs : ComponentBase
     internal void Remove(LynxTab tab)
     {
         tabs.Remove(tab);
+        if (opened == tab) opened = null;
         Refresh();
     }
 
@@ -51,9 +59,10 @@ public sealed partial class LynxTabs : ComponentBase
 
     internal Task OpenAsync(LynxTab tab)
     {
+        opened = tab;
         chosen = tab.Key;
         Refresh();
-        return ActiveChanged.InvokeAsync(chosen);
+        return Guard.RunAsync(() => ActiveChanged.InvokeAsync(chosen), nameof(ActiveChanged));
     }
 
     /// <inheritdoc />
@@ -63,6 +72,7 @@ public sealed partial class LynxTabs : ComponentBase
         if (Active == given) return;
         given = Active;
         if (Active is null || Active == chosen) return;
+        opened = null;
         chosen = Active;
         Changed?.Invoke();
     }

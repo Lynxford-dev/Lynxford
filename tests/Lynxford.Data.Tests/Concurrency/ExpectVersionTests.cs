@@ -6,6 +6,24 @@ namespace Lynxford.Data.Tests.Concurrency;
 public class ExpectVersionTests
 {
     [Fact]
+    public async Task The_version_is_checked_for_a_soft_deleted_entity_when_only_its_collection_changes()
+    {
+        await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());
+        await using var db = database.CreateDbContext();
+        var parcel = new Parcel { Title = "Gift" };
+        db.Parcels.Add(parcel);
+        await db.SaveChangesAsync();
+        var old = parcel.RowVersion;
+        parcel.Title = "Newer";
+        await db.SaveChangesAsync();
+
+        db.ExpectVersion(parcel, old);
+        parcel.Items.Add(new ParcelItem { Text = "Book" });
+
+        Assert.Equal(FailureCodes.Concurrency, (await db.SaveAsync()).Failure?.Code);
+    }
+
+    [Fact]
     public async Task The_database_gives_a_saved_row_its_version()
     {
         await using var database = await TestDatabase.CreateAsync(Guid.NewGuid());

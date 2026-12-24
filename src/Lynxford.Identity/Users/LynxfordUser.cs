@@ -32,10 +32,8 @@ public abstract class LynxfordUser : IdentityUser<Guid>, IEntity<Guid>, IAuditab
     public DateTime? DeletedAt { get; set; }
 
     /// <summary>
-    /// Clears the app's personal fields when the user is deleted: override it for every field the app added (a name, a
-    /// photo). Identity's own fields are cleared by Lynxford.
+    /// Clears the app's personal fields when the user is deleted: every field the app added (a name, a photo). Empty when
+    /// there are none. Identity's own fields are cleared by Lynxford.
     /// </summary>
-    protected internal virtual void Anonymize()
-    {
-    }
+    protected internal abstract void Anonymize();
 }

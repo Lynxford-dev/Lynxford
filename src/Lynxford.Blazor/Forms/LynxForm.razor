@@ -1,7 +1,7 @@
 @namespace Lynxford.Blazor
 
 @* novalidate: the operation's rules speak, not the browser's. No box of its own, so it can wrap a dialog. *@
-<form class="lynx-form" novalidate @onsubmit="SubmitAsync">
+<form @attributes="Attributes" class="lynx-form" novalidate @onsubmit="SubmitAsync">
     <CascadingValue Value="this" IsFixed="true">
         @ChildContent
     </CascadingValue>

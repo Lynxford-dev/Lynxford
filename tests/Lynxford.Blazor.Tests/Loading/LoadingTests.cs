@@ -1,4 +1,5 @@
 using Bunit;
+using Lynxford.Operations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Blazor.Tests;
@@ -11,6 +12,7 @@ public sealed class LoadingTests : BunitContext
     public LoadingTests()
     {
         Services.AddMediator(o => o.ServiceLifetime = ServiceLifetime.Scoped);
+        Services.AddOperationScopes();
         Services.AddSingleton(server);
         Services.AddSingleton(new VisitServer());
         Services.AddLynxfordBlazor();

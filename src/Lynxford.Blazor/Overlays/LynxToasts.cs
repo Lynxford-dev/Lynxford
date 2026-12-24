@@ -79,6 +79,7 @@ public sealed class LynxToasts : IDisposable
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(seconds), time, ended.Token);
+            while (toast.Held) await Task.Delay(TimeSpan.FromSeconds(1), time, ended.Token);
             Close(toast);
         }
         catch (OperationCanceledException)

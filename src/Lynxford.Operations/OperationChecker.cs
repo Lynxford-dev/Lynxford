@@ -17,7 +17,7 @@ public sealed class OperationChecker(IServiceProvider services)
         // A scope like the one the send will have: a validator may take scoped services.
         await using var scope = services.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
         if (scope.ServiceProvider.GetService<OperationScope>() is { } operationScope)
-            operationScope.Caller = services;
+            operationScope.Caller = services.GetRequiredService<OperationScope>().Caller ?? services;
 
         var type = operation.GetType();
         var dataRules = typeof(DataRules<>).MakeGenericType(type);

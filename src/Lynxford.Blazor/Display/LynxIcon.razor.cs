@@ -13,4 +13,7 @@ public sealed partial class LynxIcon : ComponentBase
 
     /// <summary>CSS classes.</summary>
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>HTML attributes.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

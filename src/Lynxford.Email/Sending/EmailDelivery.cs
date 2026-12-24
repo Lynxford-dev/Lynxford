@@ -14,6 +14,11 @@ internal sealed partial class EmailDelivery(
     // Longer than an attempt can last, so a letter is free again only when its worker is surely dead.
     private static readonly TimeSpan Lease = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(2);
+    // Two servers never agree on the time to the millisecond: a letter is due for the one that is a little behind too.
+    private static readonly TimeSpan ClockDifference = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan[] SaveDelays = [TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(2)];
+    // Attempts nobody knows the end of: each may have reached the reader, so there is one more try and no third copy.
+    private const int UnknownAttempts = 2;
     private const string NoAnswerYet = "No answer was written down.";
 
     private DateTime Now => time.GetUtcNow().UtcDateTime;
@@ -31,9 +36,9 @@ internal sealed partial class EmailDelivery(
             return;
         }
 
-        if (email.Attempts.Count > options.RetryDelays.Count)
+        if (email.Attempts.Count > options.RetryDelays.Count || email.Attempts.Count(a => a.Error == NoAnswerYet) >= UnknownAttempts)
         {
-            await FailAsync(db, email, NoAnswerYet);
+            await FailAsync(db, email);
             return;
         }
 
@@ -54,15 +59,16 @@ internal sealed partial class EmailDelivery(
         {
             (email.SentAt, email.ProviderId) = (now, EmailRecordText.Cut(sent.Value, EmailRecordText.LongestProviderId));
             email.Finish(EmailStatus.Sent);
-            await db.SaveChangesAsync(CancellationToken.None);
+            await SaveAsync(db);
         }
-        else if (sent is null && options.RetryDelays.ElementAtOrDefault(email.Attempts.Count - 1) is var delay && delay > TimeSpan.Zero)
+        else if (sent is null && email.Attempts.Count <= options.RetryDelays.Count)
         {
+            var delay = options.RetryDelays[email.Attempts.Count - 1];
             await TryLaterAsync(db, email, now + delay, delay);
         }
         else
         {
-            await FailAsync(db, email, sent?.Failure?.Message ?? error);
+            await FailAsync(db, email);
         }
     }
 
@@ -70,8 +76,9 @@ internal sealed partial class EmailDelivery(
     private async Task<bool> TakeAsync(DbContext db, Guid id, CancellationToken ct)
     {
         var now = Now;
+        var due = now + ClockDifference;
         return await db.Set<EmailRecord>()
-            .Where(e => e.Id == id && e.Status == EmailStatus.Queued && e.NextAttemptAt <= now)
+            .Where(e => e.Id == id && e.Status == EmailStatus.Queued && e.NextAttemptAt <= due)
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.NextAttemptAt, now + Lease), ct) == 1;
     }
 
@@ -79,13 +86,18 @@ internal sealed partial class EmailDelivery(
     [SuppressMessage("Design", "CA1031", Justification = "Any error of the mail service means the same: write it down and try later.")]
     private async Task<(Result<string>? Sent, string? Error)> TryAsync(DbContext db, EmailRecord email, Guid attemptId, CancellationToken ct)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(Timeout);
+        // Only the time ends the sending, not the app that stops: the service may have the letter already, and a second one would go
+        // out after the restart. Hangfire waits for the job; if the process is killed first, the attempt stays as one without an answer.
+        using var limit = new CancellationTokenSource(Timeout);
+        var sending = false;
         try
         {
-            return (await transport.SendAsync(await PrepareAsync(db, email, limit.Token), limit.Token), null);
+            var letter = await PrepareAsync(db, email, ct);
+            ct.ThrowIfCancellationRequested();
+            sending = true;
+            return (await transport.SendAsync(letter, limit.Token), null);
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (!sending && ct.IsCancellationRequested)
         {
             // The app is stopping. Hangfire runs the job again after the restart, and the letter has to be free by then.
             await db.Set<EmailRecord>().Where(e => e.Id == email.Id)
@@ -95,9 +107,29 @@ internal sealed partial class EmailDelivery(
         }
         catch (Exception e)
         {
-            LogAttempt(logger, e, email.Letter, email.Id);
+            // The type only: a mail service likes to repeat the address. The whole text is in the journal.
+            LogAttempt(logger, email.Letter, email.Id, e.GetType().Name);
             return (null, e is OperationCanceledException ? $"No answer in {Timeout.TotalMinutes} minutes." : $"{e.GetType().Name}: {e.Message}");
         }
+    }
+
+    // A letter that is out and not marked as sent goes out again: a database away for a moment must not do that.
+    [SuppressMessage("Design", "CA1031", Justification = "Whatever is wrong with the database, the next try may work; the last one throws.")]
+    private static async Task SaveAsync(DbContext db)
+    {
+        foreach (var delay in SaveDelays)
+        {
+            try
+            {
+                await db.SaveChangesAsync(CancellationToken.None);
+                return;
+            }
+            catch (Exception)
+            {
+                await Task.Delay(delay, CancellationToken.None);
+            }
+        }
+        await db.SaveChangesAsync(CancellationToken.None);
     }
 
     private async Task<OutgoingEmail> PrepareAsync(DbContext db, EmailRecord email, CancellationToken ct)
@@ -125,30 +157,30 @@ internal sealed partial class EmailDelivery(
             return;
         }
         email.NextAttemptAt = at;
-        await db.SaveChangesAsync(CancellationToken.None);
-        jobs.Schedule<EmailDelivery>(d => d.RunAsync(email.Id, CancellationToken.None), delay);
+        await SaveAsync(db);
+        jobs.Schedule(email.Id, delay, options);
     }
 
-    private async Task FailAsync(DbContext db, EmailRecord email, string? reason)
+    private async Task FailAsync(DbContext db, EmailRecord email)
     {
         email.Finish(EmailStatus.Failed);
-        await db.SaveChangesAsync(CancellationToken.None);
-        LogFailed(logger, email.Letter, email.Id, email.Attempts.Count, reason);
+        await SaveAsync(db);
+        LogFailed(logger, email.Letter, email.Id, email.Attempts.Count);
     }
 
     private async Task ExpireAsync(DbContext db, EmailRecord email)
     {
         email.Finish(EmailStatus.Expired);
-        await db.SaveChangesAsync(CancellationToken.None);
+        await SaveAsync(db);
         LogExpired(logger, email.Letter, email.Id);
     }
 
-    [LoggerMessage(LogLevel.Warning, "Letter {Letter} {EmailId} was not taken by the mail service this time.")]
-    private static partial void LogAttempt(ILogger logger, Exception exception, string letter, Guid emailId);
+    [LoggerMessage(LogLevel.Warning, "Letter {Letter} {EmailId} was not taken by the mail service this time: {ErrorType}. The journal has the details.")]
+    private static partial void LogAttempt(ILogger logger, string letter, Guid emailId, string errorType);
 
     [LoggerMessage(LogLevel.Warning, "Letter {Letter} {EmailId} was not sent in time and no longer makes sense.")]
     private static partial void LogExpired(ILogger logger, string letter, Guid emailId);
 
-    [LoggerMessage(LogLevel.Error, "Letter {Letter} {EmailId} is not delivered after {Attempts} attempts: {Reason}")]
-    private static partial void LogFailed(ILogger logger, string letter, Guid emailId, int attempts, string? reason);
+    [LoggerMessage(LogLevel.Error, "Letter {Letter} {EmailId} is not delivered after {Attempts} attempts. The journal says why.")]
+    private static partial void LogFailed(ILogger logger, string letter, Guid emailId, int attempts);
 }

@@ -15,6 +15,8 @@ public sealed partial class LynxFiles : LynxField
     // The form has stopped once because of the file that was not taken.
     private bool told;
     private TaskCompletionSource? reading;
+    // Set for the code that OnFiles runs: a form saved from there must not wait for OnFiles to end.
+    private static readonly AsyncLocal<LynxFiles?> Handing = new();
 
     [Inject] private LynxTexts Texts { get; set; } = default!;
     [Inject] private PageGuard Guard { get; set; } = default!;
@@ -49,21 +51,34 @@ public sealed partial class LynxFiles : LynxField
 
     private async Task PickAsync(InputFileChangeEventArgs e)
     {
+        if (busy || Disabled || e.FileCount == 0) return;
         told = false;
         Unreadable = Refusal(e);
-        if (Unreadable is not null) return;
+        if (Unreadable is not null)
+        {
+            Form?.Tell();
+            return;
+        }
         busy = true;
         reading = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
             // Said at the field too, so the form is not saved without the file.
-            if (!await Guard.RunAsync(() => OnFiles.InvokeAsync(e.GetMultipleFiles(MaxCount)), nameof(OnFiles))) Unreadable = Texts.Failed;
+            if (!await Guard.RunAsync(() => HandAsync(e.GetMultipleFiles(MaxCount)), nameof(OnFiles))) Unreadable = Texts.Failed;
         }
         finally
         {
             busy = false;
             reading.SetResult();
         }
+        // "Add a file" under the field is out of date now.
+        if (Form is not null) await Form.FieldChangedAsync(this);
+    }
+
+    private async Task HandAsync(IReadOnlyList<IBrowserFile> files)
+    {
+        Handing.Value = this;
+        await OnFiles.InvokeAsync(files);
     }
 
     /// <summary>
@@ -73,7 +88,7 @@ public sealed partial class LynxFiles : LynxField
     [SuppressMessage("Usage", "VSTHRD003", Justification = "The task ends when the page has read the file; nothing is blocked meanwhile.")]
     internal override async Task FinishAsync()
     {
-        if (reading is not null) await reading.Task;
+        if (reading is not null && Handing.Value != this) await reading.Task;
         if (told) Unreadable = null;
         told = Unreadable is not null;
     }

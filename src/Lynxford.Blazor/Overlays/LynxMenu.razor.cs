@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Lynxford.Blazor;
 
@@ -11,11 +12,16 @@ public sealed partial class LynxMenu : ComponentBase
     private readonly string ownId = $"lynx-{Guid.NewGuid():N}";
     private bool open;
 
+    [Inject] private PageGuard Guard { get; set; } = default!;
+
     /// <summary>What stands in the button.</summary>
     [Parameter] public RenderFragment? Trigger { get; set; }
 
     /// <summary>The items.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>A click on the button, beside the opening: <c>@onclick</c>.</summary>
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
 
     /// <summary>It is shown, but cannot be pressed.</summary>
     [Parameter] public bool Disabled { get; set; }
@@ -31,6 +37,15 @@ public sealed partial class LynxMenu : ComponentBase
 
     /// <summary>HTML attributes of the button.</summary>
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet() => open &= !Disabled;
+
+    private async Task ToggleAsync(MouseEventArgs e)
+    {
+        open = !open && !Disabled;
+        await Guard.RunAsync(() => OnClick.InvokeAsync(e), nameof(OnClick));
+    }
 
     // The popup looks for the button by its id, so one given by the page is the one to look for.
     private string ButtonId => Id ?? ownId;

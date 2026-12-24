@@ -6,7 +6,7 @@ namespace Lynxford.Email;
 /// </summary>
 public sealed class LynxfordEmailOptions
 {
-    /// <summary>How long the journal keeps a letter.</summary>
+    /// <summary>How long the journal keeps a letter; <c>TimeSpan.MaxValue</c> is for ever.</summary>
     public TimeSpan KeepFor { get; set; } = TimeSpan.FromDays(90);
 
     /// <summary>
@@ -18,6 +18,12 @@ public sealed class LynxfordEmailOptions
         TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15),
         TimeSpan.FromHours(1), TimeSpan.FromHours(3), TimeSpan.FromHours(8),
     ];
+
+    /// <summary>
+    /// The Hangfire queue of the letters, so that a code to sign in does not wait behind a long report. The server has to work on it:
+    /// <c>AddHangfireServer(o => o.Queues = ["letters", "default"])</c>. By default the common one.
+    /// </summary>
+    public string? Queue { get; set; }
 
     /// <summary>The colours of the letters.</summary>
     public LetterTheme Theme { get; set; } = new();

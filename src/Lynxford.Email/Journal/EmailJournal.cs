@@ -67,7 +67,9 @@ internal sealed class EmailJournal(
             return Failure.Business("What was written in this letter is not kept, so it cannot be sent again.", EmailFailureCodes.NotKept);
 
         // Its pictures live as long as the new line does, not as the first one.
-        if (seal.TryOpenBody(email.Body) is { } body) await pictures.KeepAsync(await PictureStore.FindAsync(db, body.Html, ct), ct);
+        if (seal.TryOpenBody(email.Body) is not { } body)
+            return Failure.Business("This letter cannot be opened any more: the key it was sealed with is gone.", EmailFailureCodes.NotKept);
+        await pictures.KeepAsync(await PictureStore.FindAsync(db, body.Html, ct), ct);
 
         var again = new EmailRecord
         {
@@ -88,9 +90,11 @@ internal sealed class EmailJournal(
         var status = delivered ? EmailStatus.Delivered : EmailStatus.Bounced;
         details = EmailRecordText.Cut(details);
         await using var db = await database.OpenAsync(ct);
-        return await db.Set<EmailRecord>()
-            .Where(e => e.ProviderId == providerId)
-            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Status, status).SetProperty(e => e.Report, details), ct) > 0;
+        // The reports come in any order: a letter that came back stays so, and its reason too.
+        var letters = db.Set<EmailRecord>().Where(e => e.ProviderId == providerId);
+        return await letters.Where(e => !delivered || e.Status != EmailStatus.Bounced)
+            .ExecuteUpdateAsync(s => s.SetProperty(e => e.Status, status).SetProperty(e => e.Report, details), ct) > 0
+            || await letters.AnyAsync(ct);
     }
 
     private async Task<RenderedLetter> ReadAsync(DbContext db, string subject, byte[] sealedBody, CancellationToken ct)

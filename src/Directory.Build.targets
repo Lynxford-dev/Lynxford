@@ -1,0 +1,12 @@
+<Project>
+
+  <!-- The packages use each other's internals, so they go together: one of another version is refused by NuGet, not by a crash. -->
+  <Target Name="ExactVersionsOfOurOwnPackages" AfterTargets="_GetProjectReferenceVersions">
+    <ItemGroup>
+      <OwnPackage Include="@(_ProjectReferencesWithVersions)" />
+      <_ProjectReferencesWithVersions Remove="@(_ProjectReferencesWithVersions)" />
+      <_ProjectReferencesWithVersions Include="@(OwnPackage)" ProjectVersion="[%(OwnPackage.ProjectVersion)]" />
+    </ItemGroup>
+  </Target>
+
+</Project>

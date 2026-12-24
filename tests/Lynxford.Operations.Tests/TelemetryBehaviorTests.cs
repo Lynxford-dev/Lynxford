@@ -52,6 +52,19 @@ public sealed class TelemetryBehaviorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_recorder_that_breaks_does_not_take_the_answer_away()
+    {
+        var behavior = new TelemetryBehavior<CreateNote, Result<Guid>>(NullLogger<TelemetryBehavior<CreateNote, Result<Guid>>>.Instance, [new BrokenRecorder()]);
+
+        Assert.True((await behavior.Handle(new CreateNote("Hello"), Pipeline.Handler(() => { }), default)).IsSuccess);
+    }
+
+    private sealed class BrokenRecorder : IOperationRecorder
+    {
+        public ValueTask RecordAsync(OperationCall finished) => throw new InvalidOperationException();
+    }
+
+    [Fact]
     public async Task A_throwing_operation_is_recorded_and_the_exception_goes_on()
     {
         var behavior = new TelemetryBehavior<CreateNote, Result<Guid>>(NullLogger<TelemetryBehavior<CreateNote, Result<Guid>>>.Instance, []);
