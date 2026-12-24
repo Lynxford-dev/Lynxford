@@ -2,7 +2,7 @@
 
 <div class="lynx-popup @Popup.Class" @ref="element" data-lynx-leaves id="@($"{Popup.Anchor}-popup")" tabindex="-1"
      role="@(Popup.Kind switch { LynxPopupKind.Menu => "menu", LynxPopupKind.List => "listbox", _ => "group" })">
-    <PopupErrorBoundary Popup="Popup">
+    <LynxPopupErrorBoundary Popup="Popup">
         @* Drawn away from where it was written, it would lose them. *@
         <CascadingValue Value="Popup.Dialog" IsFixed="true">
             <CascadingValue Value="Popup.Form" IsFixed="true">
@@ -11,5 +11,5 @@
                 </CascadingValue>
             </CascadingValue>
         </CascadingValue>
-    </PopupErrorBoundary>
+    </LynxPopupErrorBoundary>
 </div>

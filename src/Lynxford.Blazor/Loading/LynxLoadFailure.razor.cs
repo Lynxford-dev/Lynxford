@@ -5,7 +5,7 @@ namespace Lynxford.Blazor;
 
 /// <summary>What stands in the place of data that did not come. For <see cref="LynxLoad{T}"/> and <see cref="LynxTable{T}"/>.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed partial class LoadFailure : ComponentBase
+public sealed partial class LynxLoadFailure : ComponentBase
 {
     /// <summary>Why.</summary>
     [Parameter, EditorRequired] public string Text { get; set; } = "";

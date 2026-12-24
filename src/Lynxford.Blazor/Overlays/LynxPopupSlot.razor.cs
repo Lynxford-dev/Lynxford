@@ -6,13 +6,13 @@ namespace Lynxford.Blazor;
 
 /// <summary>One open popup. For <see cref="LynxHost"/>.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed partial class PopupSlot : ComponentBase, IAsyncDisposable
+public sealed partial class LynxPopupSlot : ComponentBase, IAsyncDisposable
 {
-    private readonly BrowserOverlay<PopupSlot> browser;
+    private readonly BrowserOverlay<LynxPopupSlot> browser;
     private ElementReference element;
 
     /// <summary>Created by <see cref="LynxHost"/>.</summary>
-    public PopupSlot() => browser = new(this);
+    public LynxPopupSlot() => browser = new(this);
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private PageGuard Guard { get; set; } = default!;

@@ -9,7 +9,7 @@ namespace Lynxford.Blazor;
 /// where an <c>ErrorBoundary</c> may stand. For <see cref="LynxHost"/>.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class PopupErrorBoundary : ErrorBoundaryBase
+public sealed class LynxPopupErrorBoundary : ErrorBoundaryBase
 {
     /// <summary>The popup inside.</summary>
     [Parameter, EditorRequired] public LynxPopup Popup { get; set; } = default!;

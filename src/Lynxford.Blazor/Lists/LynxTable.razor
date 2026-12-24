@@ -6,7 +6,7 @@
    component comes after the rows have begun: it stays from one drawing to the next, behind the others. *@
 @{ Collect(); }
 <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
-<Later>
+<LynxLater>
     @{ Collected(); }
     <div class="lynx-list @(Dense ? "lynx-dense" : "") @(Fill ? "lynx-fill" : "") @Class">
         @* Another page is another box, so it starts from the top. *@
@@ -50,7 +50,7 @@
                     {
                         <tr>
                             <td colspan="@Width">
-                                <LoadFailure Text="@failure.Message" OnRetry="ReloadAsync" />
+                                <LynxLoadFailure Text="@failure.Message" OnRetry="ReloadAsync" />
                             </td>
                         </tr>
                     }
@@ -98,7 +98,7 @@
             </div>
         }
     </div>
-</Later>
+</LynxLater>
 
 @code {
     private RenderFragment Nothing => @<tr><td colspan="@Width" class="lynx-table__none">@Texts.NothingFound</td></tr>;

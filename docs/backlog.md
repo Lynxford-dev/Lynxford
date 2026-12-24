@@ -107,8 +107,3 @@ Differs from app to app, stays in the app for now:
 - "Cancel" beside the main button: `LynxDialog` puts it at the far left, and the app moves it with its own CSS.
 - WebP pictures in a letter: `LetterPicture` refuses them, rightly, so an app that stores WebP logos sends letters without them.
 - The line of text a mail program shows after the subject is not on `RenderedLetter`, so an app's own gallery cannot show it.
-
-Wrong in the package, to be fixed:
-
-- `DialogErrorBoundary` is internal, but Razor still sees it in the app: an app with a component of the same name does not build
-  (RZ9985) until it writes the full name. Rename it to `LynxDialogBoundary`, and check the other internal components.

@@ -3,7 +3,7 @@
 
 @if (failure is not null)
 {
-    <LoadFailure Text="@failure.Message" OnRetry="ReloadAsync" />
+    <LynxLoadFailure Text="@failure.Message" OnRetry="ReloadAsync" />
 }
 @* What was there stays under the failure: somebody may be typing in it. *@
 @if (failure is null || loaded is not null)

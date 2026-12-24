@@ -33,9 +33,9 @@ public sealed partial class LynxErrorBoundary : ErrorBoundaryBase
             builder.AddContent(0, ChildContent);
             return;
         }
-        builder.OpenComponent<LoadFailure>(1);
-        builder.AddComponentParameter(2, nameof(LoadFailure.Text), Texts.Failed);
-        builder.AddComponentParameter(3, nameof(LoadFailure.OnRetry), EventCallback.Factory.Create(this, Recover));
+        builder.OpenComponent<LynxLoadFailure>(1);
+        builder.AddComponentParameter(2, nameof(LynxLoadFailure.Text), Texts.Failed);
+        builder.AddComponentParameter(3, nameof(LynxLoadFailure.OnRetry), EventCallback.Factory.Create(this, Recover));
         builder.CloseComponent();
     }
 

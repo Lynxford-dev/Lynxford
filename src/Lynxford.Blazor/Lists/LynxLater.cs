@@ -9,7 +9,7 @@ namespace Lynxford.Blazor;
 /// <see cref="LynxTable{T}"/>.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class Later : ComponentBase
+public sealed class LynxLater : ComponentBase
 {
     /// <summary>The content.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }

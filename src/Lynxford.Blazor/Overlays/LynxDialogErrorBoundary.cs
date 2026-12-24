@@ -7,7 +7,7 @@ namespace Lynxford.Blazor;
 
 /// <summary>A dialog that broke is closed and the page under it lives on; without this the whole tab would be lost. For <see cref="LynxHost"/>.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed partial class DialogErrorBoundary : ErrorBoundaryBase
+public sealed partial class LynxDialogErrorBoundary : ErrorBoundaryBase
 {
     [Inject] private ILogger<LynxDialogs> Logger { get; set; } = default!;
     [Inject] private LynxToasts Toasts { get; set; } = default!;

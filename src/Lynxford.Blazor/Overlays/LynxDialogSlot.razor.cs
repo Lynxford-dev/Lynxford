@@ -6,13 +6,13 @@ namespace Lynxford.Blazor;
 
 /// <summary>One open dialog on the page: the shade around it, and the keyboard kept inside. For <see cref="LynxHost"/>.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed partial class DialogSlot : ComponentBase, IAsyncDisposable
+public sealed partial class LynxDialogSlot : ComponentBase, IAsyncDisposable
 {
-    private readonly BrowserOverlay<DialogSlot> browser;
+    private readonly BrowserOverlay<LynxDialogSlot> browser;
     private ElementReference layer;
 
     /// <summary>Created by <see cref="LynxHost"/>.</summary>
-    public DialogSlot() => browser = new(this);
+    public LynxDialogSlot() => browser = new(this);
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private PageGuard Guard { get; set; } = default!;

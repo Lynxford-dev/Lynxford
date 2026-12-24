@@ -5,7 +5,7 @@ namespace Lynxford.Blazor;
 
 /// <summary>The question <see cref="LynxDialogs.ConfirmAsync"/> asks.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed partial class ConfirmDialog : ComponentBase
+public sealed partial class LynxConfirmDialog : ComponentBase
 {
     [CascadingParameter] private LynxDialogHandle Dialog { get; set; } = default!;
 

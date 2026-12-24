@@ -83,7 +83,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
 
     private async Task<Result?> AskWhoseAsync()
     {
-        switch (await Dialogs.ShowAsync<ConflictDialog, ConflictAnswer>())
+        switch (await Dialogs.ShowAsync<LynxConflictDialog, ConflictAnswer>())
         {
             case ConflictAnswer.Mine:
                 InConflict = false;

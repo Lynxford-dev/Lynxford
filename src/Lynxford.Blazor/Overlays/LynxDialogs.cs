@@ -43,12 +43,12 @@ public sealed class LynxDialogs
     /// <param name="yes">What the button does, in a word: "Delete", not "Yes".</param>
     /// <param name="danger">The button is red, and Enter does not press it by accident.</param>
     public async Task<bool> ConfirmAsync(string title, string text, string yes, bool danger = false) =>
-        (await OpenAsync(typeof(ConfirmDialog), new()
+        (await OpenAsync(typeof(LynxConfirmDialog), new()
         {
-            [nameof(ConfirmDialog.Title)] = title,
-            [nameof(ConfirmDialog.Text)] = text,
-            [nameof(ConfirmDialog.Yes)] = yes,
-            [nameof(ConfirmDialog.Danger)] = danger,
+            [nameof(LynxConfirmDialog.Title)] = title,
+            [nameof(LynxConfirmDialog.Text)] = text,
+            [nameof(LynxConfirmDialog.Yes)] = yes,
+            [nameof(LynxConfirmDialog.Danger)] = danger,
         })).Done;
 
     internal int Hosts => Changed?.GetInvocationList().Length ?? 0;

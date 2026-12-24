@@ -36,7 +36,7 @@ public sealed class LynxPopup : ComponentBase, IDisposable
     /// <summary>The content.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    internal PopupSlot? Slot { get; set; }
+    internal LynxPopupSlot? Slot { get; set; }
 
     // As if it had broken here, in the page: its error boundary takes it, and without one the tab ends, as after any other button.
     internal async Task BreakAsync(Exception exception)

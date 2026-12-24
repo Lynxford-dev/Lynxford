@@ -186,7 +186,7 @@ public sealed class OverlayTests : BunitContext
         await button.ClickAsync(new());
 
         Assert.Equal("row-menu", button.Id);
-        Assert.Equal("row-menu", page.FindComponent<PopupSlot>().Instance.Popup.Anchor);
+        Assert.Equal("row-menu", page.FindComponent<LynxPopupSlot>().Instance.Popup.Anchor);
     }
 
     [Fact]
