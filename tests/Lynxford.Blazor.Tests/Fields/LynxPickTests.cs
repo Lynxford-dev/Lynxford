@@ -164,6 +164,29 @@ public sealed class LynxPickTests : BunitContext
     }
 
     [Fact]
+    public async Task A_search_that_needs_letters_stays_closed_until_something_is_typed()
+    {
+        var field = Render<LynxPick<int?>>(p => p.Add(x => x.Search, (_, _) => Task.FromResult<IReadOnlyList<LynxOption<int?>>>([])));
+
+        await field.Find("input").ClickAsync(new());
+        Assert.Empty(Host.FindAll(".lynx-popup"));
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "Kh" });
+        Assert.Equal("Nothing found", Host.Find(".lynx-popup").TextContent.Trim());
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "" });
+        Assert.Empty(Host.FindAll(".lynx-popup"));
+    }
+
+    [Fact]
+    public void A_given_list_has_an_arrow_and_a_search_has_none()
+    {
+        Assert.True(Pick().Find("input").HasAttribute("data-lynx-arrow"));
+        Assert.False(Render<LynxPick<int?>>(p => p.Add(x => x.Search, (_, _) => Task.FromResult<IReadOnlyList<LynxOption<int?>>>(Cities)))
+            .Find("input").HasAttribute("data-lynx-arrow"));
+    }
+
+    [Fact]
     public async Task A_search_that_breaks_says_so_and_the_next_one_works()
     {
         var away = true;

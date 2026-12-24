@@ -25,7 +25,7 @@ public sealed partial class LynxPick<T> : LynxTextInput<T>
     /// <summary>Everything there is to choose from; the text and the hint are searched.</summary>
     [Parameter] public IReadOnlyList<LynxOption<T>>? Options { get; set; }
 
-    /// <summary>Finds the options for what was typed; an empty text when the field has just been opened.</summary>
+    /// <summary>Finds the options for what was typed; an empty text when the field has just been opened, and no options for it keep the list closed.</summary>
     [Parameter] public Func<string, CancellationToken, Task<IReadOnlyList<LynxOption<T>>>>? Search { get; set; }
 
     /// <summary>With <see cref="Search"/>: what the field shows for the value it was opened with, before anything is searched.</summary>
@@ -95,7 +95,8 @@ public sealed partial class LynxPick<T> : LynxTextInput<T>
             found = options.IsSuccess ? options.Value : [];
             foundFor = text;
             broken = options.Failure?.Message;
-            open = true;
+            // Nothing typed and nothing offered: the search waits for letters, "nothing found" would be a lie.
+            open = Options is not null || found.Count > 0 || broken is not null || !string.IsNullOrWhiteSpace(text);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

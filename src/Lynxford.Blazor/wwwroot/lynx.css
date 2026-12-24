@@ -73,7 +73,7 @@
 .lynx-control:where([aria-invalid]) { border-color: var(--lynx-danger); }
 .lynx-control:where(:disabled, [readonly]) { color: var(--lynx-muted); background-color: var(--lynx-hover); border-color: var(--lynx-line); }
 .lynx-control:where(textarea) { resize: vertical; }
-.lynx-control:where(select) {
+.lynx-control:where(select, [data-lynx-arrow]) {
     appearance: none;
     padding-right: 2.25rem;
     text-overflow: ellipsis;

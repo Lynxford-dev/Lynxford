@@ -107,6 +107,4 @@ Differs from app to app, stays in the app for now:
 - "Cancel" beside the main button: `LynxDialog` puts it at the far left, and the app moves it with its own CSS.
 - WebP pictures in a letter: `LetterPicture` refuses them, rightly, so an app that stores WebP logos sends letters without them.
 - The line of text a mail program shows after the subject is not on `RenderedLetter`, so an app's own gallery cannot show it.
-- A search field opened before anything is typed says "Nothing found" when `Search` needs a few letters first (`LynxPick`).
-- `LynxPick` over a fixed list has no arrow, so it does not look like something to choose from.
 - A bank named while its account number is still being typed: `LynxPick` has no row that only informs, so the name comes on leaving the field.
