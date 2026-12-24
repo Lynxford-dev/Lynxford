@@ -47,6 +47,22 @@ public sealed class FieldTests : BunitContext
     }
 
     [Fact]
+    public async Task A_live_number_is_put_into_its_format_only_when_the_user_leaves()
+    {
+        decimal? given = null;
+        IRenderedComponent<LynxNumberField<decimal?>> field = null!;
+        field = Render<LynxNumberField<decimal?>>(p => p.Add(x => x.Live, true).Add(x => x.Format, "N2")
+            .Add(x => x.ValueChanged, v => given = v));
+
+        await field.Find("input").ChangeAsync(new ChangeEventArgs { Value = "12," });
+        field.Render(p => p.Add(x => x.Value, given));
+        Assert.Equal((12m, "12,"), (given, field.Find("input").GetAttribute("value")));
+
+        await field.Find("input").FocusOutAsync(new());
+        Assert.Equal(12m.ToString("N2", CultureInfo.CurrentCulture), field.Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
     public async Task A_corrected_number_is_sent_even_when_it_is_the_same_as_before()
     {
         var page = Render<BookVisitForm>();

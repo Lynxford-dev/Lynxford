@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Lynxford.Blazor;
 
@@ -18,7 +19,24 @@ public sealed partial class LynxNumberField<T> : LynxTextInput<T>
     /// <summary>How the number is shown while it is not being edited: <c>N2</c> gives <c>1 234,50</c>.</summary>
     [Parameter] public string? Format { get; set; }
 
-    private string? Text => Unreadable is null ? Show(Value) : typed;
+    /// <summary>
+    /// For a total that follows the digits: the value also comes when the user stops typing for a moment. The text is put
+    /// into <see cref="Format"/> only when the user leaves the field.
+    /// </summary>
+    [Parameter] public bool Live { get; set; }
+
+    private string? Text => Unreadable is null && !IsBeingTyped ? Show(Value) : typed;
+
+    // Rewriting "12," as "12" would take the comma away from under the cursor.
+    private bool IsBeingTyped => Live && typed is not null && NumberText.TryRead<T>(typed, out var value) && Same(value, Value);
+
+    // Only a live field has something to do on leaving; the others do not call the server for it.
+    private EventCallback<FocusEventArgs> Leaving => Live ? EventCallback.Factory.Create<FocusEventArgs>(this, Leave) : default;
+
+    private void Leave()
+    {
+        if (Unreadable is null) typed = null;
+    }
 
     private Task ReadAsync(string? text)
     {

@@ -21,7 +21,7 @@
 
 <Sample Title="Number" Text="1,5 and 1.5 are the same. What is not a number stays on screen with an error, and the page keeps the last good value.">
     <LynxNumberField @bind-Value="price" Label="Price" Format="N2" Hint="May be empty" />
-    <LynxNumberField @bind-Value="count" Label="Pieces" Hint="A whole number" />
+    <LynxNumberField @bind-Value="count" Label="Pieces" Hint="@($"Live: {(price ?? 0) * count:N2} together")" Live />
     <output id="number-out">price = @(price?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "null"); count = @count</output>
 </Sample>
 

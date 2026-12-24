@@ -52,7 +52,7 @@ A user's colour is checked with `LynxTheme.IsColor` in the validator of the oper
 | Component | Value | For |
 |---|---|---|
 | `LynxTextField` | `string` | text; `Lines="4"`; `type="password"`, `type="search" Live` |
-| `LynxNumberField` | any number, nullable or not | `Format="N2"` |
+| `LynxNumberField` | any number, nullable or not | `Format="N2"`; `Live` for a total that follows the digits |
 | `LynxDateField` | `DateOnly`, `DateTime`, `TimeOnly` | typed (`26022026`) or picked; `Min`, `Max`, `Off="LynxCalendar.Weekend"` ([forms](decisions/forms.md)) |
 | `LynxCalendar` | `DateOnly?` | the same calendar, open on the page |
 | `LynxSelect` | any | one of a list; `Empty="Not assigned"` lets the user choose nothing (a nullable value); `Text` is shown for a value no longer on the list |
@@ -122,6 +122,7 @@ A dialog is a component whose markup is a `LynxDialog`. A form goes around it, s
 
 - Five toasts are shown at a time, the rest wait their turn, the first come first: `<LynxHost MaxToasts="3" />`. Good news stays
   5 seconds, bad news 10.
+- `Start` stands before the title (an icon, a photo), `End` in the title bar before the ✕ (the buttons of a file viewer).
 - In `Actions` the way out comes first: a first button that is not `Primary` or `Danger` stands on the left, the rest on the right.
 - A dialog that saves and stays open sets `Dialog.Saved = true`: the opener gets true however it is closed later.
 - It does not close while its form is saving. Going to another page closes it. One that throws is closed, logged, and says so.

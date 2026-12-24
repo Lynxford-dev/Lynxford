@@ -4,5 +4,6 @@
 
 <LynxFieldFrame Field="this">
     <input inputmode="decimal" autocomplete="off" @attributes="Control" type="text" @key="Drawn"
-           @bind:get="Text" @bind:set="ReadAsync" />
+           @bind:get="Text" @bind:set="ReadAsync"
+           data-lynx-live="@Live" @onfocusout="Leaving" />
 </LynxFieldFrame>
