@@ -9,4 +9,15 @@
     <PackageReference Include="FluentValidation" />
   </ItemGroup>
 
+  <!-- The packages that speak to the user look their texts up in LynxfordTexts. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lynxford.Blazor" />
+    <InternalsVisibleTo Include="Lynxford.Data" />
+    <InternalsVisibleTo Include="Lynxford.Email" />
+    <InternalsVisibleTo Include="Lynxford.Email.Blazor" />
+    <InternalsVisibleTo Include="Lynxford.Identity" />
+    <InternalsVisibleTo Include="Lynxford.Operations" />
+    <InternalsVisibleTo Include="Lynxford.Core.Tests" />
+  </ItemGroup>
+
 </Project>

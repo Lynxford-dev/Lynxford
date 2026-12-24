@@ -2,7 +2,7 @@ namespace Lynxford.Email;
 
 internal sealed class LetterCatalog(LetterRegistry registry, LetterRenderer renderer, LetterSender sender) : ILetterCatalog
 {
-    private static readonly Failure NoSample = Failure.NotFound("There is no such letter.");
+    private static Failure NoSample => Failure.NotFound(Texts.Say("Lynxford.Email.NoSample"));
 
     public IReadOnlyList<LetterInfo> Letters => registry.All;
 

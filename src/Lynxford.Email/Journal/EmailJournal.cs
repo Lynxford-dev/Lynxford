@@ -6,7 +6,7 @@ internal sealed class EmailJournal(
     EmailDatabase database, LetterRegistry registry, PictureStore pictures, EmailSeal seal, EmailAddresses addresses, TimeProvider time)
     : IEmailJournal
 {
-    private static readonly Failure NoLetter = Failure.NotFound("There is no such letter in the journal.");
+    private static Failure NoLetter => Failure.NotFound(Texts.Say("Lynxford.Email.NoLetter"));
 
     public async Task<PagedList<EmailSummary>> FindAsync(EmailFilter filter, CancellationToken ct = default)
     {
@@ -60,15 +60,15 @@ internal sealed class EmailJournal(
         if (await db.Set<EmailRecord>().AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, ct) is not { } email)
             return NoLetter;
         if (email.Status == EmailStatus.Queued)
-            return Failure.Business("This letter is still on its way.");
+            return Failure.Business(Texts.Say("Lynxford.Email.OnItsWay"));
         if (email.ExpiresAt <= now)
-            return Failure.Business("What this letter says is no longer true: its link or code has expired.", EmailFailureCodes.Expired);
+            return Failure.Business(Texts.Say(EmailFailureCodes.Expired), EmailFailureCodes.Expired);
         if (!email.KeepContent)
-            return Failure.Business("What was written in this letter is not kept, so it cannot be sent again.", EmailFailureCodes.NotKept);
+            return Failure.Business(Texts.Say(EmailFailureCodes.NotKept), EmailFailureCodes.NotKept);
 
         // Its pictures live as long as the new line does, not as the first one.
         if (seal.TryOpenBody(email.Body) is not { } body)
-            return Failure.Business("This letter cannot be opened any more: the key it was sealed with is gone.", EmailFailureCodes.NotKept);
+            return Failure.Business(Texts.Say("Lynxford.Email.KeyLost"), EmailFailureCodes.NotKept);
         await pictures.KeepAsync(await PictureStore.FindAsync(db, body.Html, ct), ct);
 
         var again = new EmailRecord

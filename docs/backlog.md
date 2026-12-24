@@ -30,17 +30,6 @@ What it has to do:
 - Decide which types it reads: entities and operations for sure. In a filter, null means "any", which is not `None`.
 - A list of choices built with `Enum.GetValues` shows `None` too; the select field has to leave it out.
 
-## Texts in the user's language
-
-**Seen in real projects** (2026-12-23): two apps speak Ukrainian, and `Lynxford.Blazor`, `Data`, `Operations` and `Identity` answer in
-English. Later, before the first app shows `Lynxford.Blazor` to its users.
-
-- Proposed: .NET resources (`.resx`) inside each package, chosen for all of them by one line of the app,
-  `CultureInfo.DefaultThreadCurrentUICulture`. `LynxTexts` stays, for an app's own words. A test: every English text is translated.
-- Not a package of translations: it would depend on all the others, and an app would get packages it does not use.
-- Until then the app sets `LynxTexts`, and replaces the failures of `Data` and `Operations` by their code. The three refusals of
-  impersonation in `Identity` have no code of their own.
-
 ## Charts
 
 **Seen in real projects** (2026-12-23): two charts drawn by hand in one app (a filled line over time, bars by day), and a planned

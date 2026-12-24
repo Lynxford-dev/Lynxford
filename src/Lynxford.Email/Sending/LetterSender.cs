@@ -21,8 +21,8 @@ internal sealed class LetterSender(
         return AddAsync(db, address, letter, ignoreCooldown: false, ct);
     }
 
-    private static readonly Failure TooSoon =
-        Failure.Business("This letter has just been sent. Wait a little before asking for another.", EmailFailureCodes.TooSoon);
+    private static Failure TooSoon =>
+        Failure.Business(Texts.Say(EmailFailureCodes.TooSoon), EmailFailureCodes.TooSoon);
 
     private async Task<Result<Guid>> SaveAsync(string address, ILetter letter, bool ignoreCooldown, CancellationToken ct)
     {
@@ -57,7 +57,7 @@ internal sealed class LetterSender(
         ArgumentNullException.ThrowIfNull(letter);
         // The address alone, without a name: "Olena <olena@example.com>" is not one.
         if (!MailAddress.TryCreate(address, out var parsed) || parsed.Address != address.Trim() || parsed.Address.Length > EmailRecordText.LongestAddress)
-            return Failure.Validation("This is not an email address.", nameof(address));
+            return Failure.Validation(Texts.Say("Lynxford.Email.NotAnAddress"), nameof(address));
         address = parsed.Address;
 
         var now = time.GetUtcNow().UtcDateTime;

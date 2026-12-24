@@ -151,7 +151,7 @@ stays `Sent`.
 `o.Assemblies = [typeof(CreateClientRequest), typeof(LynxEmailJournal)]`.
 
 ```csharp
-builder.Services.AddLynxfordEmailBlazor(t => t.SendAgain = "Надіслати ще раз");   // the texts are yours
+builder.Services.AddLynxfordEmailBlazor(t => t.SendAgain = "Надіслати ще раз");   // or in the app's file of texts
 ```
 
 ```html

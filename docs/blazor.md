@@ -12,6 +12,8 @@ and `LynxLoad` send operations, so the app has [the pipeline](guide.md#the-pipel
 builder.Services.AddLynxfordBlazor(t => t.NotANumber = "Введіть число.");   // every built-in text can be replaced
 ```
 
+A whole language goes into [a file of texts](guide.md#texts-in-the-users-language) instead.
+
 Dates and numbers follow the thread's culture. An app that keeps its threads on the invariant one names the language there too:
 `t.Culture = CultureInfo.GetCultureInfo("uk-UA")`. "Today" is the server's day; when the users are elsewhere, `t.TimeZone` says where.
 

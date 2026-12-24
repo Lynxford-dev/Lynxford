@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Lynxford.Email.NoLetter" xml:space="preserve"><value>There is no such letter in the journal.</value></data>
+  <data name="Lynxford.Email.NoSample" xml:space="preserve"><value>There is no such letter.</value></data>
+  <data name="Lynxford.Email.OnItsWay" xml:space="preserve"><value>This letter is still on its way.</value></data>
+  <data name="Lynxford.Email.Expired" xml:space="preserve"><value>What this letter says is no longer true: its link or code has expired.</value></data>
+  <data name="Lynxford.Email.NotKept" xml:space="preserve"><value>What was written in this letter is not kept, so it cannot be sent again.</value></data>
+  <data name="Lynxford.Email.KeyLost" xml:space="preserve"><value>This letter cannot be opened any more: the key it was sealed with is gone.</value></data>
+  <data name="Lynxford.Email.TooSoon" xml:space="preserve"><value>This letter has just been sent. Wait a little before asking for another.</value></data>
+  <data name="Lynxford.Email.NotAnAddress" xml:space="preserve"><value>This is not an email address.</value></data>
+</root>

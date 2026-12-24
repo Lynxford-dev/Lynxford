@@ -1,4 +1,7 @@
+using System.Collections;
+using System.Globalization;
 using System.Reflection;
+using System.Resources;
 using System.Text.RegularExpressions;
 
 namespace Lynxford.Conventions;
@@ -212,6 +215,39 @@ public static partial class LynxfordConventions
 
         Report(offenders, "These #pragma warning disable lines do not say why; add // and the reason on the same line");
     }
+
+    /// <summary>
+    /// The app's file of texts, the one it gives to <c>LynxfordTexts.Use</c>, says everything the Lynxford packages beside the test say:
+    /// no key is missing, none is unknown (misspelt, or gone from the packages), and each text has the same <c>{0}</c> as the English
+    /// one. It reads the main file, not those of other languages. <paramref name="except"/> names the keys that stay English.
+    /// </summary>
+    public static void TextsAreTranslated(ResourceManager texts, params string[] except)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        var english = Directory.EnumerateFiles(AppContext.BaseDirectory, "Lynxford.*.dll")
+            .Select(file => Assembly.Load(Path.GetFileNameWithoutExtension(file)))
+            .Where(a => a.GetManifestResourceInfo($"{a.GetName().Name}.Texts.resources") is not null)
+            .SelectMany(a => TextsOf(new($"{a.GetName().Name}.Texts", a)))
+            .ToDictionary();
+        NeedsSomething(english.Count > 0, AppContext.BaseDirectory, "Lynxford packages with texts");
+        var own = TextsOf(texts);
+
+        // The app may keep texts of its own in the same file.
+        Report(own.Keys.Where(k => k.StartsWith("Lynxford.", StringComparison.Ordinal) && !english.ContainsKey(k)),
+            "No Lynxford package has these texts");
+        Report(own.Where(t => english.TryGetValue(t.Key, out var original) && !Gaps(t.Value).SetEquals(Gaps(original))).Select(t => t.Key),
+            "These texts do not have the same {0} as the English ones");
+        Report(english.Keys.Where(k => !own.ContainsKey(k)), "These texts of Lynxford are not translated", except);
+    }
+
+    private static Dictionary<string, string> TextsOf(ResourceManager texts) =>
+        texts.GetResourceSet(CultureInfo.InvariantCulture, createIfNotExists: true, tryParents: true)!
+            .Cast<DictionaryEntry>().ToDictionary(e => (string)e.Key, e => e.Value as string ?? "");
+
+    private static HashSet<string> Gaps(string text) => [.. Gap().Matches(text).Select(m => m.Value)];
+
+    [GeneratedRegex(@"\{\d+")]
+    private static partial Regex Gap();
 
     // What a person could have filled in wrong. An id, a flag or an enum comes from the page, and the handler looks the id up anyway.
     private static bool HasInput(Type operation) =>

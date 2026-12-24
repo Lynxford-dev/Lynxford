@@ -18,6 +18,7 @@ revisited on evidence, not taste.
 | [encryption](encryption.md) | Encrypted columns, keys by version, a guard on queries |
 | [packages](packages.md) | How the packages are split, named and versioned |
 | [settings](settings.md) | Settings are found by themselves and checked at startup |
+| [texts](texts.md) | The packages speak English; an app brings its own words |
 | [cache](cache.md) | Nothing is cached unless the read says so |
 | [timings](timings.md) | Timings stay in the app's database, logs leave it |
 | [identity](identity.md) | Users, roles, signing in, deleting, impersonation |

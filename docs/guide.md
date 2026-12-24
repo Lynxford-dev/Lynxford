@@ -515,6 +515,26 @@ One server needs nothing of this. With two, or with a container that is replaced
 - **The per-IP sign-in limit** is counted by each server on its own, so two servers let twice as many tries through.
 - `Lynxford.Timings` and `Lynxford.Email` are made for it: the totals add up in the database, a letter is taken by one server.
 
+## Texts in the user's language
+
+The packages speak English. An app in another language adds one file, `LynxfordStrings.resx`, for all of them, and names it at startup
+([texts](decisions/texts.md)):
+
+```csharp
+LynxfordTexts.Use(new ResourceManager("MyApp.LynxfordStrings", typeof(Program).Assembly));   // namespace and folders, then the file
+```
+
+It holds only the keys the app wants to change; the rest stays English. The keys are in the `Texts.resx` of each package under
+[src](../src):
+
+| Key | English |
+|---|---|
+| `Lynxford.Concurrency` | Someone else changed this record. Reload it and try again. |
+| `Lynxford.Blazor.CheckFields` | Check: |
+
+With one language the words go into `LynxfordStrings.resx` itself. With several, `LynxfordStrings.uk.resx` lies beside it and is chosen by
+`CurrentUICulture`, for each user when the app calls `UseRequestLocalization`.
+
 ## The architecture tests
 
 ```csharp
@@ -532,6 +552,7 @@ public class ConventionTests
     [Fact] public void Handlers_are_internal() => LynxfordConventions.HandlersAreInternal(App);
     [Fact] public void Every_domain_event_has_a_handler() => LynxfordConventions.EveryDomainEventHasAHandler(App);
     [Fact] public void Every_DbSet_is_an_entity() => LynxfordConventions.EveryDbSetIsAnEntity(typeof(AppDbContext));
+    [Fact] public void Texts_are_translated() => LynxfordConventions.TextsAreTranslated(new("MyApp.LynxfordStrings", typeof(MainLayout).Assembly));
 
     // A folder next to this file, found from its path at compile time.
     private static string Folder(string relative, [CallerFilePath] string here = "") =>

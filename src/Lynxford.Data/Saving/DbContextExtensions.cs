@@ -24,13 +24,13 @@ public static class DbContextExtensions
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Failure.Conflict("Someone else changed this record. Reload it and try again.", FailureCodes.Concurrency);
+            return Failure.Conflict(Texts.Say(FailureCodes.Concurrency), FailureCodes.Concurrency);
         }
         catch (UniqueConstraintException ex)
         {
             if (IndexBuilderExtensions.DuplicateMessageOf(ex) is { } message)
                 return Failure.Conflict(message);
-            return Failure.Conflict("This value is already taken.", FailureCodes.Duplicate);
+            return Failure.Conflict(Texts.Say(FailureCodes.Duplicate), FailureCodes.Duplicate);
         }
     }
 

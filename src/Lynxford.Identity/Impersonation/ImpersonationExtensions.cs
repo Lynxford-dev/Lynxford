@@ -31,11 +31,11 @@ public static class ImpersonationExtensions
         ArgumentNullException.ThrowIfNull(target);
 
         if (signIn.Context.User.ImpersonatorId() is not null)
-            return Failure.Business("Stop working as the current user first.");
+            return Failure.Business(Texts.Say("Lynxford.Identity.AlreadyImpersonating"));
         if (target.BlockedAt is not null || target.DeletedAt is not null)
-            return Failure.Forbidden("This user is blocked or deleted.");
+            return Failure.Forbidden(Texts.Say("Lynxford.Identity.UserIsGone"));
         if (await signIn.UserManager.IsInRoleAsync(target, LynxfordRoles.Admin))
-            return Failure.Forbidden("An admin cannot be worked as.");
+            return Failure.Forbidden(Texts.Say("Lynxford.Identity.UserIsAdmin"));
 
         var principal = await signIn.CreateUserPrincipalAsync(target);
         var identity = (ClaimsIdentity)principal.Identity!;

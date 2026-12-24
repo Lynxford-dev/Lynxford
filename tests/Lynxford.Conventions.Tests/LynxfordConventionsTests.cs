@@ -1,5 +1,7 @@
 using System.Reflection;
+using System.Resources;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using Lynxford.Conventions.Tests.Samples.Shop;
 
 namespace Lynxford.Conventions.Tests;
@@ -143,6 +145,44 @@ public class LynxfordConventionsTests
     {
         LynxfordConventions.SuppressionsSayWhy(Folder("../../src"));
     }
+
+    [Fact]
+    public void A_file_with_every_text_passes_and_may_hold_the_apps_own() => LynxfordConventions.TextsAreTranslated(Texts("AllTexts"));
+
+    [Fact]
+    public void A_text_that_is_not_translated_is_named_unless_it_stays_english()
+    {
+        var error = Assert.ThrowsAny<Exception>(() => LynxfordConventions.TextsAreTranslated(Texts("MissingText")));
+
+        Assert.Contains("Lynxford.Concurrency", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Lynxford.Duplicate", error.Message, StringComparison.Ordinal);
+        LynxfordConventions.TextsAreTranslated(Texts("MissingText"), "Lynxford.Concurrency");
+    }
+
+    [Fact]
+    public void A_misspelt_key_of_a_text_is_named() =>
+        Assert.Contains("Lynxford.Concurency", Assert.ThrowsAny<Exception>(() => LynxfordConventions.TextsAreTranslated(Texts("UnknownText"))).Message,
+            StringComparison.Ordinal);
+
+    [Fact]
+    public void A_text_with_another_gap_than_the_english_one_is_named() =>
+        Assert.Contains("Lynxford.PermissionDenied", Assert.ThrowsAny<Exception>(() => LynxfordConventions.TextsAreTranslated(Texts("ExtraGapText"))).Message,
+            StringComparison.Ordinal);
+
+    [Fact]
+    public void Every_key_written_in_a_package_is_in_its_file_of_texts()
+    {
+        var missing = Directory.EnumerateFiles(Folder("../../src"), "Texts.cs", SearchOption.AllDirectories)
+            .Select(file => Path.GetDirectoryName(file)!)
+            .SelectMany(package => Directory.EnumerateFiles(package, "*.cs", SearchOption.AllDirectories)
+                .SelectMany(file => Regex.Matches(File.ReadAllText(file), "Texts\\.Say\\(\"(.+?)\"\\)"))
+                .Select(m => m.Groups[1].Value)
+                .Where(key => !File.ReadAllText(Path.Combine(package, "Texts.resx")).Contains($"\"{key}\"", StringComparison.Ordinal)));
+
+        Assert.Empty(missing);
+    }
+
+    private static ResourceManager Texts(string name) => new($"Lynxford.Conventions.Tests.Samples.{name}", Samples);
 
     // The test project's source folder, found from this file's path at compile time.
     private static string Folder(string relative, [CallerFilePath] string here = "") =>

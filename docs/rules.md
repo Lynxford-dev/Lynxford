@@ -105,6 +105,7 @@ Relax a rule only with a written reason: `.editorconfig` for a project, `#pragma
 | Every domain event has a handler | Lynxford, [domain-events](decisions/domain-events.md) | test: `EveryDomainEventHasAHandler` |
 | Each feature registers its services in its own `IServiceInstaller`; there is no central registration list | Lynxford, [pipeline](decisions/pipeline.md) | review |
 | Business code takes no outside SDK directly (`Azure.*`, `HttpClient`, bots) | Microsoft, Clean Architecture dependency rule | test: `DoesNotDependOn` |
+| An app in another language translates every text of the packages | Lynxford, [texts](decisions/texts.md) | test: `TextsAreTranslated` |
 
 ## Considered and dropped
 
