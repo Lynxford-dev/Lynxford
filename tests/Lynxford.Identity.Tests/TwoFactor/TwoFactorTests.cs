@@ -137,6 +137,38 @@ public class TwoFactorTests
         Assert.False(await users.VerifyUserTokenAsync(user, EmailCode, "confirm", code));
     }
 
+    [Fact]
+    public async Task Skipping_two_factor_signs_in_with_the_password_alone()
+    {
+        await using var app = await TestApp.CreateAsync(configure: s =>
+            s.Configure<LynxfordIdentityOptions>(o => o.SkipTwoFactor = true));
+        await using var scope = app.CreateAsyncScope();
+        var user = await AddTwoFactorUserAsync(scope.ServiceProvider);
+
+        var result = await TestApp.SignIn(scope.ServiceProvider).PasswordSignInAsync(user.UserName!, TestApp.Password, false, false);
+
+        Assert.True(result.Succeeded);
+    }
+
+    [Fact]
+    public async Task Skipping_two_factor_lets_a_role_that_needs_it_count()
+    {
+        await using var app = await TestApp.CreateAsync(configure: s => s.Configure<LynxfordIdentityOptions>(o =>
+        {
+            o.RolesThatNeedTwoFactor.Add(LynxfordRoles.Admin);
+            o.SkipTwoFactor = true;
+        }));
+        await using var scope = app.CreateAsyncScope();
+        var signIn = TestApp.SignIn(scope.ServiceProvider);
+        var user = await TestApp.AddUserAsync(scope.ServiceProvider);
+        await signIn.UserManager.AddToRoleAsync(user, LynxfordRoles.Admin);
+
+        var session = await signIn.CreateUserPrincipalAsync(user);
+
+        Assert.True(session.IsInRole(LynxfordRoles.Admin));
+        Assert.True(session.HasClaim(LynxfordClaims.TwoFactor, "true"));
+    }
+
     private static async Task AddAdminClaimAsync(IServiceProvider scope, Claim claim)
     {
         var roles = scope.GetRequiredService<RoleManager<IdentityRole<Guid>>>();

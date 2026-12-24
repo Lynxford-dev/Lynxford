@@ -31,12 +31,16 @@ internal sealed class LynxfordSignInManager<TUser>(
         var principal = await base.CreateUserPrincipalAsync(user);
         var identity = (ClaimsIdentity)principal.Identity!;
         // Not the flag alone: with no way to get a code, Identity signs the user in with the password only.
-        if (await IsTwoFactorEnabledAsync(user))
+        if (lynxford.Value.SkipTwoFactor || await IsTwoFactorEnabledAsync(user))
             identity.AddClaim(new Claim(LynxfordClaims.TwoFactor, "true"));
         else
             await LeaveOutRolesAsync(identity, user);
         return principal;
     }
+
+    // Password and external sign-in both ask this before they ask for a code.
+    public override async Task<bool> IsTwoFactorEnabledAsync(TUser user) =>
+        !lynxford.Value.SkipTwoFactor && await base.IsTwoFactorEnabledAsync(user);
 
     // The role goes together with the claims it brought, unless the user has the same claim from elsewhere.
     private async Task LeaveOutRolesAsync(ClaimsIdentity identity, TUser user)

@@ -10,6 +10,12 @@ public sealed class LynxfordIdentityOptions
     public ISet<string> RolesThatNeedTwoFactor { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Turns two-factor off for the whole app: nobody is asked for a code, not even a user who has it on, and the roles
+    /// of <see cref="RolesThatNeedTwoFactor"/> count. For a developer's machine, or an app that does not want it. Off by default.
+    /// </summary>
+    public bool SkipTwoFactor { get; set; }
+
+    /// <summary>
     /// How many requests one IP may make to the <see cref="LynxfordRateLimits.SignIn"/> pages per
     /// <see cref="SignInWindow"/>; more get 429. Lockout stops guessing one account; this stops one client trying many.
     /// </summary>

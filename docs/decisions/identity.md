@@ -25,6 +25,9 @@ Every app wrote the same parts around ASP.NET Core Identity again: a user with a
 - **30 requests in 15 minutes per IP** on the sign-in pages (`LynxfordRateLimits.SignIn`); an IPv6 client is counted by its /64.
 - **Two-factor by an emailed code** of 6 digits, alive 10 to 15 minutes. `RolesThatNeedTwoFactor` leaves such a role and its claims out of a session
   without it.
+- **`SkipTwoFactor` turns the second step off for the whole app**: on a developer's machine, or where nobody wants it. Such roles count then, and the
+  session says two-factor is on, so no policy of the app needs a second version. It works in every environment, Production too: which app needs
+  two-factor is the app's choice. A user who has it on is not asked either.
 - **An external login finds the account by the provider's id**, never by email. The email counts only for the first time and only when the provider
   vouches for it: no account → a new one; a confirmed one → the owner links it from their own page; **an unconfirmed one → taken over, after its
   password, logins, passkeys, second factor and phone are gone**. Whoever registered it never proved the mailbox.

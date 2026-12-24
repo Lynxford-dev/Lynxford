@@ -280,6 +280,9 @@ it. A role can count only with two-factor on, as a setting:
 .AddLynxford<User>(o => o.RolesThatNeedTwoFactor.Add(LynxfordRoles.Admin));   // an admin without 2FA is a plain user
 ```
 
+`o.SkipTwoFactor = true` turns two-factor off for the whole app: nobody is asked for a code, and those roles count. To have it
+off only on a developer's machine, take the value from `appsettings.Development.json`.
+
 Every page that takes a password, a code or an email gets a per-IP limit, 30 requests per 15 minutes by default:
 
 ```csharp
