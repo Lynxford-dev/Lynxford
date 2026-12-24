@@ -17,4 +17,7 @@ public sealed partial class LynxChoice<T> : LynxInput<T>
 
     /// <summary>What an option looks like, when a text is not enough: a coloured status, a person with a photo.</summary>
     [Parameter] public RenderFragment<LynxOption<T>>? OptionContent { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => Answered = Options.Any(o => Same(o.Value, Value));
 }

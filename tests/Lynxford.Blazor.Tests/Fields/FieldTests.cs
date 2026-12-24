@@ -186,6 +186,15 @@ public sealed class FieldTests : BunitContext
     }
 
     [Fact]
+    public void A_choice_keeps_a_line_for_an_error_only_when_nothing_was_chosen_at_first()
+    {
+        var page = Render<BookVisitForm>();
+
+        Assert.Empty(page.FindComponent<LynxChoice<VisitKind>>().FindAll(".lynx-help"));
+        Assert.Single(page.FindComponent<LynxSelect<Guid?>>().FindAll(".lynx-help"));
+    }
+
+    [Fact]
     public async Task A_field_works_without_a_form()
     {
         string? typed = null;

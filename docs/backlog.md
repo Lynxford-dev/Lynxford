@@ -112,5 +112,3 @@ Wrong in the package, to be fixed:
 
 - `DialogErrorBoundary` is internal, but Razor still sees it in the app: an app with a component of the same name does not build
   (RZ9985) until it writes the full name. Rename it to `LynxDialogBoundary`, and check the other internal components.
-- `LynxButton` whose `OnClick` waits for a dialog spins behind that dialog for as long as it is open.
-- `LynxChoice` and `LynxSelect` keep an empty line for a hint, so a form of several choices is taller than it has to be.

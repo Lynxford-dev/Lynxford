@@ -26,8 +26,11 @@ public abstract class LynxField : LynxFormField
     internal string LabelId => $"{Id}-label";
     internal string HelpId => $"{Id}-help";
 
+    // An option was chosen from the start, so leaving the field cannot bring an error.
+    private protected bool Answered { get; set; }
+
     // In a form the line is always there: one that appeared on leaving the field would push the button from under the click.
-    internal bool HasHelp => Form is not null || Error is not null || Hint is not null;
+    internal bool HasHelp => (Form is not null && !Answered) || Error is not null || Hint is not null;
 
     /// <summary>
     /// The attributes of the element the user types in: <c>&lt;input @attributes="Control" … /&gt;</c>. The page's own ones,

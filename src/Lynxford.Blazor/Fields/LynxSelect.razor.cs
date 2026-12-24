@@ -22,6 +22,9 @@ public sealed partial class LynxSelect<T> : LynxInput<T>
     [Parameter] public string? Text { get; set; }
 
     /// <inheritdoc />
+    protected override void OnInitialized() => Answered = Options.Any(o => Same(o.Value, Value));
+
+    /// <inheritdoc />
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
