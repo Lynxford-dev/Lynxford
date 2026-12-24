@@ -108,5 +108,3 @@ Differs from app to app, stays in the app for now:
 - WebP pictures in a letter: `LetterPicture` refuses them, rightly, so an app that stores WebP logos sends letters without them.
 - The line of text a mail program shows after the subject is not on `RenderedLetter`, so an app's own gallery cannot show it.
 - A bank named while its account number is still being typed: `LynxPick` has no row that only informs, so the name comes on leaving the field.
-- A row removed from a list in a form leaves its error behind, in the line by the buttons, until the next change: `LynxForm` checks when
-  a field changes, not when one goes away.

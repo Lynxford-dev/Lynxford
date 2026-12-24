@@ -1,0 +1,22 @@
+@namespace Lynxford.Blazor.Tests
+@using Lynxford.Blazor
+@using Microsoft.AspNetCore.Components.Web
+
+<LynxForm Operation="() => command">
+    @for (var i = 0; i < command.Contacts.Count; i++)
+    {
+        var index = i;
+        <LynxTextField @bind-Value="command.Contacts[index].Email" Label="Email" />
+        <button type="button" class="remove" @onclick="() => command.Contacts.RemoveAt(index)">Remove</button>
+    }
+    <LynxFormErrors />
+    <LynxSubmit>Save</LynxSubmit>
+</LynxForm>
+
+@code {
+    private SaveContacts command = new([]);
+
+    [Parameter, EditorRequired] public string[] Emails { get; set; } = [];
+
+    protected override void OnInitialized() => command = new([.. Emails.Select(e => new ContactRow { Email = e })]);
+}

@@ -79,6 +79,33 @@ public sealed class FormEdgeTests : ComponentTest
         Assert.Equal(0, form.Saved);
     }
 
+    [Theory]
+    [InlineData("wrong", "Email is wrong")]
+    [InlineData("taken", "Email is taken")]
+    public async Task A_removed_row_takes_its_error_with_it(string email, string error)
+    {
+        var page = Render<ContactsForm>(p => p.Add(x => x.Emails, [email, "ann@example.com"]));
+        await page.Find("form").SubmitAsync();
+        Assert.Contains(error, page.Markup, StringComparison.Ordinal);
+
+        await page.Find(".remove").ClickAsync(new());
+
+        await page.WaitForAssertionAsync(() => Assert.DoesNotContain(error, page.Markup, StringComparison.Ordinal));
+        Assert.Equal("ann@example.com", page.Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task A_row_that_is_still_wrong_keeps_its_error_when_another_is_removed()
+    {
+        var page = Render<ContactsForm>(p => p.Add(x => x.Emails, ["ann@example.com", "wrong"]));
+        await page.Find("form").SubmitAsync();
+
+        await page.Find(".remove").ClickAsync(new());
+
+        await page.WaitForAssertionAsync(() => Assert.Equal("Email is wrong", page.Find(".lynx-help").TextContent));
+        Assert.Single(page.FindAll("input"));
+    }
+
     [Fact]
     public void The_form_takes_html_attributes() => Assert.Equal("FORM", Render<EdgeForm>().Find("#edge").TagName);
 }

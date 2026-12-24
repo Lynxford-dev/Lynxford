@@ -17,6 +17,7 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     private List<FieldError> serverErrors = [];
     private bool submitted;
     private bool goToFirstError;
+    private bool fieldLeft;
     private bool gone;
     private LynxFormField? goTo;
     private LynxFormSection? revealed;
@@ -133,6 +134,13 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     {
         fields.Remove(field);
         touched.Remove(field);
+        if (gone || (requestErrors.Count == 0 && serverErrors.Count == 0)) return;
+        // The rows below a removed one move up: what the server said about the list by number is about other rows now.
+        var list = field.Path[..(field.Path.LastIndexOf('[') + 1)];
+        if (list.Length > 0) serverErrors.RemoveAll(e => e.Field.StartsWith(list, StringComparison.Ordinal));
+        // Checked after the render: a row takes several fields with it, and the others learn their new places first.
+        fieldLeft = true;
+        StateHasChanged();
     }
 
     internal string? ErrorOf(LynxFormField field) =>
@@ -144,6 +152,11 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     {
         touched.Add(field);
         serverErrors.RemoveAll(e => e.Field == field.Path);
+        await CheckAgainAsync();
+    }
+
+    private async Task CheckAgainAsync()
+    {
         if (await BuildAsync() is { } operation) await CheckAsync(operation);
         Notify();
     }
@@ -190,6 +203,11 @@ public sealed partial class LynxForm : ComponentBase, IAsyncDisposable
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (fieldLeft)
+        {
+            fieldLeft = false;
+            await CheckAgainAsync();
+        }
         if (goToFirstError)
         {
             goToFirstError = false;
