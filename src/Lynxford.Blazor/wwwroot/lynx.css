@@ -681,7 +681,9 @@
 
 /* What Blazor has taken off the page is put back by the script for this last moment, out of reach. */
 .lynx-leaving { pointer-events: none; animation: lynx-fade-in var(--lynx-speed) reverse forwards; }
-.lynx-leaving > :where(.lynx-dialog) { animation: lynx-rise var(--lynx-speed) reverse forwards; }
+/* Put back, everything inside would play its entrance again. A dialog may stand deeper, inside its form. */
+.lynx-leaving :where(*) { animation: none; }
+.lynx-leaving :where(.lynx-dialog) { animation: lynx-rise var(--lynx-speed) reverse forwards; }
 
 @keyframes lynx-shimmer { from { background-position: -25rem 0; } to { background-position: 25rem 0; } }
 @keyframes lynx-fade-in { from { opacity: 0; } }
