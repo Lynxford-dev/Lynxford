@@ -84,8 +84,9 @@ It only shows what it was given: `@inject` is refused at the start, and `OnIniti
 that has to live without Blazor, or whose view needs a service, is two files: a record `RepairReady : ILetter<RepairReady>` and a view
 with `@inherits LetterView<RepairReady>`, which reads `@Letter.Bike`.
 
-Three more properties when they are needed: `ValidFor` (after this time it is not sent: a code, a link), `Cooldown` (the same letter to
-the same address not more often than this) and `KeepContent`.
+Four more properties when they are needed: `ValidFor` (after this time it is not sent: a code, a link), `Cooldown` (the same letter to
+the same address not more often than this), `Purpose` (a letter that serves several things, a code to sign in and a code to change the
+password, has a cooldown for each) and `KeepContent`.
 
 **`KeepContent => false`: the journal does not keep what is written in it.** Nobody sees the subject or the text there, both are erased as
 soon as the letter is sent or given up, and it cannot be sent again; who got it, when and whether it arrived stays. It is the default for a

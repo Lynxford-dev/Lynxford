@@ -81,6 +81,16 @@ public class SendingTests
     }
 
     [Fact]
+    public async Task Each_purpose_of_a_letter_has_a_cooldown_of_its_own()
+    {
+        await using var app = await TestApp.CreateAsync();
+        Assert.True((await app.SendAsync("olena@example.com", new SignInCode("1") { Purpose = "sign-in" })).IsSuccess);
+
+        Assert.True((await app.SendAsync("olena@example.com", new SignInCode("2") { Purpose = "new-password" })).IsSuccess);
+        Assert.Equal(EmailFailureCodes.TooSoon, (await app.SendAsync("olena@example.com", new SignInCode("3") { Purpose = "sign-in" })).Failure!.Code);
+    }
+
+    [Fact]
     public async Task Outside_of_production_every_letter_goes_to_one_address()
     {
         await using var app = await TestApp.CreateAsync(settings: new() { RedirectAllTo = "dev@example.com" });

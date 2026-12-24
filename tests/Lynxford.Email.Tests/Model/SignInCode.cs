@@ -9,4 +9,6 @@ public sealed record SignInCode(string Code) : ILetter<SignInCode>
     public TimeSpan? ValidFor => TimeSpan.FromMinutes(10);
 
     public TimeSpan Cooldown => TimeSpan.FromMinutes(1);
+
+    public string? Purpose { get; init; }
 }

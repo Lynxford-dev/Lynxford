@@ -73,7 +73,7 @@ internal sealed class EmailJournal(
 
         var again = new EmailRecord
         {
-            To = email.To, RedirectedTo = addresses.RedirectAllTo, Letter = email.Letter, Subject = email.Subject, Body = email.Body, KeepContent = true,
+            To = email.To, RedirectedTo = addresses.RedirectAllTo, Letter = email.Letter, Purpose = email.Purpose, Subject = email.Subject, Body = email.Body, KeepContent = true,
             QueuedAt = now, NextAttemptAt = now, ExpiresAt = email.ExpiresAt, RepeatOf = email.Id,
         };
         again.DomainEvents.Add(new EmailQueued(again));

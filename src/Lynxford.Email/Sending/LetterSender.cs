@@ -29,7 +29,7 @@ internal sealed class LetterSender(
         ArgumentNullException.ThrowIfNull(letter);
         if (ignoreCooldown || letter.Cooldown <= TimeSpan.Zero || string.IsNullOrWhiteSpace(address))
             return await SaveNowAsync(address, letter, ignoreCooldown, ct);
-        var (to, name) = (address.Trim(), letter.GetType().Name);
+        var (to, name) = (address.Trim(), $"{letter.GetType().Name}/{letter.Purpose}");
         // "Send the code again" pressed twenty times at once would otherwise find no letter yet twenty times.
         if (!saving.Begin(to, name)) return TooSoon;
         try
@@ -62,7 +62,7 @@ internal sealed class LetterSender(
 
         var now = time.GetUtcNow().UtcDateTime;
         var name = letter.GetType().Name;
-        if (!ignoreCooldown && letter.Cooldown > TimeSpan.Zero && await SentSinceAsync(db, address, name, now - letter.Cooldown, ct))
+        if (!ignoreCooldown && letter.Cooldown > TimeSpan.Zero && await SentSinceAsync(db, address, name, letter.Purpose, now - letter.Cooldown, ct))
             return TooSoon;
 
         var drawn = await renderer.RenderAsync(letter, ct);
@@ -72,6 +72,7 @@ internal sealed class LetterSender(
             To = address,
             RedirectedTo = addresses.RedirectAllTo,
             Letter = name,
+            Purpose = letter.Purpose,
             Subject = seal.Close(drawn.Subject),
             Body = seal.Close(new EmailBody(drawn.MailHtml, drawn.Text)),
             KeepContent = letter.KeepContent,
@@ -85,7 +86,8 @@ internal sealed class LetterSender(
     }
 
     // With SendWithSaveAsync two requests in the same instant can both pass: the save is the caller's, and so is its lock.
-    private static Task<bool> SentSinceAsync(DbContext db, string address, string letter, DateTime since, CancellationToken ct) =>
-        db.Set<EmailRecord>().AnyAsync(e => e.To == address && e.Letter == letter && e.QueuedAt > since
+    private static Task<bool> SentSinceAsync(
+        DbContext db, string address, string letter, string? purpose, DateTime since, CancellationToken ct) =>
+        db.Set<EmailRecord>().AnyAsync(e => e.To == address && e.Letter == letter && e.Purpose == purpose && e.QueuedAt > since
             && e.Status != EmailStatus.Failed && e.Status != EmailStatus.Expired, ct);
 }

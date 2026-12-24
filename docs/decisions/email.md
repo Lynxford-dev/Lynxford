@@ -55,5 +55,6 @@ Letters were HTML strings with `{{Name}}` in them: a misspelt one went out to a 
 - Changing a text means a release. How it looks in a real Outlook is checked there.
 - The Data Protection keys are kept, and not in the same database: its copy would open the letters. Without them the journal has no texts.
 - `Delivered` and `Bounced` come only when the app passes on the service's reports, in any order: a letter that bounced stays so.
+- A cooldown counts the letter's type and its `Purpose`: a code to sign in does not hold back a code to change the password.
 - The cooldown is kept by one server: two of them, or `SendWithSaveAsync`, may let a second letter through.
 - The names of the recurring jobs hold the app's name, so two apps can share one Hangfire storage.

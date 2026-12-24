@@ -12,6 +12,9 @@ internal sealed class EmailRecord : Entity<Guid>
 
     public required string Letter { get; init; }
 
+    // Only for the cooldown: ILetter.Purpose.
+    public string? Purpose { get; init; }
+
     public required byte[] Subject { get; set; }
 
     public required byte[] Body { get; set; }
