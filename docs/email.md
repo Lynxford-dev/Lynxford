@@ -1,7 +1,7 @@
 # Lynxford.Email
 
 Letters written as `.razor` components, sent in the background with retries, every one in a journal. The reasons are in
-[0040](decisions/0040-a-letter-is-a-razor-component.md)–[0044](decisions/0044-mail-pages-are-a-separate-package.md); a working app is
+[email](decisions/email.md); a working app is
 `samples/Lynxford.Email.Demo` (`dotnet run`, no Docker needed).
 
 ## Set-up
@@ -18,7 +18,7 @@ builder.Services.AddTransient<IEmailTransport, SmtpTransport>();             // 
 ```
 
 The addresses come from the configuration, through a class of yours that implements `IEmailSettings`
-([0054](decisions/0054-settings-are-found-and-checked-at-startup.md)); what your transport needs may live in the same class:
+([settings](decisions/settings.md)); what your transport needs may live in the same class:
 
 ```csharp
 internal sealed class MailSettings : ISettings, IEmailSettings, ISmtpSettings
@@ -45,8 +45,9 @@ missing (a transport, the sender's address, the tables, domain events, a letter'
 
 | Option of `AddLynxfordEmail` | Default |
 |---|---|
-| `KeepFor` | 90 days |
+| `KeepFor` | 90 days; `TimeSpan.MaxValue` is for ever |
 | `RetryDelays` | 1 min, 5 min, 15 min, 1 h, 3 h, 8 h |
+| `Queue` | the common Hangfire queue; with one of its own, `AddHangfireServer(o => o.Queues = ["letters", "default"])` |
 | `Theme` | colours, font and corner radius of the letters |
 
 Where test letters go, in `appsettings.Development.json` or the user secrets: `{ "Mail": { "RedirectAllTo": "me@example.com" } }`. The real
@@ -97,6 +98,8 @@ Blocks: `LetterLayout`, `LetterText`, `LetterButton`, `LetterLink`, `LetterCode`
 
 ## Sending
 
+`letters` is an `ILetterSender` from the constructor.
+
 ```csharp
 var queued = await letters.SendAsync(user.Email, new RepairReadyEmail { … });     // on its own
 
@@ -112,8 +115,9 @@ await db.SaveChangesAsync(ct);
 ## The mail service
 
 Return the service's id when it took the letter, a `Failure` when it never will, and let everything else throw: it is tried again.
+When the app cannot learn or write down whether a letter went out, it is sent once more and then given up: two copies at most.
 
-**SMTP**: the whole class is `samples/Lynxford.Email.Demo/Mail/SmtpTransport.cs`.
+**SMTP**: the whole class is `samples/Lynxford.Email.Demo/Mail/SmtpTransport.cs`; the demo's `MailServiceSwitch` in it plays an outage, leave it out.
 
 **Azure Communication Services** (a sketch, not run here; check it against the SDK you install):
 
@@ -125,8 +129,14 @@ internal sealed class AzureTransport(EmailClient client) : IEmailTransport
         var message = new EmailMessage(email.From.Address, email.To, new EmailContent(email.Subject) { Html = email.Html, PlainText = email.Text });
         foreach (var p in email.Pictures)
             message.Attachments.Add(new EmailAttachment(p.Id, p.ContentType, BinaryData.FromBytes(p.Content)) { ContentId = p.Id });
-        var sent = await client.SendAsync(WaitUntil.Started, message, ct);
-        return sent.Id;
+        try
+        {
+            return (await client.SendAsync(WaitUntil.Started, message, ct)).Id;
+        }
+        catch (RequestFailedException e) when (e.Status == 400)
+        {
+            return Failure.Business(e.Message);   // the letter itself is wrong: no use to try again
+        }
     }
 }
 ```
@@ -136,7 +146,8 @@ stays `Sent`.
 
 ## The admin pages
 
-`Lynxford.Email.Blazor`, on top of [Lynxford.Blazor](blazor.md):
+`Lynxford.Email.Blazor`, on top of [Lynxford.Blazor](blazor.md). Their handlers are in the package, so `AddMediator` names it too:
+`o.Assemblies = [typeof(CreateClientRequest), typeof(LynxEmailJournal)]`.
 
 ```csharp
 builder.Services.AddLynxfordEmailBlazor(t => t.SendAgain = "Надіслати ще раз");   // the texts are yours

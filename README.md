@@ -8,15 +8,15 @@ Small, readable building blocks for .NET apps — the base you start every proje
 | `Lynxford.Data` | EF Core: `Entity` / `AuditableEntity` bases, audit stamps, soft delete, row versions, encrypted columns, child-collection sync, `SaveAsync`, transactions that commit on success, domain events dispatched by the save, `WhereIf`, `FindOrNotFoundAsync` |
 | `Lynxford.Identity` | ASP.NET Core Identity: `LynxfordUser` (Guid key, audit stamps), the platform role `Admin` and the app's roles, seeded with ids from their names; sign-in that keeps a blocked user out and never tells whether an account exists, two-factor by emailed code, Google by `sub`, anonymizing delete, impersonation, a per-IP sign-in limit |
 | `Lynxford.Operations` | One pipeline for every user action: permission on the type, the request's own rules then the data rules, telemetry; a cache for the reads that ask for it; feature installers and settings, found and checked at startup |
-| `Lynxford.Blazor` | Blazor Server components ([list](docs/blazor.md)): `LynxForm` sends an operation, shows each error under its field, goes to the first wrong one, asks whose version to keep after a conflict; fields, dialogs, menus, messages, tables, a board, parts of a page that load by themselves, themes |
-| `Lynxford.Email` | Letters as `.razor` components ([how](docs/email.md)): saved together with the data, sent by Hangfire with retries, kept in an encrypted journal; the mail service is one class of yours |
+| `Lynxford.Blazor` | Blazor Server components ([list](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/blazor.md)): `LynxForm` sends an operation, shows each error under its field, goes to the first wrong one, asks whose version to keep after a conflict; fields, dialogs, menus, messages, tables, a board, parts of a page that load by themselves, themes |
+| `Lynxford.Email` | Letters as `.razor` components ([how](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/email.md)): saved together with the data, sent by Hangfire with retries, kept in an encrypted journal; the mail service is one class of yours |
 | `Lynxford.Email.Blazor` | Two admin components: a gallery of every letter exactly as it is sent, and the journal of who got what, with every attempt |
 | `Lynxford.Timings` | How long every operation takes, in the app's own database: totals per hour, and each slow or broken call on its own |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests; `ShouldSucceed` / `ShouldFail` for a `Result` |
 
-How to write an operation: [docs/guide.md](docs/guide.md). Every rule and its source: [docs/rules.md](docs/rules.md).
-Why things are the way they are: [docs/decisions](docs/decisions/README.md).
+How to write an operation: [docs/guide.md](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/guide.md). Every rule and its source: [docs/rules.md](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/rules.md).
+Why things are the way they are: [docs/decisions](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/decisions/README.md).
 
 ## Install
 
@@ -26,8 +26,8 @@ Why things are the way they are: [docs/decisions](docs/decisions/README.md).
 dotnet add package Lynxford.Core
 ```
 
-What goes into which project, and the first lines of `Program.cs`: [the guide](docs/guide.md#set-up). `Lynxford.Email` also needs
-[Hangfire](docs/email.md#set-up), `Lynxford.Blazor` [its stylesheet and a line in the layout](docs/blazor.md#set-up).
+What goes into which project, and the first lines of `Program.cs`: [the guide](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/guide.md#set-up). `Lynxford.Email` also needs
+[Hangfire](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/email.md#set-up), `Lynxford.Blazor` [its stylesheet and a line in the layout](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/blazor.md#set-up).
 
 ## Lynxford.Core
 
@@ -77,7 +77,7 @@ After `IsSuccess` the compiler knows which side is set: `Value` when true, `Fail
 
 The UI decides by `Kind`, never by parsing `Message`. `Message` is text for the user. `Code` tells two failures of one
 kind apart when a caller must — Lynxford's own are in `FailureCodes` (`Lynxford.Concurrency`, `Lynxford.Duplicate`,
-`Lynxford.PermissionDenied`), so an app can show its own text for them.
+`Lynxford.PermissionDenied`), those of the letters in `EmailFailureCodes`, so an app can show its own text for them.
 
 ### In Blazor Server: no nested `try`, and the circuit survives
 
@@ -87,13 +87,14 @@ handler, so pages never need their own `try`:
 | What happened | Who handles it |
 |---|---|
 | Expected failure | `LynxForm`, `LynxLoad`, `LynxTable` show it in place, `LynxActions` as a message |
-| Exception in an operation | The same four: logged, the user reads "something went wrong", the page stays ([0029](docs/decisions/0029-a-page-loads-in-parts.md)) |
+| Exception in an operation | The same four: logged, the user reads "something went wrong", the page stays ([pages](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/decisions/pages.md)) |
 | Exception in the page's code after a click, a drop or a save | `LynxButton`, `LynxMenuItem`, `LynxForm`, `LynxTable`, `LynxFiles`, `LynxBoard`, `LynxScheduler`: logged, a message, and what was typed stays |
 | Exception while rendering, or in a plain `<button @onclick>` | `<LynxErrorBoundary>` around `@Body` in the layout: a message in place of the page; every dialog has its own |
 | Exception in an outside event (timer, signal) | `ComponentBase.DispatchExceptionAsync`, which routes it to the boundary |
 | JS interop | A local `catch (JSException)` — the one place a page catches |
 
-Those handlers are the only code that catches every exception; each says why in its `#pragma warning disable CA1031`.
+Those handlers, and the few places in the packages where one failure must not take others along (a letter, a domain event), are the only code
+that catches every exception; each says why in its `#pragma warning disable CA1031`.
 App code never needs one.
 
 A page then reads:
@@ -103,11 +104,11 @@ await Actions.RunAsync(new DeleteOrder(id), "The order is deleted.");
 await orders.ReloadAsync();
 ```
 
-A form has not even that: see [the guide](docs/guide.md#a-form). All the components: [docs/blazor.md](docs/blazor.md).
+A form has not even that: see [the guide](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/guide.md#a-form). All the components: [docs/blazor.md](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/blazor.md).
 
 ## Lynxford.Data
 
-No repository, no unit of work: services use `IDbContextFactory<T>` directly. Lynxford adds what every project rewrites —
+No repository, no unit of work: handlers take the `DbContext` directly, and background services an `IDbContextFactory<T>`. Lynxford adds what every project rewrites —
 an entity takes only the interfaces it needs:
 
 | Interface | On save |
@@ -116,7 +117,7 @@ an entity takes only the interfaces it needs:
 | `ISoftDelete` | `Remove()` sets `DeletedAt` instead; queries skip deleted rows |
 
 History of a row is not Lynxford's job: use SQL Server temporal tables when you need it
-([why](docs/decisions/0009-no-change-log.md)).
+([why](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/decisions/data-access.md)).
 
 `TUserId` is the user id's type: `Guid`, `int`, `long`.
 
@@ -188,7 +189,7 @@ FieldEncryption.Configure(new FieldKeys(
 // The entity's configuration. Every value is sealed under its label, by default the path to the property ("Client.Name")
 b.Property(c => c.Name).Encrypted();
 b.Property(c => c.Code).Encrypted("Client.TaxCode");   // renamed from TaxCode: old rows open only under the old label
-b.HasIndex(c => new { c.CompanyId, c.CodeHash }).IsUnique();
+b.HasIndex(c => new { c.CompanyId, c.CodeHash }).IsUnique().HasFilter("[DeletedAt] IS NULL");   // the filter for ISoftDelete
 
 // Finding by an encrypted value goes through its hash, kept in a plain column
 client.CodeHash = FieldEncryption.Keys.LookupHash("client-code", client.Code);
@@ -198,7 +199,7 @@ var taken = await db.Clients.AnyAsync(c => c.CodeHash == hash, ct);
 AES-256-GCM, `string` / `bool` / `long` / `DateOnly`. Reads decrypt, projections included. A query may read an
 encrypted column as it is or check it for `null`; one that filters, sorts, groups or computes with it (`p.Name.Length`,
 `p.Phone ?? ""`) throws — it would otherwise match nothing, because the same value is stored differently every time. To change a key, add the next version: new saves use it, old rows still open.
-[Why it is built this way](docs/decisions/0011-encrypted-columns.md).
+[Why it is built this way](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/decisions/encryption.md).
 
 ### Transactions
 
@@ -235,7 +236,11 @@ The app's user derives from `LynxfordUser`: an `IdentityUser<Guid>` with audit s
 `AuditableEntity`. The app's own fields go on its user.
 
 ```csharp
-public class User : LynxfordUser { public string? FirstName { get; set; } }
+public class User : LynxfordUser
+{
+    public string? FirstName { get; set; }
+    protected override void Anonymize() => FirstName = null;   // what else goes when the user is deleted
+}
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
 {
@@ -258,7 +263,7 @@ builder.Services.AddIdentity<User, IdentityRole<Guid>>().AddEntityFrameworkStore
 
 `AddLynxford` adds the sign-in rules. A user with `BlockedAt` set cannot sign in by any route: password, two-factor,
 external login, or a direct `SignInAsync` after an email confirmation. Their open sessions end within a minute, a tab that is already
-open with [one more class](#open-tabs). A wrong
+open [too](#open-tabs). A wrong
 password always counts towards lockout, even where a page passes `lockoutOnFailure: false`.
 
 A password sign-in never tells a stranger whether an account exists. The password is checked first, and a wrong one is
@@ -311,7 +316,7 @@ await signIn.SignOutEverywhereAsync();                                // every s
 `UserManager.DeleteAsync` does not remove the row. It anonymizes the user: the name and email become
 `deleted-{id}@deleted.invalid`, the password, phone, logins, roles, claims, tokens and passkeys go, open sessions end ([open tabs](#open-tabs)), and
 `DeletedAt` is set. The row stays, so `CreatedBy` and the history still point somewhere, and the email and the Google
-account are free to sign up with again. It is one save, together with what the app changed in the same context. The app clears its own fields by overriding `Anonymize`:
+account are free to sign up with again. It is one save, together with what the app changed in the same context. The app says in `Anonymize` which fields of its own to clear; without it the class does not compile:
 
 ```csharp
 public class User : LynxfordUser

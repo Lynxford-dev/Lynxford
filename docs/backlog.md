@@ -7,7 +7,7 @@ Needs seen in real projects, not built yet. Each entry says where the need came 
 **Accepted for now, to be looked at again** (2026-12-23). Both work and are covered by tests, but Microsoft promises neither.
 
 - **Deleting a user**, `LynxfordUserManager.DeleteAsync` and `RemoveTokensAsync`: `AutoSaveChanges` and `Context` of Identity's store,
-  and `DbContext.Set`, are found by name, because the store is generic over the app's types ([0053](decisions/0053-deleting-a-user-is-one-save.md)).
+  and `DbContext.Set`, are found by name, because the store is generic over the app's types ([identity](decisions/identity.md)).
   When the two members are not found, the user is still anonymized, but step by step instead of in one save, and the external tokens
   stay. Without reflection: `AddLynxford` learns the type of the app's `DbContext`.
 - **A letter in one file**, `LetterRoot.Draw`: calls the protected `ComponentBase.BuildRenderTree` through `UnsafeAccessor`. If it is
@@ -54,7 +54,7 @@ page of statistics in another (a filled line, small lines in tiles, shares by st
 
 ## Left out of the first form
 
-Each waits for a page that needs it ([0025](decisions/0025-a-form-sends-an-operation.md)):
+Each waits for a page that needs it ([forms](decisions/forms.md)):
 
 - A button that stays disabled until a phrase is typed, for a dangerous action.
 - A "show password" button, the number of errors on a tab.
@@ -64,7 +64,7 @@ Each waits for a page that needs it ([0025](decisions/0025-a-form-sends-an-opera
 
 ## Left out of the table
 
-Each waits for a page that moves onto `LynxTable` and needs it ([0030](decisions/0030-own-table-in-markup.md)):
+Each waits for a page that moves onto `LynxTable` and needs it ([lists](decisions/lists.md)):
 
 - Columns the user resizes, hides or reorders, and an order and filters kept for the next visit.
 - Editing in the cells.
@@ -78,7 +78,7 @@ Each waits for a page that moves onto `LynxTable` and needs it ([0030](decisions
 
 ## Left out of the scheduler
 
-Each waits for an app that needs it ([0033](decisions/0033-own-scheduler.md)):
+Each waits for an app that needs it ([lists](decisions/lists.md)):
 
 - Tasks with a length, and over several days.
 - Holidays marked in the days, beside the weekend.
@@ -90,5 +90,5 @@ must not sit in the journal for 90 days, so the letter should hold a reference t
 
 ## A page of timings
 
-The numbers are collected ([0050](decisions/0050-timings-are-kept-logs-leave.md)); the page with charts waits for `Lynxford.Blazor` to have
+The numbers are collected ([timings](decisions/timings.md)); the page with charts waits for `Lynxford.Blazor` to have
 charts. `OperationTimings` already gives the summary and the problems; a chart over time also needs the totals hour by hour.

@@ -30,18 +30,20 @@ In the layout, in its interactive part, one net under every page and one host fo
 What breaks after a click on a Lynxford component is logged and told in a message, and the page stays as it was. The net is for
 the rest: a page that breaks while it is drawn, a plain `<button @onclick>`. It takes the page away, typed text included.
 
-Restyle in two steps ([0026](decisions/0026-one-plain-stylesheet.md)): set variables, then override with one class.
+Restyle in two steps ([styles](decisions/styles.md)): set variables, then override with one class.
 
 ```css
 :root { --lynx-accent: #22523a; --lynx-radius: 0; --lynx-speed: 0s; }   /* the last one: no movement at all */
 .lynx-label { text-transform: uppercase; }
 ```
 
-Themes to choose from, the user's own included ([0032](decisions/0032-a-theme-is-a-record-of-colours.md)): once in the layout,
+Themes to choose from, the user's own included ([styles](decisions/styles.md)): once in the layout,
 
 ```razor
 <LynxThemeProvider Theme="@(dark ? LynxTheme.Dark : LynxTheme.Light with { Accent = settings.Accent })" />
 ```
+
+It writes a `<style>`; under a strict Content-Security-Policy give it the request's `Nonce`.
 
 A user's colour is checked with `LynxTheme.IsColor` in the validator of the operation that saves it.
 
@@ -51,17 +53,18 @@ A user's colour is checked with `LynxTheme.IsColor` in the validator of the oper
 |---|---|---|
 | `LynxTextField` | `string` | text; `Lines="4"`; `type="password"`, `type="search" Live` |
 | `LynxNumberField` | any number, nullable or not | `Format="N2"` |
-| `LynxDateField` | `DateOnly`, `DateTime`, `TimeOnly` | typed (`26022026`) or picked; `Min`, `Max`, `Off="LynxCalendar.Weekend"` ([0031](decisions/0031-a-date-is-typed-as-text.md)) |
+| `LynxDateField` | `DateOnly`, `DateTime`, `TimeOnly` | typed (`26022026`) or picked; `Min`, `Max`, `Off="LynxCalendar.Weekend"` ([forms](decisions/forms.md)) |
 | `LynxCalendar` | `DateOnly?` | the same calendar, open on the page |
-| `LynxSelect` | any | one of a list; `Empty="Not assigned"` lets the user choose nothing |
+| `LynxSelect` | any | one of a list; `Empty="Not assigned"` lets the user choose nothing (a nullable value); `Text` is shown for a value no longer on the list |
 | `LynxPick` | any | one of many, found by typing: all the `Options`, or `Search` on the server; `Other` accepts a text off the list |
 | `LynxChoice` | any | one of a few, all in sight; `Cards` shows the hints |
 | `LynxChips` | `IReadOnlyList<T>` | any of a few |
 | `LynxFlags` | a `[Flags]` enum | the same, for an enum |
 | `LynxCheckbox` | `bool` | a tick, or `Switch` |
-| `LynxFiles` | hands files to `OnFiles` | drop or choose; `Accept`, `MaxMegabytes`, `MaxCount` |
+| `LynxFiles` | hands files to `OnFiles` | drop or choose; `Accept`, `MaxMegabytes` (10), `MaxCount` (1). They look at the name and the size only: the server checks what is inside |
 
 - Common to all: `Label`, `Hint`, `Required` (only marks the label), `Disabled`, `Class`; `ReadOnly` where one types. HTML attributes go to the input.
+- A cleared text is `null` where the property is `string?`, and `""` where it is `string`.
 - Lists take `LynxOption<T>`: `new(OrderStatus.Ready, "Ready", "The customer can come")`.
 - Without a form a field is just an input with a label. Inside a form it must belong to the operation, or say `PageOnly`.
 - Numbers: `1,5` and `1.5` are the same. `1,234` is refused where the language puts a comma between thousands: it could mean either.
@@ -88,7 +91,7 @@ A user's colour is checked with `LynxTheme.IsColor` in the validator of the oper
 
 ## Dialogs, menus, messages
 
-One `<LynxHost />` at the end of the layout, in its interactive part, draws all of them ([0028](decisions/0028-overlays-in-one-host.md)).
+One `<LynxHost />`, and only one (a second throws), at the end of the layout, in its interactive part, draws all of them ([pages](decisions/pages.md)).
 
 ```razor
 @inject LynxDialogs Dialogs
@@ -124,11 +127,11 @@ A dialog is a component whose markup is a `LynxDialog`. A form goes around it, s
 - It does not close while its form is saving. Going to another page closes it. One that throws is closed, logged, and says so.
 - `LynxMenu` with `LynxMenuItem`s (`Danger`, `Href`, `Disabled`, `<hr />` between them); without a `Trigger` it is three dots.
 - `LynxFilter` ticks the values to filter a list by; `LynxDropdown` is a button with a panel that holds anything.
-- `LynxPopup` is what they are built on, for the app's own. Values cascaded by the page do not reach its content.
+- `LynxPopup` is what they are built on, for the app's own. Of the values cascaded around it only the form, its section and the dialog reach its content.
 
 ## Loading and actions
 
-Why so: [0029](decisions/0029-a-page-loads-in-parts.md).
+Why so: [pages](decisions/pages.md).
 
 ```razor
 <LynxLoad @ref="order" Operation="new GetOrder(Id)" Context="o" OnLoaded="o => command = SaveOrder.From(o)">
@@ -184,7 +187,7 @@ await order.ReloadAsync();                                              // in bo
 - `Highlight` marks each word of the search in the columns with a `Value`; in a cell of your own use `<LynxHighlight Text="…" Find="@search" />`.
 - The height is `--lynx-table-height` (70% of the window). `Fill` makes the table, or a board, as high as its
   parent, which needs a height or is a flex column. `PinFirst` keeps the first column in sight.
-- Why so: [0030](decisions/0030-own-table-in-markup.md).
+- Why so: [lists](decisions/lists.md).
 
 ```razor
 <LynxBoard T="Order" TColumn="OrderStatus" Items="orders" Columns="Labels.Statuses" Column="o => o.Status"
@@ -210,4 +213,4 @@ await order.ReloadAsync();                                              // in bo
 - Two tasks at one hour stand one under the other and the hour grows. `FromHour`, `ToHour`: 8 and 20; an earlier or later task
   adds its own hour. `MaxItems`: how many a day of a month shows before "+3 more".
 - Dragging needs a mouse: the day must also be a field in what `OnOpen` opens.
-- Why so: [0033](decisions/0033-own-scheduler.md).
+- Why so: [lists](decisions/lists.md).

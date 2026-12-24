@@ -17,11 +17,11 @@ Directory.Packages.props           every package version — a csproj never stat
 .editorconfig                      the style rules; :warning ones fail the build
 docs/guide.md                      how an app on Lynxford writes an operation
 docs/rules.md                      every rule with its source and what checks it
-docs/decisions/                    one record per decision: what, what was rejected, when the rejected option wins
+docs/decisions/                    one page per subject: what holds today, what was rejected, when the rejected option wins
 ```
 
 Lynxford builds itself with its own rules: the root `Directory.Build.props` imports `src/Lynxford.Rules/buildTransitive`.
-A decision that changes how code is written gets a new record in `docs/decisions/` in the same commit.
+A decision that changes how code is written changes the page of its subject in `docs/decisions/` in the same commit. A new page only for a new subject.
 
 ## Code
 
@@ -42,7 +42,7 @@ A decision that changes how code is written gets a new record in `docs/decisions
 - Every behaviour a user relies on has a test; the test name is a sentence about that behaviour:
   `Removing_keeps_the_row_and_marks_it_deleted`.
 - Data tests run on **SQL Server in Docker** (`TestDatabase`, a database per test on one container), never SQLite or
-  EF InMemory — they hide what SQL Server does differently ([0020](docs/decisions/0020-data-tests-run-on-sql-server.md)).
+  EF InMemory — they hide what SQL Server does differently ([rules-and-tests](docs/decisions/rules-and-tests.md)).
   Running them needs Docker.
 - A test that proves something at compile time (nullability) says so in a one-line comment.
 

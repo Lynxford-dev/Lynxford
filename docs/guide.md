@@ -35,7 +35,7 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 
 An entity derives from `Entity<TId>` (key and domain events) or `AuditableEntity<TId, TUserId>` (plus who/when
 stamps); an app with one common mix declares its own base once
-([0018](decisions/0018-entities-have-a-key-and-a-base.md)):
+([data-access](decisions/data-access.md)):
 
 ```csharp
 public abstract class AppEntity : AuditableEntity<Guid, Guid>, ISoftDelete
@@ -44,19 +44,19 @@ public abstract class AppEntity : AuditableEntity<Guid, Guid>, ISoftDelete
 }
 
 public class Client : AppEntity { … }
-public class AppUser : LynxfordUser { … }   // Lynxford.Identity: a user has a base of its own
+public class AppUser : LynxfordUser { … }   // Lynxford.Identity: a user has a base of its own, and says what to clear in Anonymize()
 ```
 
 Each entity is configured in its own file next to it — `ClientConfiguration : IEntityTypeConfiguration<Client>` — and
 `ApplyConfigurationsFromAssembly` finds every one. `modelBuilder.Entity<T>()` in `OnModelCreating` fails the build
-(a banned API, [0013](decisions/0013-entity-configuration-checked-by-banned-api.md)).
+(a banned API, [rules-and-tests](decisions/rules-and-tests.md)).
 
 ```csharp
 internal sealed class ClientConfiguration : IEntityTypeConfiguration<Client>
 {
     public void Configure(EntityTypeBuilder<Client> b)
     {
-        b.Property(c => c.Name).Encrypted();
+        b.Property(c => c.TaxCode).Encrypted();   // cannot be sorted or searched by; CodeHash is for finding it
         // A soft-deleted row keeps its value: leave it out of the unique index, or its code stays taken forever.
         b.HasIndex(c => new { c.CompanyId, c.CodeHash }).IsUnique().HasFilter("[DeletedAt] IS NULL");
     }
@@ -65,7 +65,7 @@ internal sealed class ClientConfiguration : IEntityTypeConfiguration<Client>
 
 ## The pipeline
 
-Every user action is a message sent through one pipeline ([0014](decisions/0014-operations-go-through-one-pipeline.md)).
+Every user action is a message sent through one pipeline ([pipeline](decisions/pipeline.md)).
 
 ```csharp
 // The host (the only project with the generator):
@@ -84,17 +84,22 @@ builder.Services.AddMediator((MediatorOptions o) =>
 });
 var app = typeof(AppDbContext).Assembly;
 builder.Services.AddOperationScopes();                           // after AddMediator: a scope per Send, not the circuit's
+builder.Services.AddScoped<ICurrentUserId<Guid>, CurrentUserId>();   // below; the audit stamps ask it
 builder.Services.AddOperationValidators(app);                    // validators nested in a request only
 builder.Services.InstallServices(builder.Configuration, app);   // every ISettings and every feature's IServiceInstaller
 builder.Services.AddOperationCache();                            // the last step, after every other: or the app does not start
 ```
 
+Without `AddOperationScopes`, or without `AuthorizationBehavior` in the list, the app does not start or send: every permission would be
+decoration. Handlers are internal, and the generator writes their names into the host, so a project with handlers lets it in:
+`<InternalsVisibleTo Include="MyApp.Web" />`.
+
 Every `Send` runs in a DI scope of its own that ends with the call, as an HTTP request would
-([0024](decisions/0024-every-operation-has-its-own-scope.md)); a message sent from a handler joins its scope. The signed-in
+([pipeline](decisions/pipeline.md)); a message sent from a handler joins its scope. The signed-in
 user stays in the circuit's scope, so whatever needs it asks the caller:
 
 ```csharp
-internal sealed class CurrentUserId(OperationScope scope) : ICurrentUserId<Guid>
+internal sealed class CurrentUserId(OperationScope scope, IHttpContextAccessor http) : ICurrentUserId<Guid>
 {
     public async ValueTask<Guid?> GetAsync(CancellationToken ct)
     {
@@ -106,17 +111,20 @@ internal sealed class CurrentUserId(OperationScope scope) : ICurrentUserId<Guid>
         }
         catch (InvalidOperationException)
         {
-            return null;   // a background job: Blazor's provider throws where there is no page
+            // Blazor's provider throws where there is no page: an endpoint or a static page has the request, a background job nobody.
+            var user = http.HttpContext?.User;
+            return Guid.TryParse(user?.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
         }
     }
 }
 ```
 
-`IPermissionChecker` and the app's scope step do the same. `IMediator` skips the new scope, so sending through it from a
+`IHttpContextAccessor` needs `AddHttpContextAccessor()`. `IPermissionChecker` and the app's scope step ask the caller the same way. A checker
+says no to a permission it does not know: a new operation is then closed until somebody opens it. `IMediator` skips the new scope, so sending through it from a
 component throws.
 
 The scope also gives the operation one `AppDbContext`, shared by the scope step, the data rules and the handler
-([0052](decisions/0052-an-operation-has-one-context.md)). They take it in the constructor; `AddDbContextFactory` has registered
+([pipeline](decisions/pipeline.md)). They take it in the constructor; `AddDbContextFactory` has registered
 it. The factory is for background services and transactions.
 
 A feature registers its own services next to it, so no central list grows:
@@ -132,7 +140,7 @@ internal sealed class ClientsInstaller : IServiceInstaller
 }
 ```
 
-Settings are found the same way ([0054](decisions/0054-settings-are-found-and-checked-at-startup.md)). The code asks for the interface,
+Settings are found the same way ([settings](decisions/settings.md)). The code asks for the interface,
 so a test gives any values:
 
 ```csharp
@@ -212,7 +220,7 @@ public sealed record CreateClientRequest : IOperation<Result<Guid>>, ICompanySco
 
 An operation a form fills has properties with `set` and defaults, so nobody passes a row of `false, false, null`. One no form
 fills stays short: `public sealed record DeleteClient(Guid ClientId) : IOperation<Result>`
-([0025](decisions/0025-a-form-sends-an-operation.md)).
+([forms](decisions/forms.md)).
 
 `internal`: the UI sees the request's fields, never the entity, and cannot call the handler past the pipeline.
 
@@ -240,7 +248,7 @@ pipeline.
 An update loads the row fresh, so its row version is the database's own and never clashes. To catch an edit made
 while the form was open, the entity is `IVersioned`, the request carries the `RowVersion` the form was loaded with (its
 validator requires it), and the handler expects it before changing anything
-([0021](decisions/0021-row-version-is-an-interface.md)):
+([data-access](decisions/data-access.md)):
 
 ```csharp
 var client = await db.Clients.FindOrNotFoundAsync(request.ClientId, "Client not found", ct);
@@ -264,7 +272,7 @@ builder.HasIndex(c => new { c.CompanyId, c.Code }).IsUnique()
 ### Domain events
 
 Work that follows a change is raised by the entity and dispatched by the save
-([0016](decisions/0016-domain-events-dispatched-on-save.md)):
+([domain-events](decisions/domain-events.md)):
 
 ```csharp
 // Entity<TId> carries DomainEvents (not mapped; the save empties it). With the interfaces only: IHasDomainEvents.
@@ -298,7 +306,7 @@ saved with the rest, and if it fails nothing is saved.
 ## A form
 
 Packages: `Lynxford.Blazor`; `builder.Services.AddLynxfordBlazor(t => t.CheckFields = "Перевірте:")` once at startup, with the
-app's own texts. The rules are the operation's validator, nothing is written twice ([0025](decisions/0025-a-form-sends-an-operation.md)).
+app's own texts. The rules are the operation's validator, nothing is written twice ([forms](decisions/forms.md)).
 
 ```razor
 <LynxForm Operation="Build" OnSaved="Close" Reload="ReloadAsync" Reset="FillFromRecord">
@@ -342,7 +350,7 @@ app's own texts. The rules are the operation's validator, nothing is written twi
 
 ## A read operation
 
-The same shape, without validation and events.
+The same shape, without events. A validator is not asked for, but runs when there is one.
 
 ```csharp
 public sealed record GetClients(Guid CompanyId) : IReadOperation<Result<List<ClientRowDto>>>, ICompanyScoped
@@ -377,7 +385,7 @@ has one source.
 ### A slow read
 
 Nothing is cached by itself. A read whose answer takes seconds, from an outside service, says so on its type
-([0051](decisions/0051-a-read-says-it-is-cached.md)), and its handler does not change:
+([cache](decisions/cache.md)), and its handler does not change:
 
 ```csharp
 public sealed record GetPayments(Guid ClientId, int Year, int Page) : IReadOperation<Result<PaymentPage>>, IClientScoped, ICached
@@ -401,7 +409,7 @@ rules: the answer must not depend on who asks, and nobody changes it. A failure 
 ## Repeated queries
 
 What several operations need lives next to the entity, as `IQueryable` extensions named by purpose
-([0017](decisions/0017-queries-live-next-to-the-entity.md)):
+([data-access](decisions/data-access.md)):
 
 ```csharp
 public static class ClientQueries
@@ -456,14 +464,14 @@ when it returns a value or a `Failure`, so C# knows which result is meant.
 ## Where logs and timings go
 
 Every operation is timed. `Lynxford.Timings` keeps the times in the app's own database
-([0050](decisions/0050-timings-are-kept-logs-leave.md)):
+([timings](decisions/timings.md)):
 
 ```csharp
 builder.Services.AddOperationTimings<AppDbContext, Guid>();   // o => o.KeepTotalsFor = … to change the 90 and 30 days
 modelBuilder.ApplyLynxfordTimings();                          // OnModelCreating, before ApplyLynxfordConventions; then a migration
 ```
 
-Once a minute it writes the totals per hour, and each slow or throwing call with its user. `OperationTimings` reads them, from an
+Once a minute it writes the totals per hour, and each slow or throwing call with its user (20 per operation an hour). `OperationTimings` reads them, from an
 operation with an administrator's permission:
 
 ```csharp
@@ -544,4 +552,4 @@ Assert.Contains("taken", result.ShouldFail(FailureKind.Conflict, FailureCodes.Du
 
 A real test of the container is worth one more line: `new ServiceProviderOptions { ValidateOnBuild = true,
 ValidateScopes = true }` on the app's service collection finds a missing registration and a scoped service held by a
-singleton (data rules take a context factory, so they are scoped).
+singleton (data rules take the operation's context, so they are scoped).
