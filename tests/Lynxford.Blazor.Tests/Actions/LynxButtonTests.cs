@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Blazor.Tests;
 
@@ -36,6 +37,33 @@ public sealed class LynxButtonTests : BunitContext
         Assert.Equal(1, runs);
         Assert.False(button.Find("button").HasAttribute("aria-busy"));
         Assert.False(button.Find("button").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public async Task While_its_dialog_waits_for_the_user_the_button_does_not_look_busy()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Render<LynxHost>();
+        var dialogs = Services.GetRequiredService<LynxDialogs>();
+        using var loaded = new SemaphoreSlim(0);
+        using var deleted = new SemaphoreSlim(0);
+        var button = Render<LynxButton>(p => p.Add(b => b.OnClick, async () =>
+        {
+            await loaded.WaitAsync();
+            await dialogs.ConfirmAsync("Delete?", "For good.", "Delete");
+            await deleted.WaitAsync();
+        }));
+        bool Busy() => button.Find("button").HasAttribute("aria-busy");
+
+        var click = button.Find("button").ClickAsync(new());
+        Assert.True(Busy());
+        loaded.Release();
+        await button.WaitForAssertionAsync(() => Assert.False(Busy()));
+        await button.InvokeAsync(() => dialogs.Open[0].Done());
+        await button.WaitForAssertionAsync(() => Assert.True(Busy()));
+        deleted.Release();
+        await click;
+        Assert.False(Busy());
     }
 
     [Fact]

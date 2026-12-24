@@ -1,4 +1,4 @@
 @namespace Lynxford.Blazor
 
-<button type="button" @attributes="Attributes" disabled="@Disabled" class="lynx-button @VariantClass @(Dense ? "lynx-dense" : "") @Class" aria-busy="@(Busy || running ? "true" : null)"
+<button type="button" @attributes="Attributes" disabled="@Disabled" class="lynx-button @VariantClass @(Dense ? "lynx-dense" : "") @Class" aria-busy="@(Busy || Working ? "true" : null)"
         @onclick="ClickAsync">@ChildContent</button>

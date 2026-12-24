@@ -13,6 +13,9 @@ public sealed class LynxDialogs
 
     internal event Action? Changed;
 
+    // Apart from Changed, whose listeners are counted as hosts.
+    internal event Action? OpenChanged;
+
     internal IReadOnlyList<LynxDialogHandle> Open => open;
 
     /// <summary>Shows the dialog and waits until it is closed. True when it did its work, false when the user gave up.</summary>
@@ -60,6 +63,7 @@ public sealed class LynxDialogs
     {
         open.Remove(dialog);
         Changed?.Invoke();
+        OpenChanged?.Invoke();
     }
 
     // On a slow connection five clicks arrive one after another: the same dialog is opened once, and only the first click gets
@@ -79,6 +83,7 @@ public sealed class LynxDialogs
         dialog = new LynxDialogHandle(this, component, parameters);
         open.Add(dialog);
         Changed.Invoke();
+        OpenChanged?.Invoke();
         return await dialog.Closed;
     }
 
