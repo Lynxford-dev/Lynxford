@@ -2,7 +2,7 @@
 @inherits LetterView<Receipt>
 
 <LetterLayout Title="Thank you" Preheader="Your order is paid" Language="en">
-    <Header><LetterImage Picture="Receipt.Logo" Alt="The Shop" Width="40" Height="40" /></Header>
+    <Header><LetterImage Picture="Receipt.Logo" Alt="The Shop" Width="40" Height="40" Style="border-radius:8px;" /></Header>
     <ChildContent>
         <LetterText>Hello, <strong>@Letter.Customer</strong>.<br />It is paid.</LetterText>
         <LetterRows>

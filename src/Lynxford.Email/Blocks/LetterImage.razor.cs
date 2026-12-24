@@ -20,4 +20,7 @@ public sealed partial class LetterImage : ComponentBase
 
     /// <summary>The height in pixels.</summary>
     [Parameter, EditorRequired] public int Height { get; set; }
+
+    /// <summary>More CSS for the picture, written after the block's own: <c>border-radius:10px;</c>.</summary>
+    [Parameter] public string? Style { get; set; }
 }
