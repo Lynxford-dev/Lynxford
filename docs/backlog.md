@@ -108,3 +108,10 @@ Differs from app to app, stays in the app for now:
 - WebP pictures in a letter: `LetterPicture` refuses them, rightly, so an app that stores WebP logos sends letters without them.
 - The line of text a mail program shows after the subject is not on `RenderedLetter`, so an app's own gallery cannot show it.
 - A bank named while its account number is still being typed: `LynxPick` has no row that only informs, so the name comes on leaving the field.
+- A total that follows the digits as they are typed: `LynxNumberField` has no `Live`, so the app keeps its own number field there.
+- More than a line of text under a dialog's title, such as a link or a tag, and buttons in the title bar, as a file viewer has:
+  `LynxDialog` takes only a string `Subtitle`.
+- Numbered pages: `LynxPager` shows the range and two arrows.
+- A cooldown for each purpose of a letter: `ILetter.Cooldown` counts by the letter's type, so a sign-in code would hold back the code for
+  a security change a minute later. The app counts for itself.
+- A name for each sample of a letter: in a gallery six samples of one letter differ only by their subjects.
