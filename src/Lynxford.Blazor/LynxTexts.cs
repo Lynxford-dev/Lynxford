@@ -180,6 +180,9 @@ public sealed class LynxTexts
     /// <summary>Under a full day of the scheduler; {0} is how many are not shown.</summary>
     public string MoreItems { get => field ?? Say(); set; }
 
+    /// <summary>On the button that folds the menu on the left to its icons, and unfolds it.</summary>
+    public string FoldMenu { get => field ?? Say(); set; }
+
     /// <summary>What a screen reader says on the funnel in a header, before what it filters.</summary>
     public string Filter { get => field ?? Say(); set; }
 

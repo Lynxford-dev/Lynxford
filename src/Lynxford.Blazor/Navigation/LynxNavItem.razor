@@ -1,0 +1,25 @@
+@namespace Lynxford.Blazor
+@using Microsoft.AspNetCore.Components.Routing
+
+@if (Disabled)
+{
+    <span @attributes="Attributes" class="lynx-nav__item @Class" title="@(Hint ?? Title)" aria-disabled="true">@Content</span>
+}
+else
+{
+    <NavLink @attributes="Attributes" href="@Href" Match="Matching" class="@($"lynx-nav__item {Class}")" title="@(Hint ?? Title)">@Content</NavLink>
+}
+
+@code {
+    private RenderFragment Content => @<text>
+        @if (Icon is not null)
+        {
+            <LynxIcon Icon="@Icon" />
+        }
+        <span class="lynx-nav__title">@Title</span>
+        @if (Count > 0)
+        {
+            <span class="lynx-count" title="@CountHint">@(Count > 99 ? "99+" : Count)</span>
+        }
+    </text>;
+}

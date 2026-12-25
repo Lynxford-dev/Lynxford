@@ -1,0 +1,18 @@
+@namespace Lynxford.Blazor
+
+<nav @attributes="Attributes" class="lynx-nav @Class" data-side="@(Side == LynxNavSide.Top ? "top" : "left")" data-folds="@CanFold" data-moved="@moved">
+    @if (Start is not null)
+    {
+        <div class="lynx-nav__start">@Start</div>
+    }
+    <div class="lynx-nav__items">@ChildContent</div>
+    @if (End is not null)
+    {
+        <div class="lynx-nav__end">@End</div>
+    }
+    @if (CanFold)
+    {
+        @* The browser folds it, without asking the server: Lynxford.Blazor.lib.module.js. *@
+        <button type="button" class="lynx-nav__fold" data-lynx-fold title="@Texts.FoldMenu" aria-label="@Texts.FoldMenu"><LynxIcon Icon="@Icons.Left" /></button>
+    }
+</nav>

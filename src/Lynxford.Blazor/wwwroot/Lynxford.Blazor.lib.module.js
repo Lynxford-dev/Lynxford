@@ -1,3 +1,5 @@
+import './lynx-nav.js';
+
 // Blazor loads this file by its name and calls one of these functions, depending on which script the app uses.
 export function afterWebStarted(blazor) { start(blazor); }
 export function afterStarted(blazor) { start(blazor); }
@@ -61,6 +63,13 @@ function start(blazor) {
         const next = tabs[(tabs.indexOf(e.target) + step + tabs.length) % tabs.length];
         next.focus();
         next.click();
+    });
+    // The menu folds in the browser alone. The state is on <html>, where a drawing of the menu does not touch it.
+    document.addEventListener('click', e => {
+        if (!e.target.closest?.('[data-lynx-fold]')) return;
+        const root = document.documentElement, folded = root.dataset.lynxNav !== 'folded';
+        if (folded) root.dataset.lynxNav = 'folded'; else delete root.dataset.lynxNav;
+        try { localStorage.setItem('lynx-nav', folded ? 'folded' : ''); } catch { /* Not remembered then. */ }
     });
     // Leaving the field or pressing Enter ends the wait, so a click on Save never overtakes the value.
     const finish = e => { release(e.target); reportHalf(e.target); reportMasked(e.target); };

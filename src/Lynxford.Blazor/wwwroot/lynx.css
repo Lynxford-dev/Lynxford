@@ -342,6 +342,62 @@
 .lynx-loader--line > :where(img, .lynx-loader__ring) { width: 1.125rem; height: 1.125rem; }
 .lynx-loader--line > :where(.lynx-loader__ring) { border-width: .125rem; }
 
+/* ---- The menu ---- */
+
+/* The menu and, right after it, the page: beside it or under it. */
+.lynx-shell { display: flex; min-height: 100vh; }
+.lynx-shell:where(:has(> .lynx-nav[data-side=top])) { flex-direction: column; }
+.lynx-nav + :where(*) { flex: 1; min-width: 0; }
+
+.lynx-nav { --lynx-nav: 15rem; position: sticky; top: 0; z-index: 10; box-sizing: border-box; display: flex; flex: none; gap: .5rem; color: var(--lynx-text); background: var(--lynx-surface); }
+.lynx-nav:where([data-side=left]) { flex-direction: column; align-self: flex-start; width: var(--lynx-nav); height: 100vh; padding: 1rem .75rem; border-right: 1px solid var(--lynx-line); transition: width var(--lynx-speed); }
+.lynx-nav:where([data-side=top]) { align-items: center; gap: 1rem; min-height: 3.5rem; padding: 0 1.25rem; border-bottom: 1px solid var(--lynx-line); }
+/* It slides in from its new edge, but not when the page opens: that would be a flash. */
+.lynx-nav:where([data-moved][data-side=left]) { animation: lynx-from-left var(--lynx-speed); }
+.lynx-nav:where([data-moved][data-side=top]) { animation: lynx-from-top var(--lynx-speed); }
+.lynx-nav__start { display: flex; flex: none; align-items: center; min-height: 2.5rem; white-space: nowrap; }
+.lynx-nav__items { display: flex; flex: 1; gap: .125rem; min-width: 0; min-height: 0; overflow: auto; }
+.lynx-nav__end { display: flex; flex: none; gap: .125rem; }
+:where([data-side=left]) > .lynx-nav__start { padding: 0 .625rem .5rem; }
+:where([data-side=left]) > .lynx-nav__items, :where([data-side=left]) > .lynx-nav__end { flex-direction: column; }
+:where([data-side=left]) > .lynx-nav__end { padding-top: .5rem; border-top: 1px solid var(--lynx-line); }
+:where([data-side=top]) > .lynx-nav__items { align-self: stretch; }
+:where([data-side=top]) > .lynx-nav__end { align-items: center; }
+
+.lynx-nav__item { position: relative; box-sizing: border-box; display: flex; flex: none; align-items: center; gap: .75rem; min-height: 2.5rem; padding: .25rem .75rem; font-weight: 500; white-space: nowrap; color: var(--lynx-muted); text-decoration: none; border-radius: var(--lynx-radius); transition: color var(--lynx-speed), background-color var(--lynx-speed); }
+.lynx-nav__item > :where(.lynx-icon) { flex: none; width: 1.375rem; height: 1.375rem; }
+.lynx-nav__item:where(:hover) { color: var(--lynx-text); background: var(--lynx-hover); }
+.lynx-nav__item:where([aria-current]) { font-weight: 600; color: var(--lynx-accent); background: var(--lynx-hover); }
+.lynx-nav__item:where([aria-disabled]) { color: var(--lynx-muted); background: none; opacity: .55; cursor: default; }
+.lynx-nav__item:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: -2px; }
+/* The mark of the open page: a bar that grows out of the edge the menu stands on. */
+.lynx-nav__item::after { content: ""; position: absolute; background: var(--lynx-accent); border-radius: 1rem; transform: scale(0); transition: transform var(--lynx-speed); }
+.lynx-nav__item:where([aria-current])::after { transform: none; }
+:where([data-side=left]) .lynx-nav__item::after { left: 0; top: .625rem; bottom: .625rem; width: 3px; }
+:where([data-side=top] > .lynx-nav__items) > .lynx-nav__item { gap: .5rem; min-height: 0; padding-inline: .625rem; background: none; border-radius: 0; }
+:where([data-side=top] > .lynx-nav__items) > .lynx-nav__item::after { left: .625rem; right: .625rem; bottom: 0; height: 3px; }
+:where([data-side=top] > .lynx-nav__end) > .lynx-nav__item::after { display: none; }
+.lynx-nav__title { overflow: hidden; text-overflow: ellipsis; }
+:where([data-side=left]) .lynx-nav__title { flex: 1; text-align: start; }
+
+/* Seen while the pointer or the focus is in the menu; always where there is no pointer to bring. */
+.lynx-nav__fold { position: absolute; top: 1.5rem; right: -.8125rem; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; padding: 0; color: var(--lynx-muted); background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: 50%; box-shadow: 0 2px 6px rgb(20 30 45 / 12%); cursor: pointer; opacity: 0; transition: opacity var(--lynx-speed), color var(--lynx-speed); }
+.lynx-nav__fold:where(:hover) { color: var(--lynx-accent); }
+.lynx-nav__fold:where(:focus-visible) { outline: 2px solid var(--lynx-accent); outline-offset: 2px; }
+:where(.lynx-nav:hover, .lynx-nav:focus-within) > .lynx-nav__fold { opacity: 1; }
+@media (hover: none) { .lynx-nav__fold { opacity: 1; } }
+.lynx-nav__fold > :where(.lynx-icon) { width: 1.125rem; height: 1.125rem; transition: transform var(--lynx-speed); }
+
+/* Folded: the titles stay for a screen reader, and under the pointer. */
+:where([data-lynx-nav=folded]) .lynx-nav:where([data-folds]) { --lynx-nav: 4.25rem; }
+:where([data-lynx-nav=folded] [data-folds]) .lynx-nav__title { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+:where([data-lynx-nav=folded] [data-folds]) .lynx-nav__wide { display: none; }
+:where([data-lynx-nav=folded] [data-folds]) .lynx-nav__start { justify-content: center; padding-inline: 0; }
+:where([data-lynx-nav=folded] [data-folds]) .lynx-nav__item { justify-content: center; padding-inline: 0; }
+:where([data-lynx-nav=folded] [data-folds] .lynx-nav__item) > .lynx-count { position: absolute; top: 0; right: 0; font-size: .6875rem; box-shadow: 0 0 0 2px var(--lynx-surface); }
+:where([data-lynx-nav=folded] [data-folds] .lynx-nav__fold) > .lynx-icon { transform: rotate(180deg); }
+@keyframes lynx-from-top { from { opacity: 0; transform: translateY(-1rem); } }
+
 /* ---- Tabs and pages ---- */
 
 .lynx-tabs { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--lynx-line); }

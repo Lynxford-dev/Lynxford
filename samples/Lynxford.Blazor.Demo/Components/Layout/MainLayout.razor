@@ -2,30 +2,38 @@
 @inject RepairShop Shop
 
 <LynxThemeProvider Theme="Theme" />
-<div class="demo @(look == "app" ? "look-app" : null)">
-    <aside class="demo-side">
-        <a class="demo-brand" href="">Lynxford<b>.Blazor</b></a>
-        <nav>
-            @foreach (var (href, title) in Pages)
+<div class="demo lynx-shell @(look == "app" ? "look-app" : null)">
+    <LynxNav Side="menu">
+        <Start><a class="demo-brand" href="">L<span class="lynx-nav__wide">ynxford<b>.Blazor</b></span></a></Start>
+        <ChildContent>
+            @foreach (var (href, title, icon) in Pages)
             {
-                <NavLink href="@href" Match="NavLinkMatch.All">@title</NavLink>
+                <LynxNavItem Href="@href" Title="@title" Icon="@icon" />
             }
-        </nav>
-        <div class="demo-knobs">
-            <LynxChoice @bind-Value="look" Label="Theme" Options="Looks" Dense />
-            @if (look == "own")
-            {
-                <div class="demo-colors">
-                    @foreach (var (name, get, set) in Colors)
-                    {
-                        <label><input type="color" value="@get(own)" @onchange="e => own = set(own, Read(e))" /> @name</label>
-                    }
-                    <label><input type="range" min="0" max="20" value="@own.Radius" @onchange="e => own = own with { Radius = int.Parse((string)e.Value!) }" /> Corners</label>
-                </div>
-            }
-            <LynxCheckbox @bind-Value="Shop.Slow" Label="Slow server" Switch />
-        </div>
-    </aside>
+        </ChildContent>
+        <End>
+            <LynxDropdown Class="demo-look" Arrow="false" aria-label="Look of the page" title="Look of the page">
+                <Trigger><LynxIcon Icon="@MenuIcons.Look" /><span class="lynx-nav__title">Look</span></Trigger>
+                <ChildContent>
+                    <div class="demo-knobs">
+                        <LynxChoice @bind-Value="menu" Label="Menu" Options="Sides" Dense />
+                        <LynxChoice @bind-Value="look" Label="Theme" Options="Looks" Dense />
+                        @if (look == "own")
+                        {
+                            <div class="demo-colors">
+                                @foreach (var (name, get, set) in Colors)
+                                {
+                                    <label><input type="color" value="@get(own)" @onchange="e => own = set(own, Read(e))" /> @name</label>
+                                }
+                                <label><input type="range" min="0" max="20" value="@own.Radius" @onchange="e => own = own with { Radius = int.Parse((string)e.Value!) }" /> Corners</label>
+                            </div>
+                        }
+                        <LynxCheckbox @bind-Value="Shop.Slow" Label="Slow server" Switch />
+                    </div>
+                </ChildContent>
+            </LynxDropdown>
+        </End>
+    </LynxNav>
     <main class="demo-main">
         <LynxErrorBoundary>@Body</LynxErrorBoundary>
     </main>
@@ -33,16 +41,19 @@
 </div>
 
 @code {
-    private static readonly (string Href, string Title)[] Pages =
+    private static readonly (string Href, string Title, string Icon)[] Pages =
     [
-        ("", "Fields"),
-        ("form", "Form"),
-        ("overlays", "Dialogs and menus"),
-        ("loading", "Loading and tabs"),
-        ("table", "Table"),
-        ("board", "Board"),
-        ("scheduler", "Scheduler"),
+        ("", "Fields", MenuIcons.Fields),
+        ("form", "Form", MenuIcons.Form),
+        ("overlays", "Dialogs and menus", MenuIcons.Dialogs),
+        ("loading", "Loading and tabs", MenuIcons.Loading),
+        ("table", "Table", MenuIcons.Table),
+        ("board", "Board", MenuIcons.Board),
+        ("scheduler", "Scheduler", MenuIcons.Scheduler),
+        ("menu", "Menu", MenuIcons.Menu),
     ];
+
+    private static readonly LynxOption<LynxNavSide>[] Sides = [new(LynxNavSide.Left, "Left"), new(LynxNavSide.Top, "Top")];
 
     private static readonly LynxOption<string>[] Looks =
     [
@@ -72,6 +83,7 @@
         ("Border", t => t.Border, (t, c) => t with { Border = c }),
     ];
 
+    private LynxNavSide menu;
     private string look = "light";
     private LynxTheme own = LynxTheme.Light with { Accent = "#7a3ea8", Paper = "#f6f1fa", Radius = 14 };
 

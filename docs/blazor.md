@@ -153,6 +153,30 @@ await Actions.RunAsync(new DeleteOrder(id), "The order is deleted.");   // LynxA
 await order.ReloadAsync();                                              // in both cases
 ```
 
+## The menu
+
+```html
+<script src="_content/Lynxford.Blazor/lynx-nav.js"></script>   <!-- in <head>: a folded menu is folded from the first moment -->
+```
+
+```razor
+<div class="lynx-shell">
+    <LynxNav Side="LynxNavSide.Left">
+        <Start><a href="">Logo <span class="lynx-nav__wide">not seen when folded</span></a></Start>
+        <ChildContent>
+            <LynxNavItem Href="orders" Title="Orders" Icon="@icon" Count="@waiting" CountHint="Nobody has taken them" />
+            <LynxNavItem Href="chats" Title="Chats" Icon="@icon" Disabled Hint="The bot is not connected yet" />
+        </ChildContent>
+        <End><LynxNavItem Href="settings" Title="Settings" Icon="@icon" /></End>
+    </LynxNav>
+    <main>@Body</main>
+</div>
+```
+
+- The page is the element right after the menu. `Side="LynxNavSide.Top"` puts the same items along the top.
+- On the left the user folds it to its icons, and the browser remembers that; `Folds="false"` when items have none.
+- `--lynx-nav` is its width. Why it is so: [navigation](decisions/navigation.md).
+
 ## Tabs and pages
 
 ```razor

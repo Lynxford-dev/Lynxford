@@ -26,6 +26,7 @@ revisited on evidence, not taste.
 | [notifications](notifications.md) | A notice is a row for each person; live pages are told only to look again |
 | [forms](forms.md) | A form sends an operation; what a field is |
 | [pages](pages.md) | Loading, errors, dialogs |
+| [navigation](navigation.md) | The menu of a site; folding it is the browser's work |
 | [lists](lists.md) | The table, the board, the scheduler |
 | [styles](styles.md) | One stylesheet; a theme is a record |
 

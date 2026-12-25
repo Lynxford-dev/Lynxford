@@ -57,5 +57,6 @@
   <data name="Lynxford.Blazor.AllDay" xml:space="preserve"><value>All day</value></data>
   <data name="Lynxford.Blazor.Weekends" xml:space="preserve"><value>Weekends</value></data>
   <data name="Lynxford.Blazor.MoreItems" xml:space="preserve"><value>+{0} more</value></data>
+  <data name="Lynxford.Blazor.FoldMenu" xml:space="preserve"><value>Fold or unfold the menu</value></data>
   <data name="Lynxford.Blazor.Filter" xml:space="preserve"><value>Filter</value></data>
 </root>

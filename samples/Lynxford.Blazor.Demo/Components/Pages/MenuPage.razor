@@ -1,0 +1,35 @@
+@page "/menu"
+
+<PageTitle>Menu</PageTitle>
+<h1>Menu</h1>
+<p class="demo-lead">The menu of this site is the component itself: move it to the top under “Look”, or fold it with the round button on its edge.</p>
+
+<Sample Title="Left or top" Text="The same items on either side. A folded menu stays folded after a reload.">
+    <LynxChoice @bind-Value="side" Options="Sides" aria-label="Side" />
+    <div class="lynx-shell demo-frame">
+        <LynxNav Side="side" aria-label="Sample">
+            <Start><b>W<span class="lynx-nav__wide">orkshop</span></b></Start>
+            <ChildContent>
+                <LynxNavItem Href="menu" Title="Orders" Icon="@MenuIcons.Table" Count="@waiting" CountHint="Orders nobody has taken" />
+                <LynxNavItem Href="menu/plan" Title="Plan" Icon="@MenuIcons.Scheduler" />
+                <LynxNavItem Href="menu/chats" Title="Chats" Icon="@MenuIcons.Dialogs" Disabled Hint="The owner has not connected the bot yet" />
+            </ChildContent>
+            <End>
+                <LynxNavItem Href="menu/settings" Title="Settings" Icon="@MenuIcons.Look" />
+            </End>
+        </LynxNav>
+        <div>
+            <div class="demo-row">
+                <LynxButton OnClick="() => waiting++">One more order</LynxButton>
+                <LynxButton OnClick="() => waiting = 0">All taken</LynxButton>
+            </div>
+        </div>
+    </div>
+</Sample>
+
+@code {
+    private static readonly LynxOption<LynxNavSide>[] Sides = [new(LynxNavSide.Left, "Left"), new(LynxNavSide.Top, "Top")];
+
+    private LynxNavSide side;
+    private int waiting = 3;
+}
