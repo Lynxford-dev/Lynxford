@@ -6,13 +6,13 @@
         <b>@Texts.Title</b>
         @if (canReadAll)
         {
-            <LynxButton Dense OnClick="ReadAllAsync">@Texts.ReadAll</LynxButton>
+            <LynxButton Dense OnClick="ReadAllAsync">@(UnreadOnly ? Texts.Clear : Texts.ReadAll)</LynxButton>
         }
     </header>
     <LynxLoad T="IReadOnlyList<NoticeItem>" @ref="load" Operation="new GetNotices(Scope, UnreadOnly, take)" OnLoaded="shown => canReadAll = shown.Any(n => n is { ReadAt: null, Shared: false })" Class="lynx-notices__body" Context="notices">
         @if (notices.Count == 0)
         {
-            <p class="lynx-notices__none">@Texts.None</p>
+            <p class="lynx-notices__none">@(UnreadOnly ? Texts.NoneUnread : Texts.None)</p>
         }
         <ul>
             @foreach (var notice in notices)

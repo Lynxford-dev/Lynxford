@@ -11,6 +11,9 @@
   <data name="Lynxford.Notifications.Blazor.ConfirmHelp" xml:space="preserve"><value>Closes it for everyone it was sent to</value></data>
   <data name="Lynxford.Notifications.Blazor.Read" xml:space="preserve"><value>Mark as read</value></data>
   <data name="Lynxford.Notifications.Blazor.ReadAll" xml:space="preserve"><value>Mark all as read</value></data>
+  <data name="Lynxford.Notifications.Blazor.Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Lynxford.Notifications.Blazor.All" xml:space="preserve"><value>All notifications</value></data>
+  <data name="Lynxford.Notifications.Blazor.NoneUnread" xml:space="preserve"><value>Nothing new.</value></data>
   <data name="Lynxford.Notifications.Blazor.More" xml:space="preserve"><value>Show more</value></data>
   <data name="Lynxford.Notifications.Blazor.Letters" xml:space="preserve"><value>Send me letters</value></data>
   <data name="Lynxford.Notifications.Blazor.LettersHelp" xml:space="preserve"><value>Off: only the letters that are always sent, about the safety of your account.</value></data>

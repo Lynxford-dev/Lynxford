@@ -79,12 +79,12 @@ internal sealed class NoticeMailer(ILetterSender letters) : INoticeMailer
 ## On the page
 
 ```razor
-<LynxNoticeBell Scope="@($"company:{companyId}")"><Footer><a href="/notifications">All</a></Footer></LynxNoticeBell>
+<LynxNoticeBell Scope="@($"company:{companyId}")" />
 <LynxNoticeList />
 <LynxNoticeSettings Show="k => isManager || k.Kind != nameof(ClientHandedOver)" />
 ```
 
-The number is what has come since the last look, the dot is what is still unread.
+The number is what is unread. The bell shows only that: "Clear" reads it all, and "All notifications" opens the whole list, read or not. An app with a page of its own puts a link to it into `Footer` instead.
 
 ## Any other part of the page
 

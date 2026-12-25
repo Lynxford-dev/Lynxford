@@ -1,0 +1,6 @@
+@namespace Lynxford.Notifications.Blazor
+@inject LynxNoticeTexts Texts
+
+<LynxDialog Title="@Texts.All" Width="40rem" Class="lynx-notices-dialog">
+    <LynxNoticeList Scope="@Scope" OnLeave="Dialog.Cancel" />
+</LynxDialog>

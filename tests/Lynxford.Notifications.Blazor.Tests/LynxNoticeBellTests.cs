@@ -23,7 +23,7 @@ public sealed class LynxNoticeBellTests : PageTest
     }
 
     [Fact]
-    public async Task The_number_stays_after_a_look_at_the_list_and_goes_when_all_is_read()
+    public async Task The_number_stays_after_a_look_and_Clear_empties_the_bell_but_loses_nothing()
     {
         Feed.Add("The key does not work");
         var host = Render<LynxHost>();
@@ -34,9 +34,13 @@ public sealed class LynxNoticeBellTests : PageTest
         await host.WaitForAssertionAsync(() => Assert.Contains("The key does not work", host.Markup, StringComparison.Ordinal));
         Assert.Equal("1", bell.Find(".lynx-bell__count").TextContent);
 
-        await host.FindAll("button").Single(b => b.TextContent.Trim() == "Mark all as read").ClickAsync(new());
+        await host.FindAll("button").Single(b => b.TextContent.Trim() == "Clear").ClickAsync(new());
         await bell.WaitForAssertionAsync(() => Assert.Empty(bell.FindAll(".lynx-bell__count")));
-        await host.WaitForAssertionAsync(() => Assert.DoesNotContain("Mark all as read", host.Markup, StringComparison.Ordinal));
+        await host.WaitForAssertionAsync(() => Assert.DoesNotContain("The key does not work", host.Markup, StringComparison.Ordinal));
+
+        // It ends when the dialog is closed, so nobody waits for it here.
+        _ = host.FindAll("button").Single(b => b.TextContent.Trim() == "All notifications").ClickAsync(new());
+        await host.WaitForAssertionAsync(() => Assert.Contains("The key does not work", host.Find("[role=dialog][aria-modal]").TextContent, StringComparison.Ordinal));
     }
 
     [Fact]

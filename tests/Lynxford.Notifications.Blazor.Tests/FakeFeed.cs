@@ -18,7 +18,7 @@ internal sealed class FakeFeed(LiveSignals signals) : INoticeFeed
     public Task<IReadOnlyList<NoticeItem>> GetAsync(Guid userId, string? scope, bool unreadOnly, int take, CancellationToken ct)
     {
         Loads++;
-        return Task.FromResult<IReadOnlyList<NoticeItem>>([.. items.Take(take)]);
+        return Task.FromResult<IReadOnlyList<NoticeItem>>([.. items.Where(i => !unreadOnly || i.ReadAt is null).Take(take)]);
     }
 
     public Task<NoticeCounts> CountAsync(Guid userId, string? scope, CancellationToken ct)

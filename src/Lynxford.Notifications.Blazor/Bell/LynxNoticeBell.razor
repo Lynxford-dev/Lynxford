@@ -12,6 +12,10 @@
     }
 </button>
 <LynxPopup Open="open" OnClose="() => open = false" Anchor="@id" Class="lynx-popup--panel lynx-bell__panel">
-    <LynxNoticeList Scope="@Scope" OnLeave="() => open = false" />
+    <LynxNoticeList Scope="@Scope" UnreadOnly OnLeave="() => open = false" />
+    @if (Footer is null)
+    {
+        <LynxButton Variant="LynxButtonVariant.Quiet" Class="lynx-bell__all" OnClick="ShowAllAsync">@Texts.All</LynxButton>
+    }
     @Footer
 </LynxPopup>

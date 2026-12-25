@@ -27,8 +27,8 @@ read what.
 
 ## Decision: the list is a component, not a page
 
-- **`LynxNoticeList` has no address of its own.** The bell shows it in its panel; the app puts the same component on a page, in a tab or on a dashboard, or nowhere else.
-- **The bell's `Footer`** is the place for the app's link to its full list. No link without a page: the package does not know whether there is one.
+- **`LynxNoticeList` has no address of its own.** The bell shows what is unread in its panel, "Clear" reads it all, and "All notifications" opens the whole list in a dialog. Nothing is deleted by a click; the app puts the same component on a page, in a tab or on a dashboard, or nowhere else.
+- **The bell's `Footer`** takes the place of that button, for an app that has a page of its own.
 - **Rejected: a ready page `/notifications` in the package.** It would bring its own route, layout and permission into somebody else's site. *Wins when* there is a
   ready-made site template with pages of its own.
 

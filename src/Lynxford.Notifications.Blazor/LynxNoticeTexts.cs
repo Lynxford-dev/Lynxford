@@ -17,6 +17,9 @@ public sealed class LynxNoticeTexts
     /// <summary>In an empty list.</summary>
     public string None { get => field ?? Say(); set; }
 
+    /// <summary>In an empty list of what is unread.</summary>
+    public string NoneUnread { get => field ?? Say(); set; }
+
     /// <summary>The button that closes a shared notice for everybody it was sent to.</summary>
     public string Confirm { get => field ?? Say(); set; }
 
@@ -28,6 +31,12 @@ public sealed class LynxNoticeTexts
 
     /// <summary>Marks everything as read but the shared ones.</summary>
     public string ReadAll { get => field ?? Say(); set; }
+
+    /// <summary>The same where only what is unread is shown: it leaves the list, and stays among all.</summary>
+    public string Clear { get => field ?? Say(); set; }
+
+    /// <summary>Opens everything, read or not.</summary>
+    public string All { get => field ?? Say(); set; }
 
     /// <summary>Shows older ones.</summary>
     public string More { get => field ?? Say(); set; }

@@ -20,6 +20,7 @@ public sealed partial class LynxNoticeBell : ComponentBase
 
     [Inject] private LynxNoticeTexts Texts { get; set; } = default!;
     [Inject] private LynxTexts Common { get; set; } = default!;
+    [Inject] private LynxDialogs Dialogs { get; set; } = default!;
     [Inject] private LynxToasts Toasts { get; set; } = default!;
     [Inject] private SafeSender Sender { get; set; } = default!;
     [Inject] private ICurrentUserId<Guid> User { get; set; } = default!;
@@ -47,6 +48,12 @@ public sealed partial class LynxNoticeBell : ComponentBase
         topic = new(user);
         StateHasChanged();
         await ReloadAsync();
+    }
+
+    private async Task ShowAllAsync()
+    {
+        open = false;
+        await Dialogs.ShowAsync<LynxNoticesDialog>(new() { { d => d.Scope, Scope } });
     }
 
     private async Task ReloadAsync()
