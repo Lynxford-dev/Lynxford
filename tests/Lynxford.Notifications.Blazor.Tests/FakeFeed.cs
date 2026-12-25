@@ -4,7 +4,6 @@ namespace Lynxford.Notifications.Blazor.Tests;
 internal sealed class FakeFeed(LiveSignals signals) : INoticeFeed
 {
     private readonly List<NoticeItem> items = [];
-    private long seenUpTo;
 
     public List<long> Read { get; } = [];
 
@@ -25,16 +24,7 @@ internal sealed class FakeFeed(LiveSignals signals) : INoticeFeed
     public Task<NoticeCounts> CountAsync(Guid userId, string? scope, CancellationToken ct)
     {
         var unread = items.Where(i => i.ReadAt is null).ToList();
-        var unseen = unread.Where(i => i.Id > seenUpTo).ToList();
-        return Task.FromResult(new NoticeCounts(unseen.Count, unread.Count, unseen.FirstOrDefault()));
-    }
-
-    public Task SeeAsync(Guid userId, string? scope, CancellationToken ct)
-    {
-        if (seenUpTo == items.Count) return Task.CompletedTask;
-        seenUpTo = items.Count;
-        signals.Publish(new NoticesOf(userId));
-        return Task.CompletedTask;
+        return Task.FromResult(new NoticeCounts(unread.Count, unread.FirstOrDefault()));
     }
 
     public Task ReadAsync(Guid userId, long noticeId, CancellationToken ct)

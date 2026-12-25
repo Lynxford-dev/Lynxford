@@ -8,8 +8,6 @@ internal sealed class NoticeFeed(NoticeDatabase database, LiveSignals signals, T
     private static readonly Expression<Func<NoticeRecipient, NoticeItem>> Item = r => new NoticeItem(
         r.NoticeId, r.Notice!.Kind, r.Notice.Title, r.Notice.Text, r.Notice.Link, r.Notice.SentAt, r.Times, r.Notice.Shared, r.ReadAt, r.ReadBy);
 
-    private DateTime Now => time.GetUtcNow().UtcDateTime;
-
     public async Task<IReadOnlyList<NoticeItem>> GetAsync(Guid userId, string? scope, bool unreadOnly, int take, CancellationToken ct)
     {
         await using var db = await database.OpenAsync(ct);
@@ -22,20 +20,9 @@ internal sealed class NoticeFeed(NoticeDatabase database, LiveSignals signals, T
     {
         await using var db = await database.OpenAsync(ct);
         var unread = Of(db, userId, scope).Where(r => r.ReadAt == null);
-        var unseen = unread.Where(r => r.SeenAt == null);
         return new(
-            await unseen.CountAsync(ct),
             await unread.CountAsync(ct),
-            await unseen.OrderByDescending(r => r.NoticeId).Select(Item).FirstOrDefaultAsync(ct));
-    }
-
-    public async Task SeeAsync(Guid userId, string? scope, CancellationToken ct)
-    {
-        await using var db = await database.OpenAsync(ct);
-        var now = Now;
-        // Only when there was something: the page answers a signal by looking again, and that would never end.
-        if (await Of(db, userId, scope).Where(r => r.SeenAt == null).ExecuteUpdateAsync(set => set.SetProperty(r => r.SeenAt, now), ct) > 0)
-            signals.Publish(new NoticesOf(userId));
+            await unread.OrderByDescending(r => r.NoticeId).Select(Item).FirstOrDefaultAsync(ct));
     }
 
     public async Task ReadAsync(Guid userId, long noticeId, CancellationToken ct)
@@ -56,11 +43,11 @@ internal sealed class NoticeFeed(NoticeDatabase database, LiveSignals signals, T
 
     private async Task ReadAsync(IQueryable<NoticeRecipient> rows, Guid reader, CancellationToken ct)
     {
-        var now = Now;
+        var now = time.GetUtcNow().UtcDateTime;
         var users = await rows.Where(r => r.ReadAt == null).Select(r => r.UserId).Distinct().ToListAsync(ct);
         // Of two who confirm at once the first stays the reader.
         await rows.Where(r => r.ReadAt == null).ExecuteUpdateAsync(set => set
-            .SetProperty(r => r.ReadAt, now).SetProperty(r => r.SeenAt, r => r.SeenAt ?? now).SetProperty(r => r.ReadBy, reader), ct);
+            .SetProperty(r => r.ReadAt, now).SetProperty(r => r.ReadBy, reader), ct);
         foreach (var user in users) signals.Publish(new NoticesOf(user));
     }
 

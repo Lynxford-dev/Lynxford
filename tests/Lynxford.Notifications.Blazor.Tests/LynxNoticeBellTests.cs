@@ -13,15 +13,17 @@ public sealed class LynxNoticeBellTests : PageTest
         var bell = Render<LynxNoticeBell>();
         Assert.Equal("1", bell.Find(".lynx-bell__count").TextContent);
         Assert.DoesNotContain("Old", host.Markup, StringComparison.Ordinal);
+        Assert.False(bell.Find(".lynx-bell__icon").HasAttribute("data-ringing"));
 
         Feed.Add("Just now");
 
         await bell.WaitForAssertionAsync(() => Assert.Equal("2", bell.Find(".lynx-bell__count").TextContent));
+        Assert.True(bell.Find(".lynx-bell__icon").HasAttribute("data-ringing"));
         await host.WaitForAssertionAsync(() => Assert.Contains("Just now", host.Markup, StringComparison.Ordinal));
     }
 
     [Fact]
-    public async Task Opening_it_clears_the_number_and_leaves_a_dot_for_what_is_unread()
+    public async Task The_number_stays_after_a_look_at_the_list_and_goes_when_all_is_read()
     {
         Feed.Add("The key does not work");
         var host = Render<LynxHost>();
@@ -30,8 +32,11 @@ public sealed class LynxNoticeBellTests : PageTest
         await bell.Find("button").ClickAsync(new());
 
         await host.WaitForAssertionAsync(() => Assert.Contains("The key does not work", host.Markup, StringComparison.Ordinal));
-        await bell.WaitForAssertionAsync(() => Assert.NotNull(bell.Find(".lynx-bell__dot")));
-        Assert.Empty(bell.FindAll(".lynx-bell__count"));
+        Assert.Equal("1", bell.Find(".lynx-bell__count").TextContent);
+
+        await host.FindAll("button").Single(b => b.TextContent.Trim() == "Mark all as read").ClickAsync(new());
+        await bell.WaitForAssertionAsync(() => Assert.Empty(bell.FindAll(".lynx-bell__count")));
+        await host.WaitForAssertionAsync(() => Assert.DoesNotContain("Mark all as read", host.Markup, StringComparison.Ordinal));
     }
 
     [Fact]

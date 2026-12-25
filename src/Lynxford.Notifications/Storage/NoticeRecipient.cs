@@ -10,8 +10,6 @@ internal sealed class NoticeRecipient
 
     public int Times { get; init; } = 1;
 
-    public DateTime? SeenAt { get; init; }
-
     public DateTime? ReadAt { get; init; }
 
     public Guid? ReadBy { get; init; }

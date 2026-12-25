@@ -4,9 +4,12 @@
 <section class="lynx-notices @Class" aria-label="@Texts.Title">
     <header class="lynx-notices__head">
         <b>@Texts.Title</b>
-        <LynxButton Variant="LynxButtonVariant.Quiet" Dense OnClick="ReadAllAsync">@Texts.ReadAll</LynxButton>
+        @if (canReadAll)
+        {
+            <LynxButton Dense OnClick="ReadAllAsync">@Texts.ReadAll</LynxButton>
+        }
     </header>
-    <LynxLoad T="IReadOnlyList<NoticeItem>" @ref="load" Operation="new GetNotices(Scope, UnreadOnly, take)" OnLoaded="SeeAsync" Class="lynx-notices__body" Context="notices">
+    <LynxLoad T="IReadOnlyList<NoticeItem>" @ref="load" Operation="new GetNotices(Scope, UnreadOnly, take)" OnLoaded="shown => canReadAll = shown.Any(n => n is { ReadAt: null, Shared: false })" Class="lynx-notices__body" Context="notices">
         @if (notices.Count == 0)
         {
             <p class="lynx-notices__none">@Texts.None</p>

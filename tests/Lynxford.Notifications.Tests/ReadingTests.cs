@@ -3,17 +3,17 @@ namespace Lynxford.Notifications.Tests;
 public sealed class ReadingTests
 {
     [Fact]
-    public async Task A_look_at_the_list_clears_the_number_and_reads_nothing()
+    public async Task A_look_at_the_list_reads_nothing()
     {
         await using var app = await TestApp.CreateAsync();
         await app.SendAsync(new KeyBroken(5), TestApp.Ann);
         await app.SendAsync(new KeyBroken(6), TestApp.Ann);
         var before = await app.CountAsync(TestApp.Ann);
 
-        await app.DoAsync<INoticeFeed>(f => f.SeeAsync(TestApp.Ann, null, default));
+        await app.DoAsync<INoticeFeed>(f => f.GetAsync(TestApp.Ann, null, false, 10, default));
 
-        Assert.Equal((2, 2, "/clients/6"), (before.Unseen, before.Unread, before.Newest!.Link));
-        Assert.Equal(new(0, 2, null), await app.CountAsync(TestApp.Ann));
+        Assert.Equal((2, "/clients/6"), (before.Unread, before.Newest!.Link));
+        Assert.Equal(before, await app.CountAsync(TestApp.Ann));
     }
 
     [Fact]

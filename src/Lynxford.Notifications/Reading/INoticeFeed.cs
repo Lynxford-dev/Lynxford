@@ -1,9 +1,6 @@
 namespace Lynxford.Notifications;
 
-/// <summary>
-/// What one user was told. Seen and read are two things: a look at the list makes everything in it seen, and the number on the bell goes
-/// away; read is one notice the user has dealt with.
-/// </summary>
+/// <summary>What one user was told. A notice stays unread until the user deals with it: a look at the list is not enough.</summary>
 public interface INoticeFeed
 {
     /// <summary>The newest notices first.</summary>
@@ -16,9 +13,6 @@ public interface INoticeFeed
 
     /// <summary>The numbers for a bell.</summary>
     Task<NoticeCounts> CountAsync(Guid userId, string? scope, CancellationToken ct);
-
-    /// <summary>The user has looked at the list.</summary>
-    Task SeeAsync(Guid userId, string? scope, CancellationToken ct);
 
     /// <summary>
     /// The user has dealt with a notice. A shared one is closed for everybody it was sent to. One that is not theirs, or has been withdrawn

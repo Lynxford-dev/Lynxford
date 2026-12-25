@@ -2,16 +2,13 @@
 
 <LynxLive Topic="topic" OnChange="ReloadAsync" />
 <button type="button" @attributes="Attributes" id="@id" class="lynx-button lynx-button--quiet lynx-bell @Class" aria-haspopup="dialog"
-        aria-expanded="@(open ? "true" : "false")" aria-label="@(counts.Unseen > 0 ? string.Format(Common.Culture, Texts.New, counts.Unseen) : Texts.Title)"
+        aria-expanded="@(open ? "true" : "false")" aria-label="@(counts.Unread > 0 ? string.Format(Common.Culture, Texts.New, counts.Unread) : Texts.Title)"
         @onclick="() => open = !open" @onclick:stopPropagation="true">
-    <LynxIcon Icon="@Icons.Bell" />
-    @if (counts.Unseen > 0)
+    @* A new key is a new element: the bell swings again. *@
+    <span @key="rung" class="lynx-bell__icon" data-ringing="@(rung > 0)"><LynxIcon Icon="@(counts.Unread > 0 ? Icons.BellFull : Icons.Bell)" /></span>
+    @if (counts.Unread > 0)
     {
-        <b class="lynx-bell__count">@(counts.Unseen > 99 ? "99+" : counts.Unseen)</b>
-    }
-    else if (counts.Unread > 0)
-    {
-        <i class="lynx-bell__dot"></i>
+        <b class="lynx-bell__count">@(counts.Unread > 99 ? "99+" : counts.Unread)</b>
     }
 </button>
 <LynxPopup Open="open" OnClose="() => open = false" Anchor="@id" Class="lynx-popup--panel lynx-bell__panel">

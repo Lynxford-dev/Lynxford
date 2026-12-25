@@ -2,8 +2,11 @@
 
 /* Counted from the middle of the button: the mark sits on the icon whatever padding the app gives its buttons. */
 .lynx-bell { position: relative; }
-.lynx-bell__count { position: absolute; top: 0; left: 50%; min-width: 1.125rem; box-sizing: border-box; padding: 0 .25rem; font-size: .6875rem; line-height: 1.125rem; text-align: center; color: var(--lynx-on-accent); background: var(--lynx-accent); border-radius: 1rem; }
-.lynx-bell__dot { position: absolute; top: .375rem; left: calc(50% + .25rem); width: .4375rem; height: .4375rem; background: var(--lynx-accent); border-radius: 50%; }
+.lynx-bell__count { position: absolute; top: 0; left: 50%; min-width: 1.125rem; box-sizing: border-box; padding: 0 .25rem; font-size: .6875rem; line-height: 1.125rem; text-align: center; font-weight: 700; color: var(--lynx-on-danger); background: var(--lynx-danger); border-radius: 1rem; box-shadow: 0 0 0 2px var(--lynx-paper); }
+.lynx-bell__icon { display: inline-flex; transform-origin: 50% 10%; }
+.lynx-bell__icon:where([data-ringing]) { animation: lynx-ring .9s ease-in-out; }
+@keyframes lynx-ring { 15%, 55% { transform: rotate(16deg); } 35%, 75% { transform: rotate(-14deg); } }
+@media (prefers-reduced-motion: reduce) { .lynx-bell__icon { animation: none !important; } }
 .lynx-bell__panel { box-sizing: border-box; width: min(26rem, 100vw - 1rem); }
 
 .lynx-notices { display: flex; flex-direction: column; min-width: 0; color: var(--lynx-text); }

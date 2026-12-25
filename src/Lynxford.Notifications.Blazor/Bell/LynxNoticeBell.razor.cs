@@ -11,10 +11,11 @@ namespace Lynxford.Notifications.Blazor;
 public sealed partial class LynxNoticeBell : ComponentBase
 {
     private readonly string id = $"lynx-{Guid.NewGuid():N}";
-    private NoticeCounts counts = new(0, 0, null);
+    private NoticeCounts counts = new(0, null);
     private NoticesOf? topic;
     private long? newest;
     private int asked;
+    private int rung;
     private bool open;
 
     [Inject] private LynxNoticeTexts Texts { get; set; } = default!;
@@ -55,7 +56,11 @@ public sealed partial class LynxNoticeBell : ComponentBase
         // The old numbers stay when the new ones do not come, and an answer that was overtaken is dropped.
         if (mine != asked || result is not Result<NoticeCounts> { IsSuccess: true, Value: var now }) return;
         counts = now;
-        if (Announce && !open && newest is { } last && now.Newest is { } notice && notice.Id > last) Toasts.Info(notice.Title);
+        if (newest is { } last && now.Newest is { } notice && notice.Id > last)
+        {
+            rung++;
+            if (Announce && !open) Toasts.Info(notice.Title);
+        }
         newest = Math.Max(newest ?? 0, now.Newest?.Id ?? 0);
     }
 }

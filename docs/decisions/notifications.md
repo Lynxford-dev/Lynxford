@@ -9,7 +9,7 @@ read what.
 - **`[Display]` and `[NoticeRules]` are attributes, not members of `INotice`.** They describe the kind, and the settings show it before there is any notice to ask. The app does not
   start when a kind has no name. **Rejected: `static abstract` members**, checked by the compiler: a second interface and the class named twice, for one string.
 - **Saved together with the data** (`SendWithSaveAsync`). The page is told after the commit. If the app stops between the two, the notice is there at the next load.
-- **One row for each recipient.** Seen and read are two things: a look at the list clears the number, only an action reads a notice.
+- **One row for each recipient.** The number on the bell is what is unread: a look at the list does not clear it, only an action does. *Rejected:* a separate "seen" mark. On a page that shows the list the number went away at once, and nobody noticed that something had come.
 - **One matter, one unread notice** (`Key`). Ten messages in a chat are "×10", not ten rows. When the matter is settled, `WithdrawAsync` takes it away from everybody.
 - **The older one is removed after the commit**, not inside the caller's save: two saves about one matter would delete the same row, and the user's data would be
   refused because of a notice. For a moment there may be two.

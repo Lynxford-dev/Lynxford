@@ -15,6 +15,7 @@ public sealed partial class LynxNoticeList : ComponentBase
     private LynxLoad<IReadOnlyList<NoticeItem>> load = default!;
     private NoticesOf? topic;
     private int take = Step;
+    private bool canReadAll;
 
     [Inject] private LynxNoticeTexts Texts { get; set; } = default!;
     [Inject] private LynxTexts Common { get; set; } = default!;
@@ -40,9 +41,6 @@ public sealed partial class LynxNoticeList : ComponentBase
     {
         if (await User.GetAsync(default) is { } user) topic = new(user);
     }
-
-    // Quietly: if it fails, the number on the bell stays, and that is all.
-    private async Task SeeAsync() => await Sender.SendAsync(new SeeNotices(Scope));
 
     private async Task ReadAsync(NoticeItem notice)
     {
