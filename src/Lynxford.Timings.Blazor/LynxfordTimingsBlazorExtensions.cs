@@ -1,4 +1,5 @@
 using Lynxford.Blazor;
+using Lynxford.Operations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Timings.Blazor;
@@ -14,7 +15,7 @@ public static class LynxfordTimingsBlazorExtensions
     {
         var configured = new LynxTimingsTexts();
         texts?.Invoke(configured);
-        services.AddHostedService(_ => new PermissionCheck(services));
+        services.AddPermissionCheck<GetTimings, Result<TimingsReport>>(typeof(LynxTimings));
         return services.AddSingleton(s =>
         {
             configured.TimeZone ??= s.GetService<LynxTexts>()?.TimeZone;

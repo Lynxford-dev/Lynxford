@@ -1,3 +1,4 @@
+using Lynxford.Operations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lynxford.Notifications.Blazor;
@@ -13,7 +14,7 @@ public static class LynxfordNotificationsBlazorExtensions
     {
         var configured = new LynxNoticeTexts();
         texts?.Invoke(configured);
-        services.AddHostedService(_ => new PermissionCheck(services));
+        services.AddPermissionCheck<CountNotices, Result<NoticeCounts>>(typeof(LynxNoticeBell));
         return services.AddSingleton(configured);
     }
 }

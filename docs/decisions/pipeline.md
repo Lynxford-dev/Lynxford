@@ -20,7 +20,7 @@ did it take. Only discipline kept the order.
 - **An operation has one `DbContext`**, shared by the scope step, the data rules and the handler; they take it in the constructor. What
   the scope step loaded is not loaded again. `IDbContextFactory` is for background services, `ExecuteInTransactionAsync` and parallel queries.
 - **A missing step is an error, not a warning.** Operations with permissions and no `AuthorizationBehavior` stop the start: everyone could do
-  everything. `IMediator` outside an operation throws, and Lynxford.Blazor refuses to send without `AddOperationScopes`.
+  everything. A package with operations of its own stops the start as well when `AddMediator` does not name it. `IMediator` outside an operation throws, and Lynxford.Blazor refuses to send without `AddOperationScopes`.
 - **The app's `IPermissionChecker` says no to a permission it does not know**, or each new operation is open to everybody.
 - **Each feature registers its own services** in an `IServiceInstaller` beside it; no central list that every feature edits.
 - **A command answers with an id**, not a DTO: what the screen shows has one source, the query.
