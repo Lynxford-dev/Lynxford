@@ -77,6 +77,16 @@ Each waits for an app that needs it ([lists](decisions/lists.md)):
 Not built with Lynxford.Email: nobody has asked for it yet, a letter links to the file. When somebody does: the file's bytes
 must not sit in the journal for 90 days, so the letter should hold a reference that is read when it is sent.
 
+## Notices when the site is closed
+
+Not built with Lynxford.Notifications: nobody has asked for it yet ([notifications](decisions/notifications.md)). Until then a letter is
+what reaches somebody who has no page open.
+
+- Wanted later: a push from the browser, and from the site installed as an app (PWA) on a phone.
+- It is one more channel beside the letters: the kinds of notices, who gets them and the settings stay as they are.
+- What it takes: a service worker, permission asked on a click, a subscription stored for each device and removed when it dies.
+- An iPhone allows it only for a site added to the home screen.
+
 ## A page of timings
 
 The numbers are collected ([timings](decisions/timings.md)); the page with charts waits for `Lynxford.Blazor` to have
