@@ -64,6 +64,13 @@ function start(blazor) {
         next.focus();
         next.click();
     });
+    // The arrows walk along a chart: Tab comes to its last value.
+    document.addEventListener('keydown', e => {
+        const step = { ArrowRight: 'nextElementSibling', ArrowLeft: 'previousElementSibling' }[e.key];
+        if (!step || !e.target.matches?.('[data-lynx-point]')) return;
+        e.preventDefault();
+        e.target[step]?.focus();
+    });
     // The menu folds in the browser alone. The state is on <html>, where a drawing of the menu does not touch it.
     document.addEventListener('click', e => {
         if (!e.target.closest?.('[data-lynx-fold]')) return;

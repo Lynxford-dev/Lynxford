@@ -7,4 +7,6 @@ namespace Lynxford.Timings;
 /// <param name="AverageMs">The average time.</param>
 /// <param name="P95Ms">95% of the calls were at least this fast. Counted in steps, so it may be somewhat too high, never too low.</param>
 /// <param name="MaxMs">The slowest call.</param>
-public sealed record OperationSummary(string Operation, string Outcome, long Calls, double AverageMs, double P95Ms, double MaxMs);
+/// <param name="LastHour">The hour (UTC) in which it last ended this way: whether something breaks now or broke long ago.</param>
+public sealed record OperationSummary(
+    string Operation, string Outcome, long Calls, double AverageMs, double P95Ms, double MaxMs, DateTime LastHour);

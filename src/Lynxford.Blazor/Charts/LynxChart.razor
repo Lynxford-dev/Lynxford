@@ -1,0 +1,72 @@
+@namespace Lynxford.Blazor
+
+<figure @attributes="Attributes" class="lynx-chart @Class" data-two-lines="@twoLines" data-kind="@(Kind == LynxChartKind.Bars ? "bars" : "line")" aria-label="@Title">
+    @if (!Items.Any(i => i.Value is not null))
+    {
+        <p class="lynx-chart__none">@(EmptyText ?? Texts.NothingFound)</p>
+    }
+    else
+    {
+        <div class="lynx-chart__ticks" aria-hidden="true">
+            @foreach (var tick in scale.Ticks.Reverse())
+            {
+                <span>@Show(tick)</span>
+            }
+        </div>
+        <div class="lynx-chart__plot">
+            <div class="lynx-chart__grid" aria-hidden="true">
+                @foreach (var tick in scale.Ticks)
+                {
+                    <i></i>
+                }
+            </div>
+            @if (Kind == LynxChartKind.Line)
+            {
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="@id" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" class="lynx-chart__from" /><stop offset="1" class="lynx-chart__to" />
+                        </linearGradient>
+                    </defs>
+                    <path class="lynx-chart__area" d="@path.Area" fill="url(#@id)" />
+                    <path class="lynx-chart__line" d="@path.Line" />
+                    <path class="lynx-chart__dots" d="@path.Dots" />
+                </svg>
+            }
+            @if (Limit is { } limit)
+            {
+                <div class="lynx-chart__limit" style="@Height(limit)"><span>@LimitText @Show(limit)</span></div>
+            }
+            @* What is under the pointer is the browser's own :hover, so nothing is asked from the server. *@
+            <ol class="lynx-chart__items">
+                @for (var i = 0; i < Items.Count; i++)
+                {
+                    var item = Items[i];
+                    <li data-lynx-point tabindex="@(i == Items.Count - 1 ? 0 : -1)" data-edge="@Edge(i)" data-mark="@(item.Mark == LynxChartMark.None ? null : item.Mark)" style="@Height(item.Value ?? 0)"
+                        class="@item.Tone?.CssClass()">
+                        @if (Kind == LynxChartKind.Bars)
+                        {
+                            <i class="lynx-chart__bar"></i>
+                        }
+                        else if (item.Value is not null)
+                        {
+                            <i class="lynx-chart__dot"></i>
+                        }
+                        <span class="lynx-chart__tip">
+                            <b>@(item.Value is { } value ? Show(value) : "—")</b>
+                            <span>@item.Label</span>
+                            @if (item.Hint is not null)
+                            {
+                                <span>@item.Hint</span>
+                            }
+                        </span>
+                        @if (i % every == 0)
+                        {
+                            <span class="lynx-chart__label" data-minor="@(!shortLabels && i / every % 2 == 1)" aria-hidden="true">@(item.Tick ?? item.Label)</span>
+                        }
+                    </li>
+                }
+            </ol>
+        </div>
+    }
+</figure>

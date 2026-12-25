@@ -1,0 +1,19 @@
+@namespace Lynxford.Blazor
+
+<figure @attributes="Attributes" class="lynx-shares @Class" aria-label="@Title">
+    <div class="lynx-shares__bar" aria-hidden="true">
+        @for (var i = 0; i < Items.Count; i++)
+        {
+            @if (Items[i].Value > 0)
+            {
+                <i class="@Look(i)" style="@Size(Items[i])" title="@Items[i].Label: @Show(Items[i])"></i>
+            }
+        }
+    </div>
+    <ul>
+        @for (var i = 0; i < Items.Count; i++)
+        {
+            <li title="@Items[i].Hint"><i class="@Look(i)"></i>@Items[i].Label <b>@Show(Items[i])</b> <span>@Percent(Items[i])</span></li>
+        }
+    </ul>
+</figure>

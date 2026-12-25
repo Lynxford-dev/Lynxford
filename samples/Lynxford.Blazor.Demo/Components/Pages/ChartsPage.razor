@@ -1,0 +1,84 @@
+@page "/charts"
+
+<PageTitle>Charts</PageTitle>
+<h1>Charts</h1>
+<p class="demo-lead">The numbers are invented; the page is the one an administrator would open to see how fast the site is. Point at a chart, or walk along it with the arrow keys.</p>
+
+<LynxChoice Value="days" ValueChanged="Show" T="int" Options="Periods" aria-label="Period" Class="demo-filters" />
+
+<div class="demo-tiles">
+    <section class="demo-sheet">
+        <span>Calls</span><b>@Math.Round(calls.Sum(c => c.Value ?? 0)).ToString("#,0")</b>
+        <LynxSparkline Title="Calls over time" Values="[.. calls.Select(c => c.Value)]" />
+    </section>
+    <section class="demo-sheet">
+        <span>95 of 100 took up to</span><b>@Ms(times.Max(t => t.Value) ?? 0)</b>
+        <LynxSparkline Title="Duration over time" Values="[.. times.Select(t => t.Value)]" />
+    </section>
+    <section class="demo-sheet">
+        <span>Broken</span><b>@(calls.Count(c => c.Tone is not null) * 3)</b>
+        <LynxSparkline Title="Broken calls over time" Values="[.. calls.Select(c => (double?)(c.Tone is null ? 0 : 3))]" />
+    </section>
+</div>
+
+<div class="demo-charts">
+    <section class="demo-sheet">
+        <h2>How long it takes</h2>
+        <LynxChart Title="Duration, 95 calls of 100" Items="times" Format="Ms" Limit="1000" LimitText="Slow" />
+    </section>
+    <section class="demo-sheet">
+        <h2>How many calls</h2>
+        <LynxChart Title="Calls" Items="calls" Kind="LynxChartKind.Bars" />
+    </section>
+    <section class="demo-sheet">
+        <h2>Where the time goes</h2>
+        <LynxRanking Title="Time by operation" Items="Operations" Format="@(v => $"{v:0.#} min")" />
+    </section>
+    <section class="demo-sheet">
+        <h2>How calls ended</h2>
+        <LynxShares Title="Calls by outcome" Items="Outcomes" />
+        <h2>Orders by status</h2>
+        <LynxShares Title="Orders by status" Items="Orders" />
+        <h2>Nothing yet</h2>
+        <LynxChart Title="An empty chart" Items="[]" EmptyText="Nothing was measured in this time." style="--lynx-chart:5rem" />
+    </section>
+</div>
+
+@code {
+    private static readonly LynxOption<int>[] Periods = [new(1, "Day"), new(7, "Week"), new(30, "Month")];
+
+    private static readonly LynxChartItem[] Operations =
+        [new("GetReport", 41.5, "312 calls"), new("ListOrders", 26.2, "9,840 calls"), new("SaveOrder", 9.8, "1,204 calls"), new("SendLetter", 4.1, "390 calls")];
+
+    private static readonly LynxChartItem[] Outcomes =
+        [new("Done", 11420, Tone: LynxTone.Success), new("Refused", 310, "The user was told why", LynxTone.Warning), new("Broken", 16, Tone: LynxTone.Danger)];
+
+    private static readonly LynxChartItem[] Orders = [new("New", 14), new("In work", 9), new("Waits for parts", 6), new("Ready", 4)];
+
+    private int days = 1;
+    private LynxChartItem[] times = [];
+    private LynxChartItem[] calls = [];
+
+    protected override void OnInitialized() => Show(1);
+
+    private void Show(int value)
+    {
+        days = value;
+        var random = new Random(days * 5);
+        var count = days == 1 ? 24 : days;
+        times = new LynxChartItem[count];
+        calls = new LynxChartItem[count];
+        for (var i = 0; i < count; i++)
+        {
+            var label = days == 1 ? $"{i:00}:00" : new DateTime(2026, 11, 25).AddDays(i).ToString("dd.MM");
+            // The site sleeps at night: nothing to measure is not a zero.
+            var awake = days > 1 || i is > 6 and < 22;
+            var busy = awake ? random.Next(200, 900) * (days > 1 ? 10 : 1) : 0;
+            var broken = awake && random.Next(9) == 0;
+            calls[i] = new(label, busy, broken ? "3 of them broke" : null, broken ? LynxTone.Danger : null);
+            times[i] = new(label, awake ? random.Next(180, 760) + (random.Next(8) == 0 ? 700 : 0) : null, awake ? $"{busy:#,0} calls" : "Nobody was here");
+        }
+    }
+
+    private static string Ms(double value) => value >= 1000 ? $"{value / 1000:0.##} s" : $"{value:0} ms";
+}

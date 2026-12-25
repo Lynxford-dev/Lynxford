@@ -1,0 +1,12 @@
+@namespace Lynxford.Blazor
+
+<ol @attributes="Attributes" class="lynx-ranking @Class" aria-label="@Title">
+    @foreach (var item in Items)
+    {
+        <li class="@item.Tone?.CssClass()" title="@item.Hint" style="@Size(item)">
+            <span class="lynx-ranking__label">@item.Label</span>
+            <b>@(item.Value is { } value ? Format?.Invoke(value) ?? value.ToString("#,0.##", Texts.Culture) : "—")</b>
+            <i class="lynx-ranking__bar" aria-hidden="true"></i>
+        </li>
+    }
+</ol>

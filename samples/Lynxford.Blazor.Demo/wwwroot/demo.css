@@ -66,3 +66,9 @@ body { margin: 0; }
 .demo-frame { min-height: 0; height: 21rem; overflow: hidden; background: var(--lynx-paper); border: 1px solid var(--lynx-line); border-radius: var(--lynx-radius); }
 .demo-frame > .lynx-nav[data-side=left] { height: 100%; }
 .demo-frame > div { padding: 1.5rem; }
+.demo-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.25rem; margin: 1rem 0 1.25rem; }
+.demo-tiles > section { gap: .125rem; padding: 1rem 1.25rem; }
+.demo-tiles span { font-size: .875rem; color: var(--lynx-muted); }
+.demo-tiles b { font-size: 1.75rem; font-weight: 600; line-height: 2.25rem; }
+.demo-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: 1.25rem; }
+.demo-charts h2 { margin: 0; font-size: 1.125rem; font-weight: 600; }

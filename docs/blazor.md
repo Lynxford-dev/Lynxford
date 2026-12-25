@@ -175,7 +175,7 @@ await order.ReloadAsync();                                              // in bo
 
 - The page is the element right after the menu. `Side="LynxNavSide.Top"` puts the same items along the top.
 - On the left the user folds it to its icons, and the browser remembers that; `Folds="false"` when items have none.
-- `--lynx-nav` is its width. Why it is so: [navigation](decisions/navigation.md).
+- `--lynx-nav` is its width, `--lynx-nav-folded` that of a folded one. Why it is so: [navigation](decisions/navigation.md).
 
 ## Tabs and pages
 
@@ -222,6 +222,21 @@ await order.ReloadAsync();                                              // in bo
     @context.Bike
 </LynxBoard>
 ```
+
+## Charts
+
+```razor
+<LynxChart Title="Duration" Items="points" Format="@(v => $"{v:0} ms")" Limit="1000" LimitText="Slow" />   @* a filled line *@
+<LynxChart Title="Calls" Items="points" Kind="LynxChartKind.Bars" />
+<LynxSparkline Title="Calls this week" Values="numbers" />                                               @* beside a number *@
+<LynxShares Title="How calls ended" Items="parts" />
+<LynxRanking Title="Time by operation" Items="operations" />
+```
+
+- An item is `new LynxChartItem("14:00", 320, "118 calls", LynxTone.Danger)`: the label, the value, a hint, a colour when it means something.
+- `Tick = "25\nThu"` is a short label for the axis; `Mark = LynxChartMark.Now` sets today apart, `Quiet` makes a day off paler.
+- A null value is a gap, not a zero. The app writes labels and units itself, in the user's language and time zone.
+- `--lynx-chart` is the height; the width is that of the place. Why it is so: [charts](decisions/charts.md).
 
 ## Scheduler
 

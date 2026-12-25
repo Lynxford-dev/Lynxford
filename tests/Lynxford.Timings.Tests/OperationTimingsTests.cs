@@ -15,7 +15,7 @@ public sealed class OperationTimingsTests
         await app.CallAsync("GetClients", 50);
         await app.Writer.SaveAsync(default);
 
-        Assert.Equal(new OperationSummary("GetClients", "ok", 3, 50, 60, 60), Assert.Single(await app.SummaryAsync()));
+        Assert.Equal(new OperationSummary("GetClients", "ok", 3, 50, 60, 60, TestApp.Start.Date.AddHours(9)), Assert.Single(await app.SummaryAsync()));
     }
 
     [Fact]
@@ -58,6 +58,45 @@ public sealed class OperationTimingsTests
         await app.Writer.SaveAsync(default);
 
         Assert.Equal(1, Assert.Single(await app.SummaryAsync(from: TestApp.Start.Date.AddHours(10))).Calls);
+    }
+
+    [Fact]
+    public async Task A_summary_says_in_which_hour_an_operation_last_broke()
+    {
+        await using var app = await TestApp.CreateAsync();
+
+        await app.CallAsync("SaveClient", 5, outcome: "exception", error: "System.TimeoutException");
+        app.Time.Now = TestApp.Start.AddHours(1);
+        await app.CallAsync("SaveClient", 7, outcome: "exception", error: "System.TimeoutException");
+        app.Time.Now = TestApp.Start.AddHours(4);
+        await app.CallAsync("SaveClient", 5);
+        await app.Writer.SaveAsync(default);
+
+        var summary = await app.SummaryAsync();
+        Assert.Equal(TestApp.Start.Date.AddHours(10), summary.Single(s => s.Outcome == "exception").LastHour);
+        Assert.Equal(TestApp.Start.Date.AddHours(13), summary.Single(s => s.Outcome == "ok").LastHour);
+    }
+
+    [Fact]
+    public async Task Periods_follow_one_another_and_an_empty_one_has_no_duration()
+    {
+        await using var app = await TestApp.CreateAsync();
+
+        await app.CallAsync("GetClients", 40);
+        await app.CallAsync("SaveClient", 60, outcome: "exception", error: "System.TimeoutException");
+        app.Time.Now = TestApp.Start.AddHours(1);
+        await app.CallAsync("GetClients", 200);
+        app.Time.Now = TestApp.Start.AddHours(5);
+        await app.CallAsync("GetClients", 10);
+        await app.Writer.SaveAsync(default);
+
+        var from = TestApp.Start.Date.AddHours(9);
+        Assert.Equal(
+        [
+            new(from, 3, 1, 100, 200, 200),
+            new(from.AddHours(2), 0, 0, null, null, null),
+            new(from.AddHours(4), 1, 0, 10, 10, 10),
+        ], await app.PeriodsAsync(from, from.AddHours(6), TimeSpan.FromHours(2)));
     }
 
     [Fact]

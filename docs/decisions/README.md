@@ -27,6 +27,7 @@ revisited on evidence, not taste.
 | [forms](forms.md) | A form sends an operation; what a field is |
 | [pages](pages.md) | Loading, errors, dialogs |
 | [navigation](navigation.md) | The menu of a site; folding it is the browser's work |
+| [charts](charts.md) | Five kinds of our own, drawn by the server; a gap is not a zero |
 | [lists](lists.md) | The table, the board, the scheduler |
 | [styles](styles.md) | One stylesheet; a theme is a record |
 

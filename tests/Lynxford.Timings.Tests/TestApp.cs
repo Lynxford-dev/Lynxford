@@ -64,6 +64,12 @@ internal sealed class TestApp : IAsyncDisposable
             .GetSummaryAsync(from ?? DateTime.UnixEpoch, Start.AddYears(5), default);
     }
 
+    public async Task<IReadOnlyList<OperationPeriod>> PeriodsAsync(DateTime from, DateTime to, TimeSpan step)
+    {
+        await using var scope = services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<OperationTimings>().GetPeriodsAsync(from, to, step, default);
+    }
+
     public async Task<IReadOnlyList<OperationProblem>> ProblemsAsync()
     {
         await using var scope = services.CreateAsyncScope();
