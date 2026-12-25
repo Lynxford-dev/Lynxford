@@ -110,3 +110,11 @@ Differs from app to app, stays in the app for now:
 - More than a line of text under a dialog's title, such as a link or a tag: `LynxDialog` takes only a string `Subtitle`.
 - Numbered pages: `LynxPager` shows the range and two arrows.
 - A name for each sample of a letter: in a gallery six samples of one letter differ only by their subjects.
+
+## Comments and feedback from users
+
+**Wanted, worth doing** (2026-12-24), not designed. Small: a user says inside the app what they like and what they do not, and the people
+who build the app get it.
+
+- To decide first: how to ask without getting in the way (a button that is always there, or a question after something is done), and
+  where the answers go: a page in the app, a letter, or both.
