@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>An admin page for Lynxford.Timings: how long the operations take, how many there were, what takes the time, which were slow or broke, when and for whom.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lynxford.Blazor\Lynxford.Blazor.csproj" />
+    <ProjectReference Include="..\Lynxford.Timings\Lynxford.Timings.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lynxford.Timings.Blazor.Tests" />
+  </ItemGroup>
+
+</Project>

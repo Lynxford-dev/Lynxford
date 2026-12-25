@@ -1,0 +1,18 @@
+/* The page of timings, on the variables of lynx.css (link it first). One class per selector, so the app can change anything with one class. */
+
+.lynx-timings { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; color: var(--lynx-text); }
+.lynx-timings__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
+.lynx-timings__report { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.lynx-timings__charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(26rem, 50% - .5rem)), 1fr)); gap: 1rem; }
+
+.lynx-timings__panel { min-width: 0; padding: 0 1.125rem 1rem; overflow-x: auto; background: var(--lynx-surface); border: 1px solid var(--lynx-line); border-radius: calc(var(--lynx-radius) * 1.5); }
+.lynx-timings__head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin: 0 -1.125rem .75rem; padding: .875rem 1.125rem .625rem; border-bottom: 1px dashed var(--lynx-line); }
+.lynx-timings__head > :where(h3) { margin: 0; font-size: .875rem; font-weight: 700; }
+.lynx-timings__head > :where(span) { font-size: .8125rem; color: var(--lynx-muted); }
+.lynx-timings__none { margin: 0; color: var(--lynx-muted); }
+
+.lynx-timings__table { width: 100%; font-size: .875rem; border-collapse: collapse; }
+.lynx-timings__table :where(th) { padding: 0 .75rem .5rem 0; font-size: .75rem; font-weight: 600; text-align: start; color: var(--lynx-muted); }
+.lynx-timings__table :where(td) { padding: .625rem .75rem .625rem 0; font-variant-numeric: tabular-nums; white-space: nowrap; border-top: 1px solid var(--lynx-line); }
+
+.lynx-timings__outcome { display: inline-block; padding: 0 .5rem; font-size: .75rem; font-weight: 600; line-height: 1.375rem; color: var(--lynx-tone); border: 1.5px solid currentcolor; border-radius: calc(var(--lynx-radius) / 2); }

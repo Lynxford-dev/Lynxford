@@ -10,6 +10,10 @@ An outside service has quotas and forgets in weeks. In the first app 97 800 of 1
 - **A click never waits for the database.** A call adds to numbers in memory; they are written once a minute, and after everything else in the app has stopped.
 - **No arguments and no text of an exception**: both may be personal data.
 - **Logs and exceptions go outside** (Sentry, Seq). The text of SQL is not logged.
+- **The page is a package of its own**, Lynxford.Timings.Blazor: a server without Blazor keeps timings too. It has one permission, `TimingsPermissions.Read`,
+  and the app does not start when nobody checks it.
+- **The app gives the page the names of the users.** The timings know only an id, and whose table it is in is the app's business.
+- **Times on the page are no finer than an hour ago**: the totals know only the hour.
 - An expected failure is not an error in a trace; a cancelled call is `cancelled`.
 
 ## Rejected
@@ -19,6 +23,7 @@ An outside service has quotas and forgets in weeks. In the first app 97 800 of 1
 - **A log table in the database.** The log is needed most when the database is down. *Wins when* nothing may leave the server.
 - **Listening to our own `Meter`.** It knows neither the user nor the exception.
 - **What people did, taken from timings.** Who blocked whom is business data, saved with the change.
+- **A line that says "it breaks now" or "all is well".** The red bars and the column "Last" say it already.
 
 ## Worth knowing
 

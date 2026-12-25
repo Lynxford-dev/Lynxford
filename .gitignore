@@ -489,6 +489,7 @@ $RECYCLE.BIN/
 # Lectures: personal study notes, kept locally only
 docs/lectures/
 
-# The email demo makes its database anew at every start
+# The demos make their databases anew at every start
+samples/Lynxford.Blazor.Demo/demo.db*
 samples/Lynxford.Email.Demo/demo.db*
 samples/Lynxford.Notifications.Demo/demo.db*

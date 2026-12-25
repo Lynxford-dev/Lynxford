@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Lynxford.Timings.Blazor.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Lynxford.Timings.Blazor.Day" xml:space="preserve"><value>24 hours</value></data>
+  <data name="Lynxford.Timings.Blazor.Week" xml:space="preserve"><value>7 days</value></data>
+  <data name="Lynxford.Timings.Blazor.Month" xml:space="preserve"><value>30 days</value></data>
+  <data name="Lynxford.Timings.Blazor.Durations" xml:space="preserve"><value>How long they take</value></data>
+  <data name="Lynxford.Timings.Blazor.DurationsHint" xml:space="preserve"><value>95 of 100 were no slower</value></data>
+  <data name="Lynxford.Timings.Blazor.Slow" xml:space="preserve"><value>Slow</value></data>
+  <data name="Lynxford.Timings.Blazor.Counts" xml:space="preserve"><value>How many there were</value></data>
+  <data name="Lynxford.Timings.Blazor.CountsHint" xml:space="preserve"><value>red where some broke</value></data>
+  <data name="Lynxford.Timings.Blazor.Calls" xml:space="preserve"><value>calls: {0}</value></data>
+  <data name="Lynxford.Timings.Blazor.Broken" xml:space="preserve"><value>broken: {0}</value></data>
+  <data name="Lynxford.Timings.Blazor.Heaviest" xml:space="preserve"><value>What takes the time</value></data>
+  <data name="Lynxford.Timings.Blazor.HeaviestHint" xml:space="preserve"><value>altogether over the period</value></data>
+  <data name="Lynxford.Timings.Blazor.Outcomes" xml:space="preserve"><value>How they ended</value></data>
+  <data name="Lynxford.Timings.Blazor.Refused" xml:space="preserve"><value>Refused with a reason</value></data>
+  <data name="Lynxford.Timings.Blazor.Problems" xml:space="preserve"><value>Slow and broken</value></data>
+  <data name="Lynxford.Timings.Blazor.NoProblems" xml:space="preserve"><value>There were none in this time.</value></data>
+  <data name="Lynxford.Timings.Blazor.All" xml:space="preserve"><value>All operations</value></data>
+  <data name="Lynxford.Timings.Blazor.Empty" xml:space="preserve"><value>Nothing is measured yet.</value></data>
+  <data name="Lynxford.Timings.Blazor.When" xml:space="preserve"><value>When</value></data>
+  <data name="Lynxford.Timings.Blazor.Operation" xml:space="preserve"><value>Operation</value></data>
+  <data name="Lynxford.Timings.Blazor.Outcome" xml:space="preserve"><value>Outcome</value></data>
+  <data name="Lynxford.Timings.Blazor.Took" xml:space="preserve"><value>Took</value></data>
+  <data name="Lynxford.Timings.Blazor.Who" xml:space="preserve"><value>Who</value></data>
+  <data name="Lynxford.Timings.Blazor.Count" xml:space="preserve"><value>Calls</value></data>
+  <data name="Lynxford.Timings.Blazor.Average" xml:space="preserve"><value>Average</value></data>
+  <data name="Lynxford.Timings.Blazor.P95" xml:space="preserve"><value>95%</value></data>
+  <data name="Lynxford.Timings.Blazor.P95Hint" xml:space="preserve"><value>95 of 100 calls were no slower</value></data>
+  <data name="Lynxford.Timings.Blazor.Longest" xml:space="preserve"><value>Longest</value></data>
+  <data name="Lynxford.Timings.Blazor.Last" xml:space="preserve"><value>Last</value></data>
+  <data name="Lynxford.Timings.Blazor.Succeeded" xml:space="preserve"><value>Done</value></data>
+  <data name="Lynxford.Timings.Blazor.Exception" xml:space="preserve"><value>Broken</value></data>
+  <data name="Lynxford.Timings.Blazor.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Lynxford.Timings.Blazor.Validation" xml:space="preserve"><value>Wrong input</value></data>
+  <data name="Lynxford.Timings.Blazor.Business" xml:space="preserve"><value>Against a rule</value></data>
+  <data name="Lynxford.Timings.Blazor.NotFound" xml:space="preserve"><value>Not found</value></data>
+  <data name="Lynxford.Timings.Blazor.Forbidden" xml:space="preserve"><value>Not allowed</value></data>
+  <data name="Lynxford.Timings.Blazor.Conflict" xml:space="preserve"><value>Changed by somebody else</value></data>
+  <data name="Lynxford.Timings.Blazor.Milliseconds" xml:space="preserve"><value>{0} ms</value></data>
+  <data name="Lynxford.Timings.Blazor.Seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="Lynxford.Timings.Blazor.Minutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Lynxford.Timings.Blazor.JustNow" xml:space="preserve"><value>just now</value></data>
+  <data name="Lynxford.Timings.Blazor.HoursAgo" xml:space="preserve"><value>{0} h ago</value></data>
+  <data name="Lynxford.Timings.Blazor.DaysAgo" xml:space="preserve"><value>{0} d ago</value></data>
+</root>

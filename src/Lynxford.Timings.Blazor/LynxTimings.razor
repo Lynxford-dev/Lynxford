@@ -1,0 +1,96 @@
+@namespace Lynxford.Timings.Blazor
+@inject LynxTimingsTexts Texts
+@inject LynxTexts Common
+@inject TimeProvider Time
+
+<div class="lynx-timings @Class">
+    <div class="lynx-timings__bar">
+        @ChildContent
+        <LynxChoice @bind-Value="days" Options="Spans" aria-label="@Texts.Period" Class="lynx-timings__period" />
+    </div>
+    <LynxLoad T="TimingsReport" Operation="new GetTimings(days)" OnLoaded="ShowAsync" Context="report" Class="lynx-timings__report">
+        <div class="lynx-timings__charts">
+            <section class="lynx-timings__panel">
+                <header class="lynx-timings__head"><h3>@Texts.Durations</h3><span>@Texts.DurationsHint</span></header>
+                <LynxChart Title="@Texts.Durations" Items="durations" Format="Duration" Limit="SlowMs" LimitText="@Texts.Slow" EmptyText="@Texts.Empty" />
+            </section>
+            <section class="lynx-timings__panel">
+                <header class="lynx-timings__head"><h3>@Texts.Counts</h3><span>@Texts.CountsHint</span></header>
+                <LynxChart Title="@Texts.Counts" Items="counts" Kind="LynxChartKind.Bars" EmptyText="@Texts.Empty" />
+            </section>
+            <section class="lynx-timings__panel">
+                <header class="lynx-timings__head"><h3>@Texts.Heaviest</h3><span>@Texts.HeaviestHint</span></header>
+                <LynxRanking Title="@Texts.Heaviest" Items="heaviest" Format="Duration" />
+            </section>
+            <section class="lynx-timings__panel">
+                <header class="lynx-timings__head"><h3>@Texts.Outcomes</h3></header>
+                <LynxShares Title="@Texts.Outcomes" Items="outcomes" />
+            </section>
+        </div>
+
+        <section class="lynx-timings__panel">
+            <header class="lynx-timings__head"><h3>@Texts.Problems</h3><span>@report.Problems.Count</span></header>
+            @if (report.Problems.Count == 0)
+            {
+                <p class="lynx-timings__none">@Texts.NoProblems</p>
+            }
+            else
+            {
+                <table class="lynx-timings__table">
+                    <thead><tr><th>@Texts.When</th><th>@Texts.Operation</th><th>@Texts.Outcome</th><th>@Texts.Took</th><th>@Texts.Who</th></tr></thead>
+                    <tbody>
+                        @foreach (var problem in report.Problems)
+                        {
+                            <tr>
+                                <td title="@Stamp(problem.At)">@Ago(problem.At)</td>
+                                <td><code>@problem.Operation</code></td>
+                                <td>@Outcome((problem.Outcome, problem.ErrorType))</td>
+                                <td>@Duration(problem.Milliseconds)</td>
+                                <td>@(problem.UserId is { } id ? names.GetValueOrDefault(id, id) : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+
+        <section class="lynx-timings__panel">
+            <header class="lynx-timings__head"><h3>@Texts.All</h3><span>@report.Operations.Count</span></header>
+            @if (report.Operations.Count == 0)
+            {
+                <p class="lynx-timings__none">@Texts.Empty</p>
+            }
+            else
+            {
+                <table class="lynx-timings__table">
+                    <thead>
+                        <tr>
+                            <th>@Texts.Operation</th><th>@Texts.Outcome</th><th>@Texts.Count</th><th>@Texts.Average</th>
+                            <th title="@Texts.P95Hint">@Texts.P95</th><th>@Texts.Longest</th><th>@Texts.Last</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var operation in report.Operations)
+                        {
+                            var last = LastAt(operation, report.Problems);
+                            <tr>
+                                <td><code>@operation.Operation</code></td>
+                                <td>@Outcome((operation.Outcome, null))</td>
+                                <td>@operation.Calls.ToString("#,0", Common.Culture)</td>
+                                <td>@Duration(operation.AverageMs)</td>
+                                <td>@Duration(operation.P95Ms)</td>
+                                <td>@Duration(operation.MaxMs)</td>
+                                <td title="@Stamp(last)">@Ago(last)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    </LynxLoad>
+</div>
+
+@code {
+    private RenderFragment<(string Name, string? Error)> Outcome => ended =>
+        @<span class="lynx-timings__outcome @Texts.Of(ended.Name).Tone.CssClass()" title="@ended.Error">@Texts.Of(ended.Name).Text</span>;
+}

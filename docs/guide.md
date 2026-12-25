@@ -73,7 +73,7 @@ builder.Services.AddMediator((MediatorOptions o) =>
 {
     o.ServiceLifetime = ServiceLifetime.Scoped;   // not the library's Singleton
     // Named here, only these are looked at: with Lynxford.Email.Blazor add typeof(LynxEmailJournal), with
-    // Lynxford.Notifications.Blazor typeof(LynxNoticeBell), or their components find no handlers.
+    // Lynxford.Notifications.Blazor typeof(LynxNoticeBell), with Lynxford.Timings.Blazor typeof(LynxTimings), or their components find no handlers.
     o.Assemblies = [typeof(CreateClientRequest)];
     o.PipelineBehaviors =
     [
@@ -477,8 +477,24 @@ operation with an administrator's permission:
 
 ```csharp
 var summary = await timings.GetSummaryAsync(from, to, ct);         // calls, average, 95%, slowest; the most expensive first
+var hours = await timings.GetPeriodsAsync(from, to, TimeSpan.FromHours(1), ct);   // all operations hour by hour, for a chart
 var problems = await timings.GetProblemsAsync(from, to, 100, ct);  // when, what, how long, who
 ```
+
+The page for it is ready, in `Lynxford.Timings.Blazor` (on top of [Lynxford.Blazor](blazor.md)):
+
+```csharp
+o.Assemblies = [typeof(CreateClientRequest), typeof(LynxTimings)];   // in AddMediator: its handler is in the package
+builder.Services.AddLynxfordTimingsBlazor();                         // the days begin in the time zone of AddLynxfordBlazor
+```
+
+```razor
+@* lynx-timings.css is linked after lynx.css: _content/Lynxford.Timings.Blazor/lynx-timings.css *@
+<LynxTimings UserNames="FindNamesAsync" />
+```
+
+It asks `IPermissionChecker` for `TimingsPermissions.Read`. `UserNames` gets the ids of those whose calls were slow or broke and answers with
+their names; without it the page shows ids.
 
 Logs go outside the app, without the text of SQL commands, which would be nearly every line:
 

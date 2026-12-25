@@ -30,16 +30,13 @@ What it has to do:
 - Decide which types it reads: entities and operations for sure. In a filter, null means "any", which is not `None`.
 - A list of choices built with `Enum.GetValues` shows `None` too; the select field has to leave it out.
 
-## Charts
+## Left out of the charts
 
-**Seen in real projects** (2026-12-23): two charts drawn by hand in one app (a filled line over time, bars by day), and a planned
-page of statistics in another (a filled line, small lines in tiles, shares by status). Later, not started.
+Each waits for a page that needs it ([charts](decisions/charts.md)):
 
-- Proposed: a line (also the small one in a tile), bars and a bar of shares, drawn by the server as SVG in the theme's colours.
-- What takes thought: round numbers on the axis, the hint under the pointer, a phone's width, a table of the values for a screen
-  reader.
-- A library when zoom, thousands of points or many kinds of charts are needed: ECharts is Apache 2.0. ApexCharts is free only
-  below a yearly revenue, so a public library cannot bring it along.
+- Several lines on one chart, with a legend.
+- Values below zero.
+- A click on a bar that opens what is behind it.
 
 ## Left out of the first form
 
@@ -86,11 +83,6 @@ what reaches somebody who has no page open.
 - It is one more channel beside the letters: the kinds of notices, who gets them and the settings stay as they are.
 - What it takes: a service worker, permission asked on a click, a subscription stored for each device and removed when it dies.
 - An iPhone allows it only for a site added to the home screen.
-
-## A page of timings
-
-The numbers are collected ([timings](decisions/timings.md)); the page with charts waits for `Lynxford.Blazor` to have
-charts. `OperationTimings` already gives the summary and the problems; a chart over time also needs the totals hour by hour.
 
 ## Found by the first page moved onto the packages
 

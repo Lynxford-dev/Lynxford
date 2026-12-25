@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Lynxford.Timings.Tests" />
+    <InternalsVisibleTo Include="Lynxford.Timings.Blazor.Tests" />
   </ItemGroup>
 
 </Project>

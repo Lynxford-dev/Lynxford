@@ -19,6 +19,7 @@
     <InternalsVisibleTo Include="Lynxford.Notifications.Blazor" />
     <InternalsVisibleTo Include="Lynxford.Identity" />
     <InternalsVisibleTo Include="Lynxford.Operations" />
+    <InternalsVisibleTo Include="Lynxford.Timings.Blazor" />
     <InternalsVisibleTo Include="Lynxford.Core.Tests" />
   </ItemGroup>
 

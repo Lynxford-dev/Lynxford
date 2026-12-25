@@ -9,6 +9,7 @@
 | **Lynxford.Operations** | Core, Mediator | projects with operations |
 | **Lynxford.Identity** | Data, ASP.NET Core Identity | the server project |
 | **Lynxford.Timings** | Data, Operations | the server project |
+| **Lynxford.Timings.Blazor** | Timings, Blazor | the UI project |
 | **Lynxford.Blazor** | Operations, ASP.NET Core | the UI project |
 | **Lynxford.Email** | Data, Hangfire.Core, ASP.NET Core | the server project |
 | **Lynxford.Email.Blazor** | Email, Blazor | the UI project |

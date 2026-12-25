@@ -14,6 +14,7 @@ Small, readable building blocks for .NET apps — the base you start every proje
 | `Lynxford.Notifications` | Notices inside the app ([how](https://github.com/Lynxford-dev/Lynxford/blob/main/docs/notifications.md)): saved together with the data, one for each matter, read by each person or by one for all; every user chooses what to get. And a live signal for any part of a page |
 | `Lynxford.Notifications.Blazor` | The bell, the list, the personal settings, and `LynxLive`, which keeps any part of a page up to date |
 | `Lynxford.Timings` | How long every operation takes, in the app's own database: totals per hour, and each slow or broken call on its own |
+| `Lynxford.Timings.Blazor` | The admin page for them: charts of durations and counts, what takes the time, what is slow or breaks, when and for whom |
 | `Lynxford.Rules` | The rules: Microsoft's analyzers switched on and failing the build, plus banned APIs |
 | `Lynxford.Conventions` | The conventions as one-line architecture tests; `ShouldSucceed` / `ShouldFail` for a `Result` |
 

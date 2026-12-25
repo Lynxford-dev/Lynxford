@@ -1,0 +1,17 @@
+@page "/timings"
+
+<PageTitle>Timings</PageTitle>
+<h1>Timings</h1>
+
+<LynxTimings UserNames="NamesAsync">
+    <p class="demo-lead">
+        The page of Lynxford.Timings.Blazor, one line in an app. Thirty days are invented; what you do in this demo is timed for real and joins
+        them within a minute.
+    </p>
+</LynxTimings>
+
+@code {
+    // An app asks its users here, by an operation of its own.
+    private static Task<IReadOnlyDictionary<string, string>> NamesAsync(IReadOnlyList<string> ids) =>
+        Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string> { [InventedTimings.Ann] = "ann@example.com" });
+}

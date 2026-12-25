@@ -29,6 +29,14 @@ internal static class DateText
 
     public static string Show(DateOnly day, CultureInfo culture) => day.ToString(Pattern(culture).Replace("/", "'/'", StringComparison.Ordinal), CultureInfo.InvariantCulture);
 
+    /// <summary>Where the year is plain from the page: <c>23.02</c>, <c>02/23</c>.</summary>
+    public static string ShowShort(DateOnly day, CultureInfo culture)
+    {
+        var pattern = Pattern(culture);
+        return day.ToString(pattern.Replace("yyyy", "", StringComparison.Ordinal).Trim(pattern.First(c => !char.IsLetter(c)))
+            .Replace("/", "'/'", StringComparison.Ordinal), CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Reads 23.02.2026, 23.2.26, 23 2 2026, 23022026, and 2026-02-23 pasted from elsewhere.</summary>
     public static bool TryRead(string text, CultureInfo culture, out DateOnly day)
     {
